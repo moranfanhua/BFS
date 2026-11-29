@@ -30,10 +30,12 @@ internal partial class BlackFlowSpireFloorExitUi(RunState state, NMapScreen scre
 internal partial class BlackFlowSpireFloorExitScreen(RunState state, NMapScreen screen) : Control, IScreenContext
 {
     private BlackFlowSpireEventView _view = null!;
+    private BlackFlowSpireStashedTicketUseView? _ticketUse;
+    private bool _hasTickets;
     private bool _submitted;
     private bool _focused;
     public NetScreenType ScreenType => NetScreenType.Room;
-    public Control? DefaultFocusedControl => _submitted ? null : _view?.GetChoice(1);
+    public Control? DefaultFocusedControl => _ticketUse?.DefaultFocus ?? (_submitted ? null : _view?.GetChoice(_hasTickets ? 2 : 1));
     private bool ValidContext => BlackFlowSpireRuntime.CanContinueRun && ReferenceEquals(BlackFlowSpireRuntime.State, state)
         && GodotObject.IsInstanceValid(screen) && screen.IsOpen;
 
@@ -42,7 +44,7 @@ internal partial class BlackFlowSpireFloorExitScreen(RunState state, NMapScreen 
         SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
         FitViewport();
         MouseFilter = MouseFilterEnum.Stop;
-        _view = new BlackFlowSpireEventView(this, index => Choose(index == 0));
+        _view = new BlackFlowSpireEventView(this, OnChoice);
         if (BlackFlowSpireTeam.IsOnline && BlackFlowSpireTeam.CanOperate) AddChild(new BlackFlowSpireTeamMapStatus(state));
         BlackFlowSpireLocalization.RefreshWithLocale(this, Refresh);
         Refresh();
@@ -56,6 +58,13 @@ internal partial class BlackFlowSpireFloorExitScreen(RunState state, NMapScreen 
         Size = inverse * area.End - Position;
     }
 
+    private bool HasTickets()
+    {
+        var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
+        return map.GetNode(map.PositionNodeId).Content == BlackFlowSpireNodeContent.Final
+            && BlackFlowSpireStashedTicketService.HasEventTickets(state);
+    }
+
     private void Refresh()
     {
         var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
@@ -64,12 +73,18 @@ internal partial class BlackFlowSpireFloorExitScreen(RunState state, NMapScreen 
         var key = final ? "UI.FLOOR_EXIT.FINAL" : "UI.FLOOR_EXIT.PATH";
         var background = BlackFlowSpireEventView.LoadTexture(BlackFlowSpireFloorExitRules.Background(map, node));
         _view.SetStory(background, BlackFlowSpireText.Get(key + ".title"), BlackFlowSpireText.Get(key + ".description"));
-        _view.SetOptions([
+        _hasTickets = final && BlackFlowSpireStashedTicketService.HasEventTickets(state);
+        List<BlackFlowSpireEventOption> options =
+        [
             new(BlackFlowSpireText.Get(key + ".accept"), BlackFlowSpireText.Get(key + ".accept_description"),
-                BlackFlowSpireEventView.LoadTexture(final ? "zone_end" : "scrap_drop")),
-            new(BlackFlowSpireText.Get(key + ".leave"), BlackFlowSpireText.Get(key + ".leave_description"),
-                BlackFlowSpireEventView.LoadTexture("leave"))
-        ]);
+                BlackFlowSpireEventView.LoadTexture(final ? "zone_end" : "scrap_drop"))
+        ];
+        if (_hasTickets)
+            options.Add(new(BlackFlowSpireText.Get(key + ".ticket"), BlackFlowSpireText.Get(key + ".ticket_description"),
+                BlackFlowSpireEventView.LoadTexture("stashed_recruit")));
+        options.Add(new(BlackFlowSpireText.Get(key + ".leave"), BlackFlowSpireText.Get(key + ".leave_description"),
+            BlackFlowSpireEventView.LoadTexture("leave")));
+        _view.SetOptions(options);
     }
 
     public override void _Process(double delta)
@@ -81,6 +96,11 @@ internal partial class BlackFlowSpireFloorExitScreen(RunState state, NMapScreen 
             return;
         }
         FitViewport();
+        if (_ticketUse == null && _hasTickets != HasTickets())
+        {
+            _focused = false;
+            Refresh();
+        }
         if (!_focused && DefaultFocusedControl is Button { Disabled: false } button)
         {
             _focused = true;
@@ -88,9 +108,35 @@ internal partial class BlackFlowSpireFloorExitScreen(RunState state, NMapScreen 
         }
     }
 
+    private void OnChoice(int index)
+    {
+        if (!_hasTickets || index != 1)
+        {
+            Choose(index == 0);
+            return;
+        }
+        if (_ticketUse != null || _submitted || !ValidContext) return;
+        _ticketUse = BlackFlowSpireStashedTicketUi.TryShow(this, state, CloseTicketUse);
+        if (_ticketUse == null) return;
+        _view.Visible = false;
+        _view.SetBusy(true);
+    }
+
+    private void CloseTicketUse()
+    {
+        _ticketUse?.Hide();
+        _ticketUse?.QueueFree();
+        _ticketUse = null;
+        _view.Visible = true;
+        _view.ResetSelection();
+        _view.SetBusy(false);
+        _focused = false;
+        Refresh();
+    }
+
     private void Choose(bool accept)
     {
-        if (_submitted || !ValidContext || !BlackFlowSpireTeam.CanTravel(state)) return;
+        if (_ticketUse != null || _submitted || !ValidContext || !BlackFlowSpireTeam.CanTravel(state)) return;
         _submitted = true;
         _view.SetBusy(true);
         if (ReferenceEquals(NModalContainer.Instance?.OpenModal, this)) NModalContainer.Instance.Clear();
@@ -99,7 +145,7 @@ internal partial class BlackFlowSpireFloorExitScreen(RunState state, NMapScreen 
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (!input.IsActionPressed(MegaInput.cancel) && !input.IsActionPressed(MegaInput.back)) return;
+        if (_ticketUse != null || !input.IsActionPressed(MegaInput.cancel) && !input.IsActionPressed(MegaInput.back)) return;
         Choose(false);
         GetViewport().SetInputAsHandled();
     }

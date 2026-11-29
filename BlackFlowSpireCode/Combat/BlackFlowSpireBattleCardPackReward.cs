@@ -18,10 +18,11 @@ using MegaCrit.Sts2.Core.Runs.History;
 namespace BlackFlowSpire.Combat;
 
 internal sealed class BlackFlowSpireBattleCardPackReward(Player player, BlackFlowSpireShopOfferKind kind, CardCreationOptions options,
-    IReadOnlySet<CardRarity> available, CardModel cardStyle)
+    IReadOnlySet<CardRarity> available, CardModel cardStyle, RoomType roomType)
     : Reward(player)
 {
-    private static readonly (CardRarity? Rarity, int Cost)[] Choices =
+    internal const int StashOption = -2;
+    internal static readonly (CardRarity? Rarity, int Cost)[] Choices =
         [(null, 0), (CardRarity.Common, 0), (CardRarity.Uncommon, 2), (CardRarity.Rare, 6)];
     private (int Index, List<CardCreationResult> Cards)? _opened;
 
@@ -45,7 +46,7 @@ internal sealed class BlackFlowSpireBattleCardPackReward(Player player, BlackFlo
             var options = BlackFlowSpireCardPack.CreateBattleOptions(player, kind, roomType);
             var pool = BlackFlowSpireCardPack.GetPossibleCards(player, options).ToArray();
             if (pool.Length > 0)
-                return new BlackFlowSpireBattleCardPackReward(player, kind, options, pool.Select(card => card.Rarity).ToHashSet(), pool[0]);
+                return new BlackFlowSpireBattleCardPackReward(player, kind, options, pool.Select(card => card.Rarity).ToHashSet(), pool[0], roomType);
             kinds.RemoveAt(index);
         }
         return null;
@@ -57,7 +58,15 @@ internal sealed class BlackFlowSpireBattleCardPackReward(Player player, BlackFlo
     {
         var run = (RunState)Player.RunState;
         var (choiceId, index) = await BlackFlowSpireCardPackSelection.ChooseIndex(Player,
-            () => BlackFlowSpireCardPackRarityScreen.Choose(Player, TextKey, Choices, available, _opened?.Index, cardStyle));
+            () => BlackFlowSpireCardPackRarityScreen.Choose(Player, TextKey, Choices, available, _opened?.Index, cardStyle, canStash: true));
+        if (index == StashOption)
+        {
+            if (!BlackFlowSpireStashedTicketService.TryStash(run, Player, kind, roomType, _opened)) return false;
+            if (_opened is { } stashed)
+                foreach (var candidate in stashed.Cards) run.RemoveCard(candidate.Card);
+            _opened = null;
+            return true;
+        }
         if (index is not int option || option < 0 || option >= Choices.Length) return false;
         if (_opened is { } opened && opened.Index != option) return false;
         var (rarity, cost) = Choices[option];

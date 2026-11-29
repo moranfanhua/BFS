@@ -81,5 +81,10 @@
   "BLACK_FLOW_SPIRE.UI.REST.5.result": "这些小动物就像玩偶一样一动不动，你把它们的头挨个摸了一遍，毛茸茸的触感让你心情无比愉悦，浑身充满了干劲。",
   "BLACK_FLOW_SPIRE.UI.REST.6.title": "整理行囊",
   "BLACK_FLOW_SPIRE.UI.REST.6.description": "零件箱容量[color=#20b4a1]+1[/color]",
-  "BLACK_FLOW_SPIRE.UI.REST.6.result": "你把从树海中收集到的东西仔仔细细整理了一遍，为行囊腾出了更多空间。"
+  "BLACK_FLOW_SPIRE.UI.REST.6.result": "你把从树海中收集到的东西仔仔细细整理了一遍，为行囊腾出了更多空间。",
+  "BLACK_FLOW_SPIRE.UI.REST.7.title": "尝试发出求援信号",
+  "BLACK_FLOW_SPIRE.UI.REST.7.description": "使用留存的招募券",
+  "BLACK_FLOW_SPIRE.UI.REST.7.result": "你尝试发出求援信号，一张新卡牌加入了牌组。",
+  "BLACK_FLOW_SPIRE.UI.FLOOR_EXIT.FINAL.ticket": "召集同伴",
+  "BLACK_FLOW_SPIRE.UI.FLOOR_EXIT.FINAL.ticket_description": "使用留存的招募券"
 }

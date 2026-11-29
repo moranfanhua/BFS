@@ -23,7 +23,7 @@ using STS2RitsuLib.RunData;
 
 namespace BlackFlowSpire.Integration;
 
-internal enum BlackFlowSpireTeamAction { Move, Passage, FloorExit, Hunt, ShopOffer, HuntBattle, Rest, Sacrifice, SacrificeItem, Wish, Expedition, ResumeExit, RestoreRoom, ShopPart, ShopCollectible, ShopRefresh, SellParts, Equip, Discard, Exhaust, Cultivate, Harvest, LeaveNode, ClaimOffer }
+internal enum BlackFlowSpireTeamAction { Move, Passage, FloorExit, Hunt, ShopOffer, HuntBattle, Rest, Sacrifice, SacrificeItem, Wish, Expedition, ResumeExit, RestoreRoom, ShopPart, ShopCollectible, ShopRefresh, SellParts, Equip, Discard, Exhaust, Cultivate, Harvest, LeaveNode, ClaimOffer, OpenStashedTicket, RedeemStashedTicket }
 
 internal sealed record BlackFlowSpireRoomKey(int Act, int? Column, int? Row, int Visits, int History, RoomType? Room, int? RoomId)
 {
@@ -318,7 +318,8 @@ internal static partial class BlackFlowSpireTeam
             session.Active = command.Id;
             session.Sequence = 0;
             session.NativePurchase = command.Action is BlackFlowSpireTeamAction.ShopOffer or BlackFlowSpireTeamAction.ClaimOffer
-                or BlackFlowSpireTeamAction.ShopPart or BlackFlowSpireTeamAction.ShopCollectible;
+                or BlackFlowSpireTeamAction.ShopPart or BlackFlowSpireTeamAction.ShopCollectible
+                or BlackFlowSpireTeamAction.OpenStashedTicket or BlackFlowSpireTeamAction.RedeemStashedTicket;
             if (command.Id != session.Completed + 1 || command.Room != BlackFlowSpireRoomKey.From(state))
                 throw new InvalidOperationException("Forest command reached a different native room.");
             BlackFlowSpireGenerationService.SetCommandId(state, command.Id);
@@ -360,6 +361,12 @@ internal static partial class BlackFlowSpireTeam
                     break;
                 case BlackFlowSpireTeamAction.ClaimOffer:
                     success = await ClaimTicket(state, command);
+                    break;
+                case BlackFlowSpireTeamAction.OpenStashedTicket:
+                    success = BlackFlowSpireStashedTicketService.Open(state, command.Actor, command.Ticket, command.Argument);
+                    break;
+                case BlackFlowSpireTeamAction.RedeemStashedTicket:
+                    success = await BlackFlowSpireStashedTicketService.Redeem(state, command.Actor, command.Ticket, command.Argument);
                     break;
                 default:
                     session.ExecutingUtility = true;

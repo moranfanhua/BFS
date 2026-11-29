@@ -1,4 +1,5 @@
 using BlackFlowSpire.Combat;
+using BlackFlowSpire.Integration;
 using BlackFlowSpire.Map.Presentation;
 using BlackFlowSpire.Persistence;
 using Godot;
@@ -22,7 +23,7 @@ namespace BlackFlowSpire.Ui;
 
 internal sealed partial class BlackFlowSpireCardPackRarityScreen(Player player, string packKey,
     IReadOnlyList<(CardRarity? Rarity, int Cost)> choices, IReadOnlySet<CardRarity> available,
-    int? openedOption, CardModel cardStyle) : Control, IOverlayScreen
+    int? openedOption, CardModel cardStyle, bool canStash) : Control, IOverlayScreen
 {
     private const float CardWidth = 226;
     private const float CardHeight = 304;
@@ -35,27 +36,44 @@ internal sealed partial class BlackFlowSpireCardPackRarityScreen(Player player, 
     private ShaderMaterial _cardTint = null!;
     private NChoiceSelectionSkipButton _back = null!;
     private BlackFlowSpireHope? _shownHope;
+    private Button? _stash;
+    private Control? _stashDialog;
     private BlackFlowSpireHope PlayerHope => BlackFlowSpireGenerationService.GetHopeStatus((RunState)player.RunState, player.NetId);
 
     private sealed record ChoiceView(int Index, Button Button, MegaLabel Title, Label Cost);
 
     public NetScreenType ScreenType => NetScreenType.CardSelection;
     public bool UseSharedBackstop => true;
-    public Control? DefaultFocusedControl => _cards.FirstOrDefault(card => !card.Button.Disabled) is { } card ? card.Button : _back;
+    public Control? DefaultFocusedControl => _stashDialog?.GetNode<Button>("Cancel")
+        ?? (Control?)_cards.FirstOrDefault(card => !card.Button.Disabled)?.Button ?? _back;
 
     public static async Task<int?> Choose(Player player, string packKey,
         IReadOnlyList<(CardRarity? Rarity, int Cost)> choices, IReadOnlySet<CardRarity> available,
-        int? openedOption, CardModel cardStyle)
+        int? openedOption, CardModel cardStyle, bool canStash = false, Control? embeddedIn = null)
     {
-        if (NOverlayStack.Instance is not { } stack) return null;
-        var screen = new BlackFlowSpireCardPackRarityScreen(player, packKey, choices, available, openedOption, cardStyle)
+        var stack = NOverlayStack.Instance;
+        if (embeddedIn == null && stack == null) return null;
+        var screen = new BlackFlowSpireCardPackRarityScreen(player, packKey, choices, available, openedOption, cardStyle, canStash)
         {
             Name = "BlackFlowSpireCardPackRarity"
         };
-        stack.Push(screen);
+        if (embeddedIn == null) stack!.Push(screen);
+        else
+        {
+            embeddedIn.AddChild(screen);
+            screen.AfterOverlayShown();
+            screen.DefaultFocusedControl?.GrabFocus();
+        }
         var result = await screen._result.Task;
         if (GodotObject.IsInstanceValid(screen) && screen.IsInsideTree() && !screen.IsQueuedForDeletion())
-            stack.Remove(screen);
+        {
+            if (embeddedIn == null) stack!.Remove(screen);
+            else
+            {
+                screen.Hide();
+                screen.QueueFree();
+            }
+        }
         return result;
     }
 
@@ -65,6 +83,8 @@ internal sealed partial class BlackFlowSpireCardPackRarityScreen(Player player, 
         MouseFilter = MouseFilterEnum.Stop;
         _canvas = new Control { Name = "Canvas", Size = DesignSize, MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_canvas);
+        if (GetParent() is BlackFlowSpireStashedTicketUseView)
+            Rect(_canvas, new Color("141b1c"), 0, 0, DesignSize.X, DesignSize.Y);
         var banner = ResourceLoader.Load<PackedScene>("res://scenes/ui/common_banner.tscn").Instantiate<NCommonBanner>();
         AddChild(banner);
         banner.AnimateIn();
@@ -104,12 +124,21 @@ internal sealed partial class BlackFlowSpireCardPackRarityScreen(Player player, 
         AddChild(_back);
         _back.Connect(NClickableControl.SignalName.Released, Callable.From<NButton>(_ => _result.TrySetResult(null)));
         _back.AnimateIn();
+        if (canStash)
+        {
+            _stash = BlackFlowSpireStashedTicketUi.Scene<Button>("StashTicketButton");
+            _stash.Position = new(DesignSize.X - 281, DesignSize.Y - 109);
+            _canvas.AddChild(_stash);
+            _stash.Pressed += OpenStashDialog;
+        }
         void RefreshText()
         {
             banner.label.SetTextAutoSize(BlackFlowSpireText.Get(packKey + ".title"));
             hopeTitle.Text = RarityText("hope");
             _back.GetNode<MegaLabel>("Label").SetTextAutoSize(RarityText("back"));
             RefreshOptions(PlayerHope);
+            RefreshStash();
+            BindStashDialog();
         }
         RefreshText();
         BlackFlowSpireLocalization.RefreshWithLocale(this, RefreshText);
@@ -122,6 +151,118 @@ internal sealed partial class BlackFlowSpireCardPackRarityScreen(Player player, 
         _canvas.Position = (Size - DesignSize * factor) / 2;
         _hopeBar.Scale = Vector2.One * factor;
         _hopeBar.Position = new(Size.X - (_hopeBar.Size.X + 28) * factor, 114 * factor);
+        if (_stashDialog != null) BlackFlowSpireStashedTicketUi.Fit(_stashDialog, Size);
+    }
+
+    private int StashedCount => BlackFlowSpireStashedTicketService.For((RunState)player.RunState, player.NetId).Count;
+
+    private void RefreshStash()
+    {
+        if (_stash == null) return;
+        var count = StashedCount;
+        var full = count >= BlackFlowSpireStashedTickets.Capacity;
+        var title = BlackFlowSpireStashedTicketUi.Text("stash");
+        _stash.Disabled = full;
+        _stash.GetNode<Control>("Available").Visible = !full;
+        _stash.GetNode<Control>("Full").Visible = full;
+        _stash.GetNode<Label>("Title").Text = title;
+        _stash.GetNode<Label>("Count").Text = full ? BlackFlowSpireStashedTicketUi.Text("full") : BlackFlowSpireStashedTicketUi.Count(count);
+        _stash.TooltipText = full ? BlackFlowSpireStashedTicketUi.Text("full") : title;
+        BlackFlowSpireStashedTicketUi.Configure(_stash, title);
+        if (!full) _stash.FocusNeighborLeft = _back.GetPath();
+        _back.FocusNeighborRight = full ? _back.GetPath() : _stash.GetPath();
+    }
+
+    private void OpenStashDialog()
+    {
+        if (_stashDialog != null || StashedCount >= BlackFlowSpireStashedTickets.Capacity) return;
+        var dialog = BlackFlowSpireStashedTicketUi.Scene<Control>("StashTicketDialog");
+        _stashDialog = dialog;
+        AddChild(dialog);
+        _canvas.FocusBehaviorRecursive = FocusBehaviorRecursiveEnum.Disabled;
+        _canvas.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled;
+        _back.Disable();
+        BlackFlowSpireStashedTicketUi.Fit(dialog, Size);
+        var cancel = dialog.GetNode<Button>("Cancel");
+        var confirm = dialog.GetNode<Button>("Confirm");
+        cancel.Pressed += CloseStashDialog;
+        dialog.GetNode<Button>("Backdrop").Pressed += CloseStashDialog;
+        confirm.Pressed += () =>
+        {
+            if (StashedCount < BlackFlowSpireStashedTickets.Capacity)
+                _result.TrySetResult(BlackFlowSpireBattleCardPackReward.StashOption);
+        };
+        cancel.FocusNeighborRight = confirm.GetPath();
+        confirm.FocusNeighborLeft = cancel.GetPath();
+        BindStashDialog();
+        PlayStashDialogEntry(dialog);
+        cancel.GrabFocus();
+    }
+
+    private static void PlayStashDialogEntry(Control dialog)
+    {
+        // Timing and content offsets come from popup_stash_ticket.
+        var tween = dialog.CreateTween().SetParallel();
+        Fade("Scrim", 0, 0.3333);
+        foreach (var node in new[] { "TicketIcon", "TicketTitle", "Line", "TicketDescription" })
+        {
+            Fade(node, 0.1667, 0.8333);
+            var control = dialog.GetNode<Control>(node);
+            var y = control.Position.Y;
+            control.Position = new(control.Position.X, y + 51.8618f);
+            var shift = dialog.CreateTween().SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+            shift.TweenInterval(0.1667);
+            shift.TweenProperty(control, "position:y", y + 11.3489f, 0.2);
+            shift.TweenProperty(control, "position:y", y, 0.4667);
+        }
+        foreach (var node in new[] { "Title", "TitleLeft", "TitleRight", "Tip" })
+            Fade(node, 0.1667, 0.8333);
+        foreach (var node in new[] { "TicketBackdrop", "Cancel", "Confirm", "Count" })
+            Fade(node, 0.1667, 0.5);
+        Fade("GoldDecoration", 0.3333, 0.8333);
+        Fade("TreeGlow", 0.3333, 1);
+        Fade("Bird1", 0.4667, 1.1333);
+        Fade("Bird2", 0.6333, 1.3);
+        Fade("Bird3", 0.3333, 1);
+        Fade("Bird4", 0.8, 1.4667);
+
+        void Fade(string path, double start, double end)
+        {
+            var node = dialog.GetNode<Control>(path);
+            var initial = node.Modulate;
+            node.Modulate = new(initial, 0);
+            tween.TweenProperty(node, "modulate:a", initial.A, end - start).SetDelay(start);
+        }
+    }
+
+    private void BindStashDialog()
+    {
+        if (_stashDialog is not { } dialog) return;
+        dialog.GetNode<Label>("Title").Text = BlackFlowSpireStashedTicketUi.Text("confirm_title");
+        dialog.GetNode<Label>("Tip").Text = BlackFlowSpireStashedTicketUi.Text("confirm_tip");
+        dialog.GetNode<Label>("TicketTitle").Text = BlackFlowSpireText.Get(packKey + ".title");
+        dialog.GetNode<Label>("TicketDescription").Text = BlackFlowSpireText.Get(packKey + ".description");
+        dialog.GetNode<Label>("Count").Text = BlackFlowSpireStashedTicketUi.Text("count_after",
+            ("Count", BlackFlowSpireStashedTicketUi.Count(StashedCount + 1)));
+        foreach (var (path, key) in new[] { ("Cancel", "cancel"), ("Confirm", "stash") })
+        {
+            var button = dialog.GetNode<Button>(path);
+            var text = BlackFlowSpireStashedTicketUi.Text(key);
+            button.GetNode<Label>("Text").Text = text;
+            BlackFlowSpireStashedTicketUi.Configure(button, text);
+        }
+    }
+
+    private void CloseStashDialog()
+    {
+        if (_stashDialog is not { } dialog) return;
+        _stashDialog = null;
+        dialog.Hide();
+        dialog.QueueFree();
+        _canvas.FocusBehaviorRecursive = FocusBehaviorRecursiveEnum.Inherited;
+        _canvas.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Inherited;
+        _back.Enable();
+        _stash?.GrabFocus();
     }
 
     private ChoiceView BuildCard(int index, float center, MegaLabel nativeTitle)
@@ -227,11 +368,16 @@ internal sealed partial class BlackFlowSpireCardPackRarityScreen(Player player, 
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (!IsVisibleInTree() || !ActiveScreenContext.Instance.IsCurrent(this)) return;
+        if (!IsVisibleInTree() || ActiveScreenContext.Instance.GetCurrentScreen() is not Control active
+            || !ReferenceEquals(active, this) && !active.IsAncestorOf(this)) return;
         if (input.IsActionPressed(MegaInput.cancel) || input.IsActionPressed(MegaInput.back))
-            _result.TrySetResult(null);
+        {
+            if (_stashDialog != null) CloseStashDialog();
+            else _result.TrySetResult(null);
+        }
         else if (input.IsActionPressed(MegaInput.select) && GetViewport().GuiGetFocusOwner() is Button button
-            && !button.Disabled && _cards.Any(card => card.Button == button))
+            && !button.Disabled && (_cards.Any(card => card.Button == button) || button == _stash
+                || _stashDialog?.IsAncestorOf(button) == true))
             button.EmitSignal(BaseButton.SignalName.Pressed);
         else return;
         GetViewport().SetInputAsHandled();

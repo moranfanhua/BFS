@@ -4,11 +4,13 @@ using BlackFlowSpire.Map.Models;
 namespace BlackFlowSpire.Map.Exploration;
 
 // Identifiers match choice_ro6_rest_* in the original event data.
-public enum BlackFlowSpireRestChoice { MaximumLife = 1, Hope = 3, ActionPoints = 5, PartsCapacity = 6 }
+public enum BlackFlowSpireRestChoice { MaximumLife = 1, Hope = 3, ActionPoints = 5, PartsCapacity = 6, StashedTicket = 7 }
 
 public static class BlackFlowSpireRestRules
 {
-    private static readonly BlackFlowSpireRestChoice[] Choices = Enum.GetValues<BlackFlowSpireRestChoice>();
+    private static readonly BlackFlowSpireRestChoice[] Choices =
+        [BlackFlowSpireRestChoice.MaximumLife, BlackFlowSpireRestChoice.Hope,
+            BlackFlowSpireRestChoice.ActionPoints, BlackFlowSpireRestChoice.PartsCapacity];
 
     public static bool IsChoice(BlackFlowSpireMap map, BlackFlowSpireNode node) =>
         node.Content == BlackFlowSpireNodeContent.Rest && !node.Completed && BlackFlowSpireResidentRules.Occupant(map, node.Id) == null;

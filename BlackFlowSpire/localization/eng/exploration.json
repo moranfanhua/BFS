@@ -81,5 +81,10 @@
   "BLACK_FLOW_SPIRE.UI.REST.5.result": "The small animals are as still as toys. You pet them one by one, and the touch of their soft fur leaves you cheerful and full of energy.",
   "BLACK_FLOW_SPIRE.UI.REST.6.title": "Repack your belongings",
   "BLACK_FLOW_SPIRE.UI.REST.6.description": "Parts Box capacity [color=#20b4a1]+1[/color].",
-  "BLACK_FLOW_SPIRE.UI.REST.6.result": "You sort through everything you have collected in the forest and make a little more room in your pack."
+  "BLACK_FLOW_SPIRE.UI.REST.6.result": "You sort through everything you have collected in the forest and make a little more room in your pack.",
+  "BLACK_FLOW_SPIRE.UI.REST.7.title": "Send a Signal for Help",
+  "BLACK_FLOW_SPIRE.UI.REST.7.description": "Use a stashed recruitment ticket.",
+  "BLACK_FLOW_SPIRE.UI.REST.7.result": "You sent a signal for help, and a new card joined your deck.",
+  "BLACK_FLOW_SPIRE.UI.FLOOR_EXIT.FINAL.ticket": "Gather Companions",
+  "BLACK_FLOW_SPIRE.UI.FLOOR_EXIT.FINAL.ticket_description": "Use a stashed recruitment ticket."
 }

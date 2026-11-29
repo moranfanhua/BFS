@@ -43,5 +43,21 @@
   "BLACK_FLOW_SPIRE.UI.BATTLE_SETTLEMENT.choice_or": "或",
   "BLACK_FLOW_SPIRE.UI.CARD_PACK_RARITY.hope": "希望",
   "BLACK_FLOW_SPIRE.UI.CARD_PACK_RARITY.random": "随机稀有度",
-  "BLACK_FLOW_SPIRE.UI.CARD_PACK_RARITY.back": "返回"
+  "BLACK_FLOW_SPIRE.UI.CARD_PACK_RARITY.back": "返回",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.stash": "留存招募券",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.full": "留存已满",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.cancel": "取消",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.back": "返回用券",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.confirm_title": "留存招募券",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.confirm_tip": "可以在指定节点使用留存的招募券",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.count_after": "留存数量 {Count}",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.inventory": "已留存",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.inventory_hint": "在安全的角落或险路尽头使用留存的招募券。",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.use_title": "使用留存招募券",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.use_description": "选择一张留存的招募券，招募一张卡牌加入牌组。",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.empty": "没有留存的招募券",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.use": "使用招募券",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.leave": "离开",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.leave_confirm": "确认离开",
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.opened": "已打开：{Rarity}。继续从原来的候选牌中选择一张。"
 }
