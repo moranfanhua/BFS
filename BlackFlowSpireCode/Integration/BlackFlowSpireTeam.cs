@@ -138,6 +138,7 @@ internal static partial class BlackFlowSpireTeam
 
     internal static void EndSession(RunState state)
     {
+        BlackFlowSpireTeamEconomy.Detach(state);
         if (!Sessions.TryGetValue(state, out var session)) return;
         session.Operation?.TrySetResult(false);
         foreach (var reply in session.Replies.Values) reply.TrySetResult(false);
