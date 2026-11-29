@@ -19,6 +19,15 @@ internal static class BlackFlowSpireShopReadyPatch
     }
 }
 
+[HarmonyPatch(typeof(NMerchantInventory), "UpdateNavigation")]
+internal static class BlackFlowSpireShopNativeNavigationPatch
+{
+    // Native navigation dereferences unfilled relic slots. The forest shop supplies its own focus order.
+    private static bool Prefix(NMerchantInventory __instance) =>
+        __instance.Inventory is not { RelicEntries.Count: 0, Player.RunState: RunState state }
+        || !BlackFlowSpireGenerationService.IsEnabled(state);
+}
+
 [HarmonyPatch(typeof(NStandardMerchantRoom), nameof(NStandardMerchantRoom.OpenInventory))]
 internal static class BlackFlowSpireShopOpenPatch
 {
