@@ -16,10 +16,22 @@ using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
+using STS2RitsuLib.Combat.HandSize;
 using STS2RitsuLib.Combat.Healing;
+using STS2RitsuLib.Interop.AutoRegistration;
+using STS2RitsuLib.Models;
 using STS2RitsuLib.Utils.HarmonyIl;
 
 namespace BlackFlowSpire.Integration;
+
+[RegisterSingleton]
+internal sealed class BlackFlowSpireHandSizeModifier() : HookedSingletonModel(HookType.Combat), IMaxHandSizeModifier
+{
+    public int ModifyMaxHandSize(Player player, int currentMaxHandSize) =>
+        CurrentRunState is RunState run && ReferenceEquals(player.RunState, run)
+            ? currentMaxHandSize + BlackFlowSpireGenerationService.GetHandSizeBonus(run)
+            : currentMaxHandSize;
+}
 
 internal sealed class BlackFlowSpireCollectibleHealing : IHealHookListener
 {
@@ -59,14 +71,15 @@ internal static class BlackFlowSpireCollectibleTurnStartPatch
             || !BlackFlowSpireGenerationService.IsEnabled(run)) return;
         var collectibles = BlackFlowSpireCollectibleService.GetInventory(run);
         var healAllies = collectibles.Has(80);
+        var flatHealing = BlackFlowSpireCollectibleRules.AllyTurnHealing(collectibles);
         var grantUnhurtBlock = collectibles.Has(120);
         var grantLowLifeBlock = collectibles.Has(124);
-        if (healAllies || grantUnhurtBlock || grantLowLifeBlock)
+        if (healAllies || flatHealing > 0 || grantUnhurtBlock || grantLowLifeBlock)
             __result = HarmonyAsyncTaskBridge.After(__result,
-                () => Apply(combatState, healAllies, grantUnhurtBlock, grantLowLifeBlock));
+                () => Apply(combatState, healAllies, flatHealing, grantUnhurtBlock, grantLowLifeBlock));
     }
 
-    private static async Task Apply(ICombatState combat, bool healAllies, bool grantUnhurtBlock,
+    private static async Task Apply(ICombatState combat, bool healAllies, int flatHealing, bool grantUnhurtBlock,
         bool grantLowLifeBlock)
     {
         if (grantLowLifeBlock)
@@ -76,10 +89,14 @@ internal static class BlackFlowSpireCollectibleTurnStartPatch
                 await CreatureCmd.GainBlock(ally, ally.MaxHp, ValueProp.Unpowered, null);
         }
         if (grantUnhurtBlock && combat is CombatState state) await BlackFlowSpireCombatHealthRuntime.GrantUnhurtBlock(state);
-        if (!healAllies) return;
+        if (!healAllies && flatHealing == 0) return;
         foreach (var ally in combat.Allies.ToArray())
-            if (ally.IsAlive && ally.CurrentHp < ally.MaxHp)
+        {
+            if (healAllies && ally.IsAlive && ally.CurrentHp < ally.MaxHp)
                 await CreatureCmd.Heal(ally, ally.MaxHp * 0.02m);
+            if (flatHealing > 0 && ally.IsAlive && ally.CurrentHp < ally.MaxHp)
+                await CreatureCmd.Heal(ally, flatHealing);
+        }
     }
 }
 

@@ -15,12 +15,14 @@ public readonly record struct BlackFlowSpireHope(int Balance, int Maximum)
     }
 }
 
-internal readonly record struct BlackFlowSpireCommandLevel(int Level, int Experience, int ExperienceToNext, int HopeEarned)
+internal readonly record struct BlackFlowSpireCommandLevel(int Level, int Experience, int ExperienceToNext, int HopeEarned,
+    int HandSizeBonus)
 {
     // Indexed by the level being reached, starting at level 2.
-    private static readonly (int Experience, int Hope)[] LevelUps =
+    private static readonly (int Experience, int Hope, int HandSize)[] LevelUps =
     [
-        (10, 4), (24, 4), (36, 5), (40, 5), (55, 6), (65, 6), (75, 6), (90, 6), (95, 8)
+        (10, 4, 0), (24, 4, 0), (36, 5, 1), (40, 5, 0), (55, 6, 1),
+        (65, 6, 0), (75, 6, 0), (90, 6, 1), (95, 8, 0)
     ];
     public static readonly int MaximumExperience = LevelUps.Sum(step => step.Experience);
 
@@ -28,13 +30,15 @@ internal readonly record struct BlackFlowSpireCommandLevel(int Level, int Experi
     {
         var experience = Math.Max(0, totalExperience);
         var hope = 0;
+        var handSize = 0;
         for (var index = 0; index < LevelUps.Length; index++)
         {
             var step = LevelUps[index];
-            if (experience < step.Experience) return new(index + 1, experience, step.Experience, hope);
+            if (experience < step.Experience) return new(index + 1, experience, step.Experience, hope, handSize);
             experience -= step.Experience;
             hope += step.Hope;
+            handSize += step.HandSize;
         }
-        return new(LevelUps.Length + 1, 0, 0, hope);
+        return new(LevelUps.Length + 1, 0, 0, hope, handSize);
     }
 }

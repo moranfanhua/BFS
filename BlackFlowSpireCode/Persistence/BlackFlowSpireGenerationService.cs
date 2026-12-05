@@ -59,13 +59,15 @@ public static partial class BlackFlowSpireGenerationService
     internal static BlackFlowSpireEmployedCard AddEmployedCard(RunState state, ulong playerId, JsonElement card)
     {
         BlackFlowSpireEmployedCard entry = null!;
-        _slot!.Modify(state, data =>
-        {
-            if (!data.EmployedCards.TryGetValue(playerId, out var inventory))
-                data.EmployedCards.Add(playerId, inventory = new());
-            entry = inventory.Add(card);
-        });
+        _slot!.Modify(state, data => entry = AddEmployedCard(data, playerId, card));
         return entry;
+    }
+
+    private static BlackFlowSpireEmployedCard AddEmployedCard(BlackFlowSpireRunData data, ulong playerId, JsonElement card)
+    {
+        if (!data.EmployedCards.TryGetValue(playerId, out var inventory))
+            data.EmployedCards.Add(playerId, inventory = new());
+        return inventory.Add(card);
     }
 
     internal static BlackFlowSpireRunData CaptureFloor(RunState state)
@@ -100,8 +102,8 @@ public static partial class BlackFlowSpireGenerationService
 
     internal static int GetHandSizeBonus(RunState state) =>
         _slot != null && _slot.TryGet(state, out var data) && data.Enabled
-            ? data.RestHandSizeBonus + BlackFlowSpireCommandLevel.FromExperience(data.CommandExperience).HandSizeBonus
-                + BlackFlowSpireCollectibleRules.HandSizeBonus(data.Engine.Collectibles)
+            ? Math.Min(10, data.RestHandSizeBonus + BlackFlowSpireCommandLevel.FromExperience(data.CommandExperience).HandSizeBonus
+                + BlackFlowSpireCollectibleRules.HandSizeBonus(data.Engine.Collectibles))
             : 0;
 
     // Gains raise both values. Spending reduces only the balance.
@@ -287,6 +289,23 @@ public static partial class BlackFlowSpireGenerationService
     }
 
     public static BlackFlowSpireEngineInventory GetEngine(RunState state) => _slot!.Get(state).Engine;
+
+    internal static void EnterFloor(RunState state)
+    {
+        var floor = state.CurrentActIndex;
+        var engine = GetEngine(state);
+        if (engine.LastFloorIndex == floor) return;
+
+        var count = BlackFlowSpireCollectibleRules.ChessboxRecruits(engine.Collectibles, floor);
+        var recruits = count > 0 && !BlackFlowSpireTeam.IsGuest ? BlackFlowSpireRuntime.DrawChessboxRecruits(state, count) : [];
+        _slot!.Modify(state, data =>
+        {
+            if (data.Engine.LastFloorIndex == floor) return;
+            data.Engine.EnterFloor(floor);
+            foreach (var (playerId, card) in recruits)
+                AddEmployedCard(data, playerId, card);
+        });
+    }
 
     public static BlackFlowSpireFloorTransition? GetFloorTransition(RunState state) => _slot!.Get(state).PendingFloorTransition;
     public static void SetFloorTransition(RunState state, BlackFlowSpireFloorTransition? transition) =>

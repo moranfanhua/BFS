@@ -149,7 +149,7 @@ internal partial class BlackFlowSpireRestScreen(RunState state, NMapScreen scree
         if (_ticketUse != null || _submitting || BlackFlowSpireRuntime.IsTraveling || !BlackFlowSpireTeam.CanTravel(state)) return;
         _submitting = true;
         _view.SetBusy(true);
-        Callable.From(() => TaskHelper.RunSafely(SubmitAsync(choice))).CallDeferred();
+        Callable.From(() => { _ = TaskHelper.RunSafely(SubmitAsync(choice)); }).CallDeferred();
     }
 
     private async Task SubmitAsync(BlackFlowSpireRestChoice? choice)
@@ -163,6 +163,7 @@ internal partial class BlackFlowSpireRestScreen(RunState state, NMapScreen scree
     private static string Icon(BlackFlowSpireRestChoice choice) => choice switch
     {
         BlackFlowSpireRestChoice.MaximumLife => "hpmax",
+        BlackFlowSpireRestChoice.HandSize => "member",
         BlackFlowSpireRestChoice.Hope => "population",
         BlackFlowSpireRestChoice.ActionPoints => "ap_drop",
         BlackFlowSpireRestChoice.PartsCapacity => "unknown",

@@ -17,6 +17,15 @@ public static class BlackFlowSpireCollectibleRules
         212, 213, 215, 216, 217, 244
     ];
 
+    // Carry slots and deployment slots both count, with the same bonus at every grade.
+    private static readonly Dictionary<int, int> HandSizeBonuses = new()
+    {
+        [1] = 1, [2] = 1, [3] = 1, [4] = 2, [5] = 2, [6] = 3, [7] = 1, [8] = 1, [9] = 2, [10] = 2,
+        [15] = 2, [16] = 1, [17] = 1, [18] = 1, [19] = 2, [20] = 1, [21] = 1, [22] = 2, [219] = 1
+    };
+
+    private static readonly int[] ChessboxRecruitsByFloor = [0, 3, 3, 4, 5];
+
     // Original sources include cultivated starting support, two specific events, and a squad's starting inventory.
     private static readonly HashSet<int> SpecialSourceRewards = [32, 33, 34, 37, 208, 210, 217];
 
@@ -38,8 +47,9 @@ public static class BlackFlowSpireCollectibleRules
 
     public static bool CanAcquire(BlackFlowSpireCollectible item) => item.Kind switch
     {
-        "RELIC" => Implemented.Contains(item.Number),
-        "UPGRADE" => (item.Number is 11 or 12 or 13) && (item.Grade is 3 or 6 or 9),
+        "RELIC" => Implemented.Contains(item.Number) || HandSizeBonuses.ContainsKey(item.Number),
+        "UPGRADE" => (item.Number is 11 or 12 or 13 || HandSizeBonuses.ContainsKey(item.Number))
+            && (item.Grade is 3 or 6 or 9),
         _ => false
     };
 
@@ -65,6 +75,10 @@ public static class BlackFlowSpireCollectibleRules
             case 11 or 12: return new(Hope: 4);
             case 13: return new(Hope: item.Grade switch { 3 => 9, 6 => 10, 9 => 12, _ => 8 });
             case 14: return new(MaxLife: 2, Hope: 2);
+            case 15: return new(Shield: 1);
+            case 16 or 17: return new(Hope: 2);
+            case 19: return new(Hope: 6);
+            case 18 or 20 or 21 or 22: return new(Hope: 4);
             case 23: return new(Shield: 4);
             case 24: return new(Shield: 6);
             case 28: return new(MaxLife: 2, Life: 2);
@@ -107,6 +121,12 @@ public static class BlackFlowSpireCollectibleRules
     internal static int FirstTurnEnergy(BlackFlowSpireCollectibleInventory collectibles) =>
         (collectibles.Has(56) ? 1 : 0) + (collectibles.Has(57) ? 2 : 0) + (collectibles.Has(58) ? 3 : 0);
 
+    internal static int HandSizeBonus(BlackFlowSpireCollectibleInventory collectibles) =>
+        HandSizeBonuses.Where(bonus => collectibles.Has(bonus.Key)).Sum(bonus => bonus.Value);
+
+    internal static int ChessboxRecruits(BlackFlowSpireCollectibleInventory collectibles, int floor) =>
+        (uint)floor < ChessboxRecruitsByFloor.Length && collectibles.Has(219) ? ChessboxRecruitsByFloor[floor] : 0;
+
     internal static int SpecialVictoryAttackSpeed(BlackFlowSpireCollectibleInventory collectibles, BlackFlowSpireSpecialEncounter encounter) => encounter switch
     {
         BlackFlowSpireSpecialEncounter.Resident when collectibles.Has(208) => 10,
@@ -114,25 +134,31 @@ public static class BlackFlowSpireCollectibleRules
         _ => 0
     };
 
-    public static int AllySpeedBonus(BlackFlowSpireCollectibleInventory collectibles) => collectibles.FindOwned(11)?.Grade switch
-    {
-        3 => 4,
-        6 => 5,
-        9 => 6,
-        _ => 0
-    };
+    internal static int AllyTurnHealing(BlackFlowSpireCollectibleInventory collectibles) =>
+        GradeAmount(collectibles, 1, 1, 2, 3, 4);
 
-    public static decimal AllyAttack(BlackFlowSpireCollectibleInventory collectibles) => collectibles.FindOwned(12)?.Grade switch
+    public static int AllySpeedBonus(BlackFlowSpireCollectibleInventory collectibles) =>
+        GradeAmount(collectibles, 2, 1, 3, 5, 7) + GradeAmount(collectibles, 5, 2, 4, 6, 8)
+        + GradeAmount(collectibles, 11, 0, 4, 5, 6);
+
+    public static decimal AllyAttack(BlackFlowSpireCollectibleInventory collectibles) =>
+        1m + (GradeAmount(collectibles, 3, 1, 3, 5, 7) + GradeAmount(collectibles, 4, 2, 4, 6, 8)
+            + GradeAmount(collectibles, 12, 0, 3, 5, 7)) / 100m + FruitBonus(collectibles);
+
+    private static decimal FruitBonus(BlackFlowSpireCollectibleInventory collectibles) =>
+        GradeAmount(collectibles, 6, 3, 4, 5, 7) / 100m;
+
+    private static int GradeAmount(BlackFlowSpireCollectibleInventory collectibles, int number, int basic, int alpha,
+        int beta, int gamma)
     {
-        3 => 1.03m,
-        6 => 1.05m,
-        9 => 1.07m,
-        _ => 1m
-    };
+        if (collectibles.FindOwned(number) is not { } item) return 0;
+        return item.Grade switch { 3 => alpha, 6 => beta, 9 => gamma, _ => basic };
+    }
 
     public static decimal AllyDefense(BlackFlowSpireCollectibleInventory collectibles) =>
         1m + (collectibles.Has(47) ? 0.15m : 0m) + (collectibles.Has(48) ? 0.25m : 0m)
-        + (collectibles.Has(49) ? 0.5m : 0m);
+        + (collectibles.Has(49) ? 0.5m : 0m) + FruitBonus(collectibles)
+        + (GradeAmount(collectibles, 7, 4, 5, 6, 8) + GradeAmount(collectibles, 9, 6, 7, 8, 10)) / 100m;
 
     public static decimal EnemyDefense(BlackFlowSpireCollectibleInventory collectibles) =>
         1m - (collectibles.Has(73) ? 0.1m : 0m) - (collectibles.Has(74) ? 0.2m : 0m)
@@ -151,7 +177,8 @@ public static class BlackFlowSpireCollectibleRules
 
     internal static decimal AllyLifeBonus(BlackFlowSpireCollectibleInventory collectibles, bool hasShield) =>
         (hasShield && collectibles.Has(66) ? 0.6m : 0m)
-        + (collectibles.Has(78) ? 0.35m : 0m) + (collectibles.Has(79) ? 0.5m : 0m);
+        + (collectibles.Has(78) ? 0.35m : 0m) + (collectibles.Has(79) ? 0.5m : 0m) + FruitBonus(collectibles)
+        + (GradeAmount(collectibles, 8, 4, 5, 6, 8) + GradeAmount(collectibles, 10, 6, 7, 8, 10)) / 100m;
 
     public static (decimal Life, decimal Attack) PlayerModifiers(BlackFlowSpireCollectibleInventory collectibles,
         int partCount, long appraisal)

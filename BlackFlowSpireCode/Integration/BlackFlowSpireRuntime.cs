@@ -35,7 +35,7 @@ public static partial class BlackFlowSpireRuntime
         manager.MapSelectionSynchronizer.BeforeMapGenerated();
         var following = BlackFlowSpireTeam.IsGuest && BlackFlowSpireTeam.InCommand(state);
         if (following) await BlackFlowSpireTeam.ReceiveExpected(state, ForestBoundary.FloorGenerated);
-        else BlackFlowSpireGenerationService.ModifyEngine(state, engine => engine.EnterFloor(state.CurrentActIndex));
+        else BlackFlowSpireGenerationService.EnterFloor(state);
         var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
         var progress = BlackFlowSpireGenerationService.GetProgress(state);
         if (!following)

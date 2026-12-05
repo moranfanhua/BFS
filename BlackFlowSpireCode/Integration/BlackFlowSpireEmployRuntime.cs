@@ -1,4 +1,6 @@
+using System.Text.Json;
 using BlackFlowSpire.Map.Exploration;
+using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Persistence;
 using MegaCrit.Sts2.Core.Combat;
@@ -87,21 +89,48 @@ public static partial class BlackFlowSpireRuntime
         var candidates = new Dictionary<ulong, BlackFlowSpireEmploySlot[]>();
         foreach (var player in state.Players)
         {
-            var pool = player.Character.CardPool.AllCards
-                .Where(card => card.GetType().Assembly == typeof(CardModel).Assembly && card.IsAllowedInRun(state) && card.IsUpgradable)
-                .DistinctBy(card => card.Id).OrderBy(card => card.Id.Category, StringComparer.Ordinal)
-                .ThenBy(card => card.Id.Entry, StringComparer.Ordinal).ToList();
+            var pool = EmployCardPool(state, player).ToArray();
             var common = pool.Where(card => card.Rarity == CardRarity.Common).ToList();
             var paid = pool.Where(card => card.Rarity is CardRarity.Uncommon or CardRarity.Rare).ToList();
             candidates.Add(player.NetId, BlackFlowSpireEmployRules.Draw(map, player.NetId, refreshes, common, paid, canonical =>
-            {
-                var card = canonical.ToMutable();
-                card.Owner = player;
-                card.UpgradeInternal(silent: true);
-                card.FinalizeUpgradeInternal();
-                return BlackFlowSpireGenerationService.CaptureCard(card);
-            }));
+                CaptureUpgradedEmployCard(canonical, player)));
         }
         return candidates;
+    }
+
+    internal static (ulong PlayerId, JsonElement Card)[] DrawChessboxRecruits(RunState state, int count)
+    {
+        var players = state.Players.OrderBy(player => player.NetId)
+            .Select(player => (Player: player, Pool: EmployCardPool(state, player).Where(card => card.Rarity == CardRarity.Rare).ToList()))
+            .Where(entry => entry.Pool.Count > 0).ToArray();
+        if (players.Length == 0) return [];
+
+        var seed = FormattableString.Invariant($"{state.Rng.Seed}");
+        var random = new StableRandom(seed, state.CurrentActIndex, "collectible/rogue_6_relic_cargo_22");
+        foreach (var (_, pool) in players) random.Shuffle(pool);
+
+        var recruits = new (ulong, JsonElement)[count];
+        for (var index = 0; index < count; index++)
+        {
+            var (player, pool) = players[index % players.Length];
+            var card = pool[index / players.Length % pool.Count];
+            recruits[index] = (player.NetId, CaptureUpgradedEmployCard(card, player));
+        }
+        return recruits;
+    }
+
+    private static IEnumerable<CardModel> EmployCardPool(RunState state, Player player) =>
+        player.Character.CardPool.AllCards
+            .Where(card => card.GetType().Assembly == typeof(CardModel).Assembly && card.IsAllowedInRun(state) && card.IsUpgradable)
+            .DistinctBy(card => card.Id).OrderBy(card => card.Id.Category, StringComparer.Ordinal)
+            .ThenBy(card => card.Id.Entry, StringComparer.Ordinal);
+
+    private static JsonElement CaptureUpgradedEmployCard(CardModel canonical, Player player)
+    {
+        var card = canonical.ToMutable();
+        card.Owner = player;
+        card.UpgradeInternal(silent: true);
+        card.FinalizeUpgradeInternal();
+        return BlackFlowSpireGenerationService.CaptureCard(card);
     }
 }
