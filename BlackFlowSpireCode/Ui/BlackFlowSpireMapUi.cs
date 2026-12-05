@@ -336,6 +336,14 @@ public static class BlackFlowSpireMapUi
                 PreviewRoute(info.CanMove ? info.Route : null);
             }));
         }
+        if (!inspection && BlackFlowSpireEmployRules.IsPending(map, progress))
+        {
+            field.Call("set_interaction_enabled", false);
+            root.FocusBehaviorRecursive = Control.FocusBehaviorRecursiveEnum.Disabled;
+            DefaultFocus = null;
+            BlackFlowSpireEmployUi.Show(screen, state, map.PositionNodeId);
+        }
+        else BlackFlowSpireEmployUi.Dismiss(screen);
         BlackFlowSpireLocalization.RefreshWithLocale(root, () =>
         {
             if (!GodotObject.IsInstanceValid(root) || !root.IsInsideTree() || BlackFlowSpireRuntime.IsTraveling) return;

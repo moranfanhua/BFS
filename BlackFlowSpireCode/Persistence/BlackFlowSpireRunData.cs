@@ -12,14 +12,17 @@ public sealed partial class BlackFlowSpireRunData
     public bool Enabled { get; set; }
     public ulong? TeamOwnerId { get; set; }
     public bool TeamGoldPooled { get; set; }
+    public bool TeamGoldHasPersonalSpending { get; set; }
     public BlackFlowSpireOperatorTurn Turn { get; set; } = new();
     public List<BlackFlowSpireShopTicket> ShopTickets { get; set; } = [];
     public Dictionary<ulong, BlackFlowSpireStashedTickets> StashedTickets { get; set; } = [];
+    public Dictionary<ulong, BlackFlowSpireEmployedCards> EmployedCards { get; set; } = [];
     public long TeamCommandId { get; set; }
     public int TargetLife { get; set; } = BlackFlowSpireCombatHealth.InitialTargetLife;
     public int MaxTargetLife { get; set; } = BlackFlowSpireCombatHealth.InitialTargetLife;
     public int TargetShield { get; set; }
     public int CommandExperience { get; set; }
+    public int RestHandSizeBonus { get; set; }
     public BlackFlowSpireDamageMultipliers DamageMultipliers { get; set; } = new();
     public Dictionary<ulong, decimal> PlayerLifeMultipliers { get; set; } = [];
     public Dictionary<int, BlackFlowSpireMap> Maps { get; set; } = [];

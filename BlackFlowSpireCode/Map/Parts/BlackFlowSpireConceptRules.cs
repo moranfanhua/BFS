@@ -15,6 +15,7 @@ public static class BlackFlowSpireConceptRules
             BlackFlowSpireNodeContent.Light => BlackFlowSpireNodeVisuals.LIGHT,
             BlackFlowSpireNodeContent.Rest => BlackFlowSpireNodeVisuals.REST,
             BlackFlowSpireNodeContent.Sacrifice => BlackFlowSpireNodeVisuals.SACRIFICE,
+            BlackFlowSpireNodeContent.Employ => BlackFlowSpireNodeVisuals.EMPLOY,
             _ => null
         };
         return Activate(inventory, definition => definition.Trigger switch

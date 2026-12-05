@@ -9,7 +9,7 @@ using STS2RitsuLib.Networking.Sidecar;
 namespace BlackFlowSpire.Integration;
 
 internal enum ForestBoundary { Begin, CrossClearing, EnterNode, HuntBattle, CombatArrival, NextAct, FloorGenerated, Finish }
-internal sealed record BlackFlowSpireGoldChange(ulong Player, int Amount);
+internal sealed record BlackFlowSpireGoldChange(ulong Player, int Amount, bool Personal = false);
 internal sealed record BlackFlowSpireTeamFrame(long Command, int Index, ForestBoundary Boundary, BlackFlowSpireTeamSnapshot Snapshot,
     BlackFlowSpireGoldChange[] Gold, BlackFlowSpireExpeditionDispatch? Dispatched, BlackFlowSpireExpeditionDispatch? Returned);
 
@@ -21,10 +21,10 @@ internal static partial class BlackFlowSpireTeam
 
     internal static bool InCommand(RunState state) => Sessions.TryGetValue(state, out var session) && session.Active != 0 && !session.NativePurchase;
 
-    internal static void RecordGold(RunState state, int amount, Player? player = null)
+    internal static void RecordGold(RunState state, int amount, Player? player = null, bool personal = false)
     {
         if (IsHost && InCommand(state) && (player ?? Owner(state)) is { } owner)
-            SessionFor(state).Gold.Add(new(owner.NetId, amount));
+            SessionFor(state).Gold.Add(new(owner.NetId, amount, personal));
     }
 
     internal static void RecordDeck(RunState state, BlackFlowSpireExpeditionDispatch dispatch, bool returned)
@@ -70,7 +70,11 @@ internal static partial class BlackFlowSpireTeam
         {
             var player = state.Players.Single(p => p.NetId == change.Player);
             if (change.Amount > 0) await PlayerCmd.GainGold(change.Amount, player);
-            else if (change.Amount < 0) await PlayerCmd.LoseGold(-change.Amount, player, GoldLossType.Spent);
+            else if (change.Amount < 0)
+            {
+                if (change.Personal) await BlackFlowSpireTeamEconomy.SpendPersonalGold(player, -change.Amount);
+                else await PlayerCmd.LoseGold(-change.Amount, player, GoldLossType.Spent);
+            }
         }
         if (frame.Dispatched is { } sent) BlackFlowSpireGenerationService.ApplyExpeditionDeck(state, sent, returned: false);
         if (frame.Returned is { } returned) BlackFlowSpireGenerationService.ApplyExpeditionDeck(state, returned, returned: true);

@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
 using BlackFlowSpire.Persistence;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Gold;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -20,7 +22,13 @@ internal static class BlackFlowSpireTeamEconomy
         foreach (var player in state.Players)
         {
             if (listeners.ContainsKey(player)) continue;
-            Action listener = () => OnGoldChanged(state, player);
+            var previous = player.Gold;
+            Action listener = () =>
+            {
+                var delta = player.Gold - previous;
+                previous = player.Gold;
+                OnGoldChanged(state, player, delta);
+            };
             listeners.Add(player, listener);
             player.GoldChanged += listener;
         }
@@ -40,12 +48,38 @@ internal static class BlackFlowSpireTeamEconomy
         GoldListeners.Remove(state);
     }
 
-    private static void OnGoldChanged(RunState state, Player player)
+    internal static Task SpendPersonalGold(Player player, int price)
+    {
+        if (BlackFlowSpireTeam.IsOnline && player.RunState is RunState state)
+            BlackFlowSpireGenerationService.TeamData(state).TeamGoldHasPersonalSpending = true;
+        var wasUpdating = _updating;
+        _updating = true;
+        // LoseGold updates the native balance and history synchronously.
+        try { return PlayerCmd.LoseGold(price, player, GoldLossType.Spent); }
+        finally { _updating = wasUpdating; }
+    }
+
+    private static void OnGoldChanged(RunState state, Player player, int delta)
     {
         if (_updating || !ReferenceEquals(player.RunState, state) || !BlackFlowSpireTeam.IsOnline
-            || !BlackFlowSpireGenerationService.IsEnabled(state) || !BlackFlowSpireGenerationService.TeamData(state).TeamGoldPooled
+            || !BlackFlowSpireGenerationService.IsEnabled(state)
             || !state.Players.Contains(player)) return;
-        SetBalance(state, player.Gold);
+        var data = BlackFlowSpireGenerationService.TeamData(state);
+        if (!data.TeamGoldPooled) return;
+        if (!data.TeamGoldHasPersonalSpending)
+        {
+            SetBalance(state, player.Gold);
+            return;
+        }
+        // Shared gains and expenses apply the same delta to each wallet, preserving
+        // gold differences introduced by individual purchases.
+        _updating = true;
+        try
+        {
+            foreach (var teammate in state.Players)
+                if (teammate != player) teammate.Gold = (int)Math.Clamp((long)teammate.Gold + delta, 0, int.MaxValue);
+        }
+        finally { _updating = false; }
     }
 
     private static void SetBalance(RunState state, int balance)

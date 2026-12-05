@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using BlackFlowSpire.Combat;
 using BlackFlowSpire.Map.Collectibles;
 using BlackFlowSpire.Map.Exploration;
@@ -8,8 +9,10 @@ using BlackFlowSpire.Map.Parts;
 using BlackFlowSpire.Integration;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
+using MegaCrit.Sts2.Core.Saves;
 using STS2RitsuLib;
 using STS2RitsuLib.RunData;
 
@@ -34,6 +37,36 @@ public static partial class BlackFlowSpireGenerationService
     internal static ulong? GetTeamOwnerId(RunState state) => _slot!.Get(state).TeamOwnerId;
     internal static long GetCommandId(RunState state) => _slot!.Get(state).TeamCommandId;
     internal static void SetCommandId(RunState state, long id) => _slot!.Modify(state, data => data.TeamCommandId = id);
+
+    public static IReadOnlyList<BlackFlowSpireEmployedCard> GetEmployedCards(RunState state, ulong playerId) =>
+        _slot!.Get(state).EmployedCards.GetValueOrDefault(playerId)?.Cards.ToArray() ?? [];
+
+    public static BlackFlowSpireEmployedCard AddEmployedCard(RunState state, ulong playerId, CardModel card) =>
+        AddEmployedCard(state, playerId, CaptureCard(card));
+
+    public static int RemoveEmployedCards(RunState state, ulong playerId, IReadOnlyCollection<long> cardIds)
+    {
+        if (cardIds.Count == 0) return 0;
+        var removed = 0;
+        _slot!.Modify(state, data =>
+            removed = data.EmployedCards.GetValueOrDefault(playerId)?.Remove(cardIds) ?? 0);
+        return removed;
+    }
+
+    internal static JsonElement CaptureCard(CardModel card) =>
+        JsonSerializer.SerializeToElement(card.ToSerializable(), JsonSerializationUtility.Options);
+
+    internal static BlackFlowSpireEmployedCard AddEmployedCard(RunState state, ulong playerId, JsonElement card)
+    {
+        BlackFlowSpireEmployedCard entry = null!;
+        _slot!.Modify(state, data =>
+        {
+            if (!data.EmployedCards.TryGetValue(playerId, out var inventory))
+                data.EmployedCards.Add(playerId, inventory = new());
+            entry = inventory.Add(card);
+        });
+        return entry;
+    }
 
     internal static BlackFlowSpireRunData CaptureFloor(RunState state)
     {
@@ -64,6 +97,12 @@ public static partial class BlackFlowSpireGenerationService
     internal static BlackFlowSpireHope GetHopeStatus(RunState state, ulong playerId) => _slot!.Get(state).GetHope(playerId);
 
     internal static int GetCommandExperience(RunState state) => _slot!.Get(state).CommandExperience;
+
+    internal static int GetHandSizeBonus(RunState state) =>
+        _slot != null && _slot.TryGet(state, out var data) && data.Enabled
+            ? data.RestHandSizeBonus + BlackFlowSpireCommandLevel.FromExperience(data.CommandExperience).HandSizeBonus
+                + BlackFlowSpireCollectibleRules.HandSizeBonus(data.Engine.Collectibles)
+            : 0;
 
     // Gains raise both values. Spending reduces only the balance.
     public static bool TryChangeHope(RunState state, int delta, bool replicated = false) =>
@@ -281,6 +320,9 @@ public static partial class BlackFlowSpireGenerationService
             {
                 case BlackFlowSpireRestChoice.MaximumLife:
                     data.MaxTargetLife = checked(data.MaxTargetLife + 3);
+                    break;
+                case BlackFlowSpireRestChoice.HandSize:
+                    data.RestHandSizeBonus = checked(data.RestHandSizeBonus + 1);
                     break;
                 case BlackFlowSpireRestChoice.Hope:
                     GrantTeamHope(state, data, 3);

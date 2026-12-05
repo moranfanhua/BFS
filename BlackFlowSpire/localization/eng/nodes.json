@@ -71,9 +71,9 @@
   "BLACK_FLOW_SPIRE.MAP.BATTLE_SAVAGE_BUOY.title": "Roaming “Residents”",
   "BLACK_FLOW_SPIRE.MAP.BATTLE_SAVAGE_BUOY.description": "A group of roaming “Residents” has occupied this place. Driving them out will take a fierce battle.",
   "BLACK_FLOW_SPIRE.MAP.BATTLE_SAVAGE_BUOY.rules": "Blocks through-travel. Defeat it to empty the node.\nMoves one road step per journey; a passage transfer is included.\nAvoids your location, exit bosses, repeatable nodes, strongholds and clearings created by completed encounters.",
-  "BLACK_FLOW_SPIRE.MAP.EMPLOY.type": "",
+  "BLACK_FLOW_SPIRE.MAP.EMPLOY.type": "Recruitment",
   "BLACK_FLOW_SPIRE.MAP.EMPLOY.title": "Emergency Support",
-  "BLACK_FLOW_SPIRE.MAP.EMPLOY.description": "",
+  "BLACK_FLOW_SPIRE.MAP.EMPLOY.description": "Recruit up to three emergency cards from eight upgraded class cards. Recruits are stored separately.",
   "BLACK_FLOW_SPIRE.MAP.HUNT.type": "Combat Ops",
   "BLACK_FLOW_SPIRE.MAP.HUNT.title": "No Way Out",
   "BLACK_FLOW_SPIRE.MAP.HUNT.description": "It is hard to tell which is worse: the hounds, or the strange beast before you. One thing is certain: you do not want to become like them."

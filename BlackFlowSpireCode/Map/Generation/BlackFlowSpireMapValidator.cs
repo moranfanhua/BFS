@@ -54,7 +54,7 @@ public static class BlackFlowSpireMapValidator
                 BlackFlowSpireNodeKind.Event => node.Content is BlackFlowSpireNodeContent.Event or BlackFlowSpireNodeContent.Reward
                     or BlackFlowSpireNodeContent.Shop or BlackFlowSpireNodeContent.Door or BlackFlowSpireNodeContent.Light
                     or BlackFlowSpireNodeContent.Evacuate or BlackFlowSpireNodeContent.Rest or BlackFlowSpireNodeContent.Sacrifice
-                    or BlackFlowSpireNodeContent.Expedition,
+                    or BlackFlowSpireNodeContent.Expedition or BlackFlowSpireNodeContent.Employ,
                 BlackFlowSpireNodeKind.Boss => node.Content == BlackFlowSpireNodeContent.Boss,
                 BlackFlowSpireNodeKind.Exit => node.Content == BlackFlowSpireNodeContent.Final,
                 _ => false

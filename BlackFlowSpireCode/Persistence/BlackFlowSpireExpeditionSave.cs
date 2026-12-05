@@ -45,7 +45,7 @@ public static partial class BlackFlowSpireGenerationService
     }
 
     internal static JsonElement CaptureExpeditionCard(CardModel card) =>
-        JsonSerializer.SerializeToElement(card.ToSerializable(), JsonSerializationUtility.Options);
+        CaptureCard(card);
 
     internal static bool TryResolveExpedition(RunState state, BlackFlowSpireMap map,
         BlackFlowSpireExplorationProgress progress, int command)

@@ -71,9 +71,9 @@
   "BLACK_FLOW_SPIRE.MAP.BATTLE_SAVAGE_BUOY.title": "流窜“居民”",
   "BLACK_FLOW_SPIRE.MAP.BATTLE_SAVAGE_BUOY.description": "一群流窜的“居民”占领了这个地方，想要驱逐它们必须经过一场恶战。",
   "BLACK_FLOW_SPIRE.MAP.BATTLE_SAVAGE_BUOY.rules": "占领节点，阻碍步行路线；驱逐后立即变为空白。\n每次移动后沿道路移动1格，步行接传送合算一次。\n不会进入玩家所在节点、出口Boss、可重复节点、居民据点或完成节点产生的空白。",
-  "BLACK_FLOW_SPIRE.MAP.EMPLOY.type": "",
+  "BLACK_FLOW_SPIRE.MAP.EMPLOY.type": "招募节点",
   "BLACK_FLOW_SPIRE.MAP.EMPLOY.title": "应急助力",
-  "BLACK_FLOW_SPIRE.MAP.EMPLOY.description": "",
+  "BLACK_FLOW_SPIRE.MAP.EMPLOY.description": "从八张已升级的职业牌中招募应急牌，每处最多雇佣三张。应急牌单独保存。",
   "BLACK_FLOW_SPIRE.MAP.HUNT.type": "作战",
   "BLACK_FLOW_SPIRE.MAP.HUNT.title": "在劫难逃",
   "BLACK_FLOW_SPIRE.MAP.HUNT.description": "一时无法判断是猎犬可怕，还是眼前的异质裂兽更胜一筹。唯一能确定的是，你还不想变异。"

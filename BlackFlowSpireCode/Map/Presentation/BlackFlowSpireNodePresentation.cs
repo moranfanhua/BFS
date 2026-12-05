@@ -43,6 +43,7 @@ public static class BlackFlowSpireNodePresentation
             BlackFlowSpireNodeContent.Rest => REST,
             BlackFlowSpireNodeContent.Sacrifice => SACRIFICE,
             BlackFlowSpireNodeContent.Expedition => EXPEDITION,
+            BlackFlowSpireNodeContent.Employ => EMPLOY,
             _ => throw new ArgumentOutOfRangeException(nameof(node))
         };
         if (!revealAll && !node.Revealed && !BlackFlowSpireNodeVisuals.Get(visualId).AlwaysVisible)

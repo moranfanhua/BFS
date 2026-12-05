@@ -51,7 +51,7 @@ internal static partial class BlackFlowSpireTeam
         int[]? items = null, long ticket = 0, string? key = null)
     {
         var session = SessionFor(state);
-        if (!IsOnline || !Net.IsConnected || action != BlackFlowSpireTeamAction.ClaimOffer && !IsOperator(state)) return false;
+        if (!IsOnline || !Net.IsConnected || !IsPersonalAction(action) && !IsOperator(state)) return false;
         var command = new BlackFlowSpireTeamCommand(action, argument, session.Completed + 1, BlackFlowSpireRoomKey.From(state),
             Net.NetId, items, ticket, key);
         var request = new OperatorRequest(++session.RequestId, BlackFlowSpireGenerationService.TeamData(state).Turn.Number, command);
@@ -83,7 +83,7 @@ internal static partial class BlackFlowSpireTeam
     {
         var cmd = request.Command;
         var session = SessionFor(state);
-        if (cmd.Action == BlackFlowSpireTeamAction.ClaimOffer)
+        if (IsPersonalAction(cmd.Action))
         {
             // Concurrent personal claims can arrive against the same command ID.
             // Serialize them on the host and recheck the saved receipt after the preceding transaction.
@@ -97,6 +97,13 @@ internal static partial class BlackFlowSpireTeam
         if (cmd.Action == BlackFlowSpireTeamAction.ClaimOffer)
             return data.ShopTickets.Any(t => t.Purchase == cmd.Ticket && t.Player == sender)
                 && await Queue(state, cmd with { Id = session.Completed + 1 });
+        if (cmd.Action is BlackFlowSpireTeamAction.EmployHire or BlackFlowSpireTeamAction.EmployRefresh)
+        {
+            var progress = BlackFlowSpireGenerationService.GetProgress(state);
+            var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
+            return state.CurrentRoom is MapRoom && BlackFlowSpireEmployRules.IsPending(map, progress)
+                && await Queue(state, cmd with { Id = session.Completed + 1 });
+        }
         if (cmd.Id != session.Completed + 1 || !Enum.IsDefined(cmd.Action) || cmd.Action is BlackFlowSpireTeamAction.RestoreRoom or BlackFlowSpireTeamAction.ResumeExit
             || cmd.Action == BlackFlowSpireTeamAction.Expedition && cmd.Argument != BlackFlowSpireExpeditionRules.Leave
             || data.Turn.Number != request.Turn || data.Turn.PlayerId != sender) return false;
@@ -129,6 +136,9 @@ internal static partial class BlackFlowSpireTeam
         }
         return await Queue(state, cmd);
     }
+
+    private static bool IsPersonalAction(BlackFlowSpireTeamAction action) =>
+        action is BlackFlowSpireTeamAction.ClaimOffer or BlackFlowSpireTeamAction.EmployHire or BlackFlowSpireTeamAction.EmployRefresh;
 
     internal static void ReturnToMap()
     {

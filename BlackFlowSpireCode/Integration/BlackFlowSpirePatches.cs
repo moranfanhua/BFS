@@ -141,10 +141,10 @@ internal static class BlackFlowSpireMapTravelEnabledPatch
 [HarmonyPatch(typeof(NMapScreen), "get_DefaultFocusedControl")]
 internal static class BlackFlowSpireMapFocusPatch
 {
-    private static bool Prefix(ref Control? __result)
+    private static bool Prefix(NMapScreen __instance, ref Control? __result)
     {
         if (!BlackFlowSpireRuntime.IsActive) return true;
-        __result = BlackFlowSpireMapUi.DefaultFocus;
+        __result = BlackFlowSpireEmployUi.FocusFor(__instance) ?? BlackFlowSpireMapUi.DefaultFocus;
         return false;
     }
 }
@@ -182,7 +182,8 @@ internal static class BlackFlowSpireRestorePositionPatch
             }
         }
         else if (current.Completed || current.Content == BlackFlowSpireNodeContent.Door
-            || BlackFlowSpireWishRules.IsPending(map, progress) || BlackFlowSpireExpeditionRules.IsPending(map, progress))
+            || BlackFlowSpireWishRules.IsPending(map, progress) || BlackFlowSpireExpeditionRules.IsPending(map, progress)
+            || BlackFlowSpireEmployRules.IsPending(map, progress))
         {
             // Finished rooms and passage choices restore directly to the map. Reuse existing
             // history; a checkpoint made before room entry still needs its missing entry.

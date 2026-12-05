@@ -170,6 +170,9 @@ internal partial class BlackFlowSpireMusicDirector(NRunMusicController owner, Ru
             }
             return _battleTrack!;
         }
+        if (state.CurrentRoom is MapRoom && node?.Content == BlackFlowSpireNodeContent.Employ && !node.Completed
+            && NMapScreen.Instance is { IsOpen: true })
+            return "special_trader";
         if (NMapScreen.Instance is not { IsOpen: true })
         {
             if (state.CurrentRoom is MerchantRoom or EventRoom

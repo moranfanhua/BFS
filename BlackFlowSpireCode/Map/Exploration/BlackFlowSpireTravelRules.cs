@@ -25,6 +25,7 @@ public sealed class BlackFlowSpireExplorationProgress
     public Dictionary<int, List<BlackFlowSpireShopOfferStock>> ShopOffers { get; set; } = [];
     public Dictionary<int, List<BlackFlowSpireCollectibleStock>> ShopCollectibles { get; set; } = [];
     public Dictionary<int, BlackFlowSpireSecretShopStock> SecretShops { get; set; } = [];
+    public Dictionary<int, BlackFlowSpireEmployStock> EmployStock { get; set; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BlackFlowSpirePartMovementReward? PendingPartReward { get; set; }
 }
@@ -62,7 +63,8 @@ public static class BlackFlowSpireTravelRules
         BlackFlowSpireResidentRules.Occupant(map, node.Id) != null
         || node.Kind != BlackFlowSpireNodeKind.Empty && node.Content is not (BlackFlowSpireNodeContent.Light
             or BlackFlowSpireNodeContent.Final or BlackFlowSpireNodeContent.Evacuate or BlackFlowSpireNodeContent.Rest
-            or BlackFlowSpireNodeContent.Sacrifice or BlackFlowSpireNodeContent.Expedition or BlackFlowSpireNodeContent.Reward)
+            or BlackFlowSpireNodeContent.Sacrifice or BlackFlowSpireNodeContent.Expedition or BlackFlowSpireNodeContent.Employ
+            or BlackFlowSpireNodeContent.Reward)
             && (!node.Completed || node.Repeatable);
 
     public static bool CanCross(BlackFlowSpireNode node, BlackFlowSpireMap map) =>
@@ -173,7 +175,7 @@ public static class BlackFlowSpireTravelRules
     internal static bool RequiresSettlement(BlackFlowSpireMap map, BlackFlowSpireNode node, bool requiresRoom) =>
         requiresRoom || BlackFlowSpireFloorExitRules.IsChoice(map, node) || BlackFlowSpireRestRules.IsChoice(map, node)
         || BlackFlowSpireSacrificeRules.IsChoice(map, node) || BlackFlowSpireWishRules.IsChoice(map, node)
-        || BlackFlowSpireExpeditionRules.IsChoice(map, node);
+        || BlackFlowSpireExpeditionRules.IsChoice(map, node) || BlackFlowSpireEmployRules.IsChoice(map, node);
 
     public static bool CompleteEncounter(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
     {

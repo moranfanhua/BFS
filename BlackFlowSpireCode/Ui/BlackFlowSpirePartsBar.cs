@@ -15,6 +15,7 @@ internal partial class BlackFlowSpirePartsBar(NGlobalUi globalUi, RunState state
     private Control _view = null!;
     private BlackFlowSpireCollectibleBar _collectibles = null!;
     private BlackFlowSpireStashedTicketInventory _stashedTickets = null!;
+    private BlackFlowSpireEmployInventory _employCards = null!;
     private (long Value, int Count, int Capacity)? _shown;
     private double _refreshIn;
 
@@ -38,6 +39,12 @@ internal partial class BlackFlowSpirePartsBar(NGlobalUi globalUi, RunState state
             item => BlackFlowSpireCollectibleScreen.OpenOwnedDetail(state, item));
         _stashedTickets = new BlackFlowSpireStashedTicketInventory(_view.GetNode<Control>("Canvas"), state,
             () => _collectibles.Close(immediate: true));
+        _employCards = new BlackFlowSpireEmployInventory(_view.GetNode<Control>("Canvas"), state,
+            () =>
+            {
+                _stashedTickets.Close();
+                _collectibles.Close(immediate: true);
+            });
         _view.GetNode<Button>("Canvas/PartsBox").Pressed += () =>
         {
             _stashedTickets.Close();
@@ -50,6 +57,7 @@ internal partial class BlackFlowSpirePartsBar(NGlobalUi globalUi, RunState state
             BlackFlowSpireLocalization.BindStaticText(_view);
             _collectibles.RefreshText();
             _stashedTickets.RefreshText();
+            _employCards.RefreshText();
         });
         ActiveScreenContext.Instance.Updated += RefreshVisibility;
         RefreshVisibility();
@@ -113,6 +121,7 @@ internal partial class BlackFlowSpirePartsBar(NGlobalUi globalUi, RunState state
         var inventory = BlackFlowSpireGenerationService.GetEngine(state);
         _collectibles.Refresh(inventory.Collectibles.OwnedIds);
         _stashedTickets.Refresh();
+        _employCards.Refresh();
         var data = (BlackFlowSpirePartService.TotalAppraisal(inventory), inventory.TotalPartCount, inventory.Capacity);
         if (_shown == data) return;
         _shown = data;
