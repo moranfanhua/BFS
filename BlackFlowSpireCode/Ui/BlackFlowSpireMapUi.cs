@@ -315,6 +315,13 @@ public static class BlackFlowSpireMapUi
             field.Call("set_interaction_enabled", false);
             root.AddChild(new BlackFlowSpireWishUi(state, screen) { Name = "BlackFlowSpireWish" });
         }
+        if (!inspection && BlackFlowSpireIncidentRules.IsPending(map, progress))
+        {
+            DefaultFocus = null;
+            field.Call("set_interaction_enabled", false);
+            root.FocusBehaviorRecursive = Control.FocusBehaviorRecursiveEnum.Disabled;
+            root.AddChild(new BlackFlowSpireIncidentUi(state, screen, map.PositionNodeId) { Name = "BlackFlowSpireIncident" });
+        }
         var expeditionPending = BlackFlowSpireExpeditionRules.IsPending(map, progress)
             && (BlackFlowSpireTeam.CanOperate || progress.ExpeditionScene == BlackFlowSpireExpeditionScene.Intro);
         if (!expeditionPending || BlackFlowSpireTeam.IsGuest && progress.ExpeditionScene != BlackFlowSpireExpeditionScene.Intro) BlackFlowSpireExpeditionUi.Dismiss(screen, choiceOnly: true);

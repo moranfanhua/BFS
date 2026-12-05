@@ -194,12 +194,14 @@ public static partial class BlackFlowSpireGenerationService
         ArgumentOutOfRangeException.ThrowIfNegative(lifeRestored);
         if (!IsEnabled(state) || BlackFlowSpireTeam.IsGuest) return;
 
-        _slot!.Modify(state, data =>
-        {
-            data.MaxTargetLife = checked(data.MaxTargetLife + maxLifeGain);
-            data.TargetLife = (int)Math.Min(data.MaxTargetLife, (long)data.TargetLife + lifeRestored);
-        });
+        _slot!.Modify(state, data => IncreaseTargetLife(data, maxLifeGain, lifeRestored));
         BlackFlowSpireTeam.Publish(state);
+    }
+
+    private static void IncreaseTargetLife(BlackFlowSpireRunData data, int maxLifeGain, int lifeRestored)
+    {
+        data.MaxTargetLife = checked(data.MaxTargetLife + maxLifeGain);
+        data.TargetLife = (int)Math.Min(data.MaxTargetLife, (long)data.TargetLife + lifeRestored);
     }
 
     // A replicated movement reward already runs once on every peer before combat starts.

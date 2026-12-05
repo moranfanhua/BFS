@@ -10,6 +10,8 @@ public sealed class BlackFlowSpireExplorationProgress
     public int StepsTaken { get; set; }
     public int? PendingNodeId { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BlackFlowSpireIncidentProgress? IncidentProgress { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BlackFlowSpireRestChoice? RestChoice { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BlackFlowSpireSacrificeProgress? Sacrifice { get; set; }
@@ -64,6 +66,7 @@ public static class BlackFlowSpireTravelRules
         || node.Kind != BlackFlowSpireNodeKind.Empty && node.Content is not (BlackFlowSpireNodeContent.Light
             or BlackFlowSpireNodeContent.Final or BlackFlowSpireNodeContent.Evacuate or BlackFlowSpireNodeContent.Rest
             or BlackFlowSpireNodeContent.Sacrifice or BlackFlowSpireNodeContent.Expedition or BlackFlowSpireNodeContent.Employ
+            or BlackFlowSpireNodeContent.Event
             or BlackFlowSpireNodeContent.Reward)
             && (!node.Completed || node.Repeatable);
 
@@ -175,7 +178,8 @@ public static class BlackFlowSpireTravelRules
     internal static bool RequiresSettlement(BlackFlowSpireMap map, BlackFlowSpireNode node, bool requiresRoom) =>
         requiresRoom || BlackFlowSpireFloorExitRules.IsChoice(map, node) || BlackFlowSpireRestRules.IsChoice(map, node)
         || BlackFlowSpireSacrificeRules.IsChoice(map, node) || BlackFlowSpireWishRules.IsChoice(map, node)
-        || BlackFlowSpireExpeditionRules.IsChoice(map, node) || BlackFlowSpireEmployRules.IsChoice(map, node);
+        || BlackFlowSpireExpeditionRules.IsChoice(map, node) || BlackFlowSpireEmployRules.IsChoice(map, node)
+        || BlackFlowSpireIncidentRules.IsChoice(map, node);
 
     public static bool CompleteEncounter(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
     {

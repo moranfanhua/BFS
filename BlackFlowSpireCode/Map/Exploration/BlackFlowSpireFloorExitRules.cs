@@ -16,6 +16,14 @@ public sealed class BlackFlowSpireFloorTransition
 
 public static class BlackFlowSpireFloorExitRules
 {
+    private static readonly BlackFlowSpireProcessedPartKind[] PreciousParts =
+    [
+        BlackFlowSpireProcessedPartKind.DisposableJetpack, BlackFlowSpireProcessedPartKind.MotherSnowmelt,
+        BlackFlowSpireProcessedPartKind.CannotsTentacle, BlackFlowSpireProcessedPartKind.EmergencyEjectionSeat,
+        BlackFlowSpireProcessedPartKind.StructuralPrinciple, BlackFlowSpireProcessedPartKind.SimpleRemote,
+        BlackFlowSpireProcessedPartKind.ForceFeedbackSteeringWheel, BlackFlowSpireProcessedPartKind.CannotExpress
+    ];
+
     public static bool IsExitFloor(int actIndex) => BlackFlowSpireFloorPlan.Get(actIndex).ExitContent == BlackFlowSpireNodeContent.Final;
     public static bool IsChoice(BlackFlowSpireMap map, BlackFlowSpireNode node) => IsExitFloor(map.ActIndex)
         && node.Content is BlackFlowSpireNodeContent.Final or BlackFlowSpireNodeContent.Evacuate
@@ -50,12 +58,10 @@ public static class BlackFlowSpireFloorExitRules
 
     public static BlackFlowSpireProcessedPartKind Reward(BlackFlowSpireMap map, BlackFlowSpireNode node)
     {
-        BlackFlowSpireProcessedPartKind[] precious = [BlackFlowSpireProcessedPartKind.DisposableJetpack,
-            BlackFlowSpireProcessedPartKind.MotherSnowmelt, BlackFlowSpireProcessedPartKind.CannotsTentacle,
-            BlackFlowSpireProcessedPartKind.EmergencyEjectionSeat, BlackFlowSpireProcessedPartKind.StructuralPrinciple,
-            BlackFlowSpireProcessedPartKind.SimpleRemote, BlackFlowSpireProcessedPartKind.ForceFeedbackSteeringWheel,
-            BlackFlowSpireProcessedPartKind.CannotExpress];
-        var pool = node.Content == BlackFlowSpireNodeContent.Evacuate ? precious : BlackFlowSpireProcessedParts.All.Select(part => part.Kind).ToArray();
-        return pool[new StableRandom(map.Seed, map.ActIndex, $"floor-exit-reward/{node.Id}").Next(pool.Length)];
+        var random = new StableRandom(map.Seed, map.ActIndex, $"floor-exit-reward/{node.Id}");
+        return node.Content == BlackFlowSpireNodeContent.Evacuate
+            ? PreciousReward(random) : BlackFlowSpireProcessedParts.All[random.Next(BlackFlowSpireProcessedParts.All.Count)].Kind;
     }
+
+    internal static BlackFlowSpireProcessedPartKind PreciousReward(StableRandom random) => PreciousParts[random.Next(PreciousParts.Length)];
 }

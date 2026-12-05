@@ -84,7 +84,7 @@ public static partial class BlackFlowSpireRuntime
             && !BlackFlowSpirePassageRules.IsPending(map, progress) && !BlackFlowSpireFloorExitRules.IsPending(map, progress)
             && !BlackFlowSpireRestRules.IsPending(map, progress) && !BlackFlowSpireSacrificeRules.IsPending(map, progress)
             && !BlackFlowSpireWishRules.IsPending(map, progress) && !BlackFlowSpireExpeditionRules.IsPending(map, progress)
-            && !BlackFlowSpireEmployRules.IsPending(map, progress))
+            && !BlackFlowSpireEmployRules.IsPending(map, progress) && !BlackFlowSpireIncidentRules.IsPending(map, progress))
         {
             BlackFlowSpireTravelRules.CompleteEncounter(map, progress);
             ((BlackFlowSpireActMap)state.Map).RefreshPointTypes();
@@ -100,6 +100,7 @@ public static partial class BlackFlowSpireRuntime
             Entry.Logger.Info("[BlackFlowSpire] Hunt queued after the current node settled at zero AP.");
         }
         var stockedEmploy = !inspection && PrepareEmployStock(state, map, progress);
+        var preparedIncident = !inspection && BlackFlowSpireGenerationService.PrepareIncident(state, map, progress);
         if (stockedEmploy) BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
         if (!inspection) BlackFlowSpireTeam.UpdateTurn(state, progress);
         foreach (var child in screen.GetChildren().OfType<Control>()) child.Hide();
@@ -117,7 +118,7 @@ public static partial class BlackFlowSpireRuntime
         }
         // Save the central opening too: the vanilla pause menu relies on existing autosaves.
         // Cleared rooms persist claimed rewards and completion as one map checkpoint.
-        if (completedNow || huntStarted || stockedEmploy || progress.StepsTaken == 0 && state.CurrentRoom is MapRoom)
+        if (completedNow || huntStarted || stockedEmploy || preparedIncident || progress.StepsTaken == 0 && state.CurrentRoom is MapRoom)
             TaskHelper.RunSafely(SaveManager.Instance.SaveRun(null));
     }
 
@@ -147,6 +148,9 @@ public static partial class BlackFlowSpireRuntime
         if (IsActive && animateOut && !IsTraveling && CanContinueRun
             && BlackFlowSpireEmployRules.IsPending(BlackFlowSpireGenerationService.GetOrGenerate(State!),
                 BlackFlowSpireGenerationService.GetProgress(State!))) return;
+        if (IsActive && animateOut && !IsTraveling && CanContinueRun
+            && BlackFlowSpireIncidentRules.IsPending(BlackFlowSpireGenerationService.GetOrGenerate(State!),
+                BlackFlowSpireGenerationService.GetProgress(State!))) return;
         if (IsActive && !IsTraveling && !BlackFlowSpireMapUi.IsInspection(screen)) BlackFlowSpireTeam.ReportReady(State!, false);
         SetMapFlag(screen, "IsOpen", false);
         screen.Hide();
@@ -158,6 +162,7 @@ public static partial class BlackFlowSpireRuntime
         BlackFlowSpireWishUi.Dismiss(screen);
         BlackFlowSpireExpeditionUi.Dismiss(screen);
         BlackFlowSpireEmployUi.Dismiss(screen);
+        BlackFlowSpireIncidentUi.Dismiss(screen);
         BlackFlowSpireMovementModeScreen.Dismiss(screen);
         BlackFlowSpirePartsUi.DismissBox();
         if (RunManager.Instance.IsSingleplayerOrFakeMultiplayer) CombatManager.Instance.Unpause();
@@ -200,6 +205,8 @@ public static partial class BlackFlowSpireRuntime
             IsTraveling = true;
             LastError = null;
             var route = BlackFlowSpireTravelRules.PlanMove(map, progress, targetId, engine);
+            var usedXiaoBajie = route.ProcessedPartId.HasValue
+                && engine.LoadedPart?.Kind == BlackFlowSpireProcessedPartKind.XiaoBajie;
             if (BlackFlowSpireTeam.IsHost) BlackFlowSpireGenerationService.TeamData(state).Turn.EnteredNode = true;
             Entry.Logger.Info($"[BlackFlowSpire] Route {string.Join("->", route.NodeIds)}, steps={route.Steps}, cost={route.ActionPointCost}");
             // Keep the map over the outgoing room until native room entry clears it.
@@ -207,7 +214,20 @@ public static partial class BlackFlowSpireRuntime
             foreach (var id in route.NodeIds.Skip(1))
             {
                 var result = BlackFlowSpireTravelRules.Move(map, progress, id, enterDestination: id == targetId, inventory: engine);
-                if (id == targetId) PrepareEmployStock(state, map, progress);
+                var surpriseTriggered = false;
+                if (id == targetId)
+                {
+                    if (usedXiaoBajie && BlackFlowSpireGenerationService.TryTriggerXiaoBajieSurprise(state, map, progress))
+                    {
+                        surpriseTriggered = true;
+                        result = result with { RequiresRoom = false };
+                    }
+                    else
+                    {
+                        PrepareEmployStock(state, map, progress);
+                        BlackFlowSpireGenerationService.PrepareIncident(state, map, progress);
+                    }
+                }
                 BlackFlowSpirePartService.PrepareMovementRewards(state, map, progress, result);
                 ((BlackFlowSpireActMap)state.Map).RefreshPointTypes();
                 BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
@@ -221,7 +241,7 @@ public static partial class BlackFlowSpireRuntime
                 // Traversed clearings have no encounter to synchronize. Keep their
                 // history, but run the network room handshake once at the destination.
                 var intermediate = BlackFlowSpireTeam.IsOnline && id != targetId;
-                await manager.EnterMapPointInternal(progress.StepsTaken, pointType, intermediate ? new MapRoom() : null, true);
+                await manager.EnterMapPointInternal(progress.StepsTaken, pointType, intermediate || surpriseTriggered ? new MapRoom() : null, true);
                 if (intermediate) state.AppendToMapPointHistory(pointType, RoomType.Map, null);
                 var history = state.MapPointHistory.ElementAtOrDefault(state.CurrentActIndex);
                 if (history != null) progress.HistoryIndexes[id] = history.Count - 1;

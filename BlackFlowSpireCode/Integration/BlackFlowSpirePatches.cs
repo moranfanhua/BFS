@@ -183,7 +183,7 @@ internal static class BlackFlowSpireRestorePositionPatch
         }
         else if (current.Completed || current.Content == BlackFlowSpireNodeContent.Door
             || BlackFlowSpireWishRules.IsPending(map, progress) || BlackFlowSpireExpeditionRules.IsPending(map, progress)
-            || BlackFlowSpireEmployRules.IsPending(map, progress))
+            || BlackFlowSpireEmployRules.IsPending(map, progress) || BlackFlowSpireIncidentRules.IsPending(map, progress))
         {
             // Finished rooms and passage choices restore directly to the map. Reuse existing
             // history; a checkpoint made before room entry still needs its missing entry.

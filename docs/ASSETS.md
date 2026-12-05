@@ -12,11 +12,26 @@
 | 行动力和前往按钮 | `screenshot-assets/` 的 `rl06_zone_action_view_hierarchy.json`、`focus_view_hierarchy.json`；`movement-core-theme/native-dump/` 的 `RL06FocusConfirmButtonPlugin` 反编译记录 | [行动力](../BlackFlowSpire/Scenes/Map/BlackFlowSpireActionPoints.tscn)、[前往按钮](../BlackFlowSpire/Scenes/Map/BlackFlowSpireMoveButton.tscn)、[旋涡特效](../BlackFlowSpire/Scenes/Map/BlackFlowSpireMovementVfx.tscn) |
 | 追猎 | `hunt-ui/` 的原层级、动画轨道及材质；[贴图来源清单](../BlackFlowSpire/Images/Map/Hunt/provenance.json) | [追猎场景](../BlackFlowSpire/Scenes/Map/Hunt/)、[入场轨道](../BlackFlowSpire/Data/Hunt/entry.json) |
 | 失与得 | `event-choice-ui/` 的 `choice_view`、`choice_item`、`choice_scene_anim`；`sacrifice-ui/` 的 `sacrifice_view`、`sacrifice_item`、`sacrifice_item_icon` 和 `judge_dialog`；事件 CG 为 `pic_rogue_6_24` | [事件视图](../BlackFlowSpireCode/Ui/BlackFlowSpireSacrificeUi.cs)、[交换场景](../BlackFlowSpire/Scenes/Events/BlackFlowSpireSacrificePicker.tscn)、[选物和确认绑定](../BlackFlowSpireCode/Ui/BlackFlowSpireSacrificePicker.cs) |
+| 不期而遇 | `event-choice-ui/01_event_view` 的 `choice_view`、`02_scene_animation` 的 `choice_scene_anim` 和 `03_choice_card` 的 `choice_item`。核对 `reverse-tools/rest-dump/asm/` 中 `RoguelikeChoiceView._RefreshView`、`_IsOnlyLeaveOption` 以及 `RoguelikeChoiceItemView.SetChoiceActive`、`OnActiveButtonPressed`、`OnSelectButtonPressed` 的方法体。 | [地图事件绑定](../BlackFlowSpireCode/Ui/BlackFlowSpireIncidentUi.cs)通过 [BlackFlowSpireEventView](../BlackFlowSpireCode/Ui/BlackFlowSpireEventView.cs) 复用 [事件预制体](../BlackFlowSpire/Scenes/Events/BlackFlowSpireEventChoice.tscn)及其入场、展开和结果离开表现。 |
 | 先行一步 | `rogue_6.ab` 的 `expedition_view`、`expedition_char_card`、`expedition_selecting_char`、`panel_exped_return_dialog` 和 `entry_expedition`。派遣贴图来自 `rglktp_rogue_6.ab`，事件 CG 为 `pic_rogue_6_22` | [事件视图](../BlackFlowSpireCode/Ui/BlackFlowSpireExpeditionUi.cs)、[选牌场景](../BlackFlowSpire/Scenes/Events/BlackFlowSpireExpeditionPicker.tscn)、[归队场景](../BlackFlowSpire/Scenes/Events/BlackFlowSpireExpeditionReturn.tscn) |
 | 诡意行商 | `shop-ui/`、`shop-extended-ui/`；零件按原 ID 取自 `images/05_entry/ui_roguelike_topic_item_h1_rogue_6_0/`（M 加工品、G 自然物、P 概念体） | [商店场景](../BlackFlowSpire/Scenes/Shop/BlackFlowSpireShopScreen.tscn)、[零件图](../BlackFlowSpire/Images/Parts/) |
 | 秘境行商 | `secret-merchant-ui/`；[贴图来源清单](../BlackFlowSpire/Images/Shop/Secret/source-catalog.json) | [商店场景](../BlackFlowSpire/Scenes/Shop/BlackFlowSpireSecretShopScreen.tscn)、[种子培育曲线](../BlackFlowSpire/Animations/Shop/cultivation.json) |
 | 应急助力 | `employ-ui/sprites/`，目标文件名保留 Sprite 名。背景、NPC、剪影、按钮、余量、刷新成本和候选遮罩对应 `rogue_6_employ_shop_controller.prefab`、`roguelike_employ_shop_char_card.prefab`、`cost_panel.prefab`。 | [贴图](../BlackFlowSpire/Images/Shop/Employ/)、[招募场景](../BlackFlowSpire/Scenes/Shop/BlackFlowSpireEmployScreen.tscn)、[卡牌货位](../BlackFlowSpire/Scenes/Shop/BlackFlowSpireEmploySlot.tscn) |
 | 零件箱 | `scrap-box-ui/` 的底栏入口、仓库、球体、卡片、容量与详情分组 | [底栏](../BlackFlowSpire/Scenes/Ui/BlackFlowSpirePartsBar.tscn)、[仓库](../BlackFlowSpire/Scenes/Ui/BlackFlowSpireWarehouse.tscn) |
+
+不期而遇的 CG 与下列本地解包 PNG 逐一一致。事件与场景 ID 参照 `node-ui-catalog/source/cn_roguelike_topic_table.json` 中 `details.rogue_6.choiceScenes` 和 `choices`，分支在 [事件规则](../BlackFlowSpireCode/Map/Exploration/BlackFlowSpireIncidentRules.cs) 中定义。
+
+| 事件 ID | 解包来源 | Mod 资源 |
+| --- | --- | --- |
+| `res1` | `images/01_story/pic_rogue_6_7/pic_rogue_6_7.png` | [pic_rogue_6_7.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_7.png) |
+| `res2` | `images/01_story/pic_rogue_6_8/pic_rogue_6_8.png` | [pic_rogue_6_8.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_8.png) |
+| `res3` | `images/01_story/pic_rogue_6_9/pic_rogue_6_9.png` | [pic_rogue_6_9.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_9.png) |
+| `res4` | `images/01_story/pic_rogue_6_10/pic_rogue_6_10.png` | [pic_rogue_6_10.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_10.png) |
+| `res5` | `images/01_story/pic_rogue_6_11/pic_rogue_6_11.png` | [pic_rogue_6_11.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_11.png) |
+| `normal1` | `images/01_story/pic_rogue_6_14/pic_rogue_6_14.png` | [pic_rogue_6_14.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_14.png) |
+| `hire1` | `images/01_story/pic_rogue_6_19/pic_rogue_6_19.png` | [pic_rogue_6_19.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_19.png) |
+| `task1` | `images/01_story/pic_rogue_6_20/pic_rogue_6_20.png` | [pic_rogue_6_20.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_20.png) |
+| `surprise` | `images/01_story/pic_rogue_6_34/pic_rogue_6_34.png` | [pic_rogue_6_34.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_34.png) |
 
 [字体目录](../BlackFlowSpire/Fonts/) 中的 `.tres` 随 PCK 打包，由场景和 [BlackFlowSpireFonts](../BlackFlowSpireCode/Ui/BlackFlowSpireFonts.cs) 共用：
 

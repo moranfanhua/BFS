@@ -120,8 +120,10 @@ public static partial class BlackFlowSpireRuntime
     }
 
     private static IEnumerable<CardModel> EmployCardPool(RunState state, Player player) =>
-        player.Character.CardPool.AllCards
-            .Where(card => card.GetType().Assembly == typeof(CardModel).Assembly && card.IsAllowedInRun(state) && card.IsUpgradable)
+        OriginalUpgradableCards(state, player.Character.CardPool.AllCards);
+
+    private static IEnumerable<CardModel> OriginalUpgradableCards(RunState state, IEnumerable<CardModel> cards) =>
+        cards.Where(card => card.GetType().Assembly == typeof(CardModel).Assembly && card.IsAllowedInRun(state) && card.IsUpgradable)
             .DistinctBy(card => card.Id).OrderBy(card => card.Id.Category, StringComparer.Ordinal)
             .ThenBy(card => card.Id.Entry, StringComparer.Ordinal);
 
