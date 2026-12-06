@@ -9,20 +9,22 @@ public sealed record BlackFlowSpireIncidentProgress(string EventId, int Stage, i
 
 internal enum IncidentPart { None, Processed, Concept, Natural, CageController, PreciousProcessed }
 internal enum IncidentRecruit { None, CommonOrUncommon, Rare }
-internal enum IncidentDestination { None, RevealStronghold, EnterStronghold }
+internal enum IncidentDestination { None, Reveal, Enter }
 
 internal readonly record struct IncidentReward(int Hope = 0, int Gold = 0, int MaxLife = 0, int Shield = 0,
     int ActionPoints = 0, IncidentPart Part = IncidentPart.None, int Collectibles = 0, int FixedCollectible = 0,
-    IncidentRecruit Recruit = IncidentRecruit.None);
+    IncidentRecruit Recruit = IncidentRecruit.None, int? Life = null, int HandSize = 0);
 
 internal sealed record IncidentChoice(int Id, string Icon, int[] NextStages, IncidentReward Reward = default,
-    int GoldCost = 0, int LifeCost = 0, bool HalfLife = false, IncidentDestination Destination = IncidentDestination.None)
+    int GoldCost = 0, int LifeCost = 0, bool HalfLife = false, IncidentDestination Destination = IncidentDestination.None,
+    int ActionPointCost = 0, int ProcessedPartCost = 0, int CollectibleCost = 0, bool RequiresCageController = false,
+    int ShowWithCollectible = 0, int HideWithCollectible = 0)
 {
     public int TargetLifeCost(int current) => HalfLife ? current / 2 : LifeCost;
 }
 
 internal sealed record IncidentDefinition(string Id, string Background, IReadOnlyDictionary<int, IncidentChoice[]> Stages,
-    int MinAct = 0, int MaxAct = 4, bool Repeatable = true, int Weight = 100, bool RequiresStronghold = false,
+    int MinAct = 0, int MaxAct = 4, bool Repeatable = true, int Weight = 100, BlackFlowSpireNodeContent? GuideTarget = null,
     bool IncludedInIncidentPool = true);
 
 internal static class BlackFlowSpireIncidentRules
@@ -68,9 +70,34 @@ internal static class BlackFlowSpireIncidentRules
         new("task1", "pic_rogue_6_20", new Dictionary<int, IncidentChoice[]>
         {
             [0] = [new(1, "member", [1], new(FixedCollectible: 208)), new(2, "leave", [])],
-            [1] = [new(3, "unknown", [], Destination: IncidentDestination.EnterStronghold),
-                new(4, "unknown", [], Destination: IncidentDestination.RevealStronghold)]
-        }, MinAct: 0, MaxAct: 4, Repeatable: false, RequiresStronghold: true),
+            [1] = [new(3, "unknown", [], Destination: IncidentDestination.Enter),
+                new(4, "unknown", [], Destination: IncidentDestination.Reveal)]
+        }, Repeatable: false, GuideTarget: BlackFlowSpireNodeContent.BattleSavage),
+        new("task2", "pic_rogue_6_21", new Dictionary<int, IncidentChoice[]>
+        {
+            [0] = [new(1, "unknown", [1], new(FixedCollectible: 207)), new(2, "leave", [2])],
+            [1] = [new(3, "unknown", [], Destination: IncidentDestination.Enter),
+                new(4, "unknown", [], Destination: IncidentDestination.Reveal)]
+        }, Repeatable: false, GuideTarget: BlackFlowSpireNodeContent.Employ),
+        new("normal4", "pic_rogue_6_17", DanceStages(), Repeatable: false),
+        new("normal5", "pic_rogue_6_18", new Dictionary<int, IncidentChoice[]>
+        {
+            [0] = [new(1, "unknown", [1], new(FixedCollectible: 224), ActionPointCost: 3),
+                new(2, "unknown", [2], new(FixedCollectible: 224), ProcessedPartCost: 2),
+                new(3, "unknown", [3], new(FixedCollectible: 224), CollectibleCost: 210),
+                new(4, "ap_drop", [4], new(ActionPoints: 5), RequiresCageController: true),
+                new(5, "ap_drop", [5], new(ActionPoints: 1))]
+        }, Repeatable: false),
+        new("relic1", "pic_rogue_6_12", new Dictionary<int, IncidentChoice[]>
+        {
+            [0] = [new(1, "unknown", [1], new(FixedCollectible: 123)), new(2, "unknown", [2], new(FixedCollectible: 112)),
+                new(3, "unknown", [3], new(FixedCollectible: 251)), new(4, "hpmax", [4], new(MaxLife: 2, Life: 0))]
+        }, Repeatable: false),
+        new("relic2", "pic_rogue_6_13", new Dictionary<int, IncidentChoice[]>
+        {
+            [0] = [new(1, "unknown", [1], new(FixedCollectible: 130)), new(2, "unknown", [2], new(FixedCollectible: 131)),
+                new(3, "leave", [3])]
+        }, Repeatable: false),
         new("hire1", "pic_rogue_6_19", new Dictionary<int, IncidentChoice[]>
         {
             [0] = [new(1, "stashed_recruit", [1], new(Hope: 2, Recruit: IncidentRecruit.CommonOrUncommon)),
@@ -78,7 +105,8 @@ internal static class BlackFlowSpireIncidentRules
         }),
         new("surprise", "pic_rogue_6_34", new Dictionary<int, IncidentChoice[]>
         {
-            [0] = [new(12, "rogue_6_gold", [1], new(Gold: 990))],
+            [0] = [new(1, "unknown", [1], new(FixedCollectible: 210), HideWithCollectible: 210),
+                new(12, "rogue_6_gold", [1], new(Gold: 990), ShowWithCollectible: 210)],
             [1] = [new(5, "unknown", [2, 3, 4])],
             [2] = [new(2, "population", [5], new(Hope: 20))],
             [3] = [new(3, "hpmax", [9], new(Shield: 15))],
@@ -91,6 +119,41 @@ internal static class BlackFlowSpireIncidentRules
             [10] = [new(10, "population", [8], new(Hope: 20))]
         }, MinAct: 0, MaxAct: 4, Repeatable: false, Weight: 0, IncludedInIncidentPool: false)
     ];
+
+    private static Dictionary<int, IncidentChoice[]> DanceStages()
+    {
+        var leave = new IncidentChoice(8, "leave", [7]);
+        // NEXT_PROB provides alternatives; without source weights use the same uniform draw as other incidents.
+        return new()
+        {
+            [0] = [new(1, "unknown", [1, 3], LifeCost: 1), new(2, "leave", [2])],
+            [1] = [new(3, "rogue_6_gold", [4], new(Gold: 40))],
+            [3] = [new(4, "hpmax", [4], new(Life: 1))],
+            [4] = [new(5, "unknown", [5, 6], LifeCost: 1), leave],
+            [5] = [new(6, "population", [8], new(Hope: 2))],
+            [6] = [new(7, "hpmax", [8], new(Life: 1))],
+            [8] = [new(9, "unknown", [9, 10], LifeCost: 2), leave],
+            [9] = [new(10, "scrap_drop", [11], new(Part: IncidentPart.Natural))],
+            [10] = [new(11, "hpmax", [11], new(Life: 2))],
+            [11] = [new(12, "unknown", [12, 13, 14], LifeCost: 2), leave],
+            [12] = [new(13, "scrap_drop", [15], new(Part: IncidentPart.Processed))],
+            [13] = [new(14, "rogue_6_gold", [15], new(Gold: 120))],
+            [14] = [new(15, "hpmax", [15], new(Life: 2))],
+            [15] = [new(16, "unknown", [16, 17], LifeCost: 2), leave],
+            [16] = [new(17, "unknown", [18], new(Collectibles: 1))],
+            [17] = [new(18, "hpmax", [18], new(Life: 5))],
+            [18] = [new(19, "unknown", [19, 20, 21], LifeCost: 3), leave],
+            [19] = [new(20, "population", [22], new(Hope: 8))],
+            [20] = [new(21, "member", [22], new(HandSize: 1))],
+            [21] = [new(22, "hpmax", [22], new(Life: 3))],
+            [22] = [new(23, "unknown", [23], LifeCost: 3), leave],
+            [23] = [new(24, "unknown", [24], new(Collectibles: 3))],
+            [24] = [new(25, "unknown", [25, 26], LifeCost: 3, HideWithCollectible: 223),
+                new(28, "unknown", [26], LifeCost: 3, ShowWithCollectible: 223), leave],
+            [25] = [new(26, "unknown", [27], new(FixedCollectible: 223))],
+            [26] = [new(27, "ap_drop", [24], new(ActionPoints: 1))]
+        };
+    }
 
     private static readonly IReadOnlyDictionary<string, IncidentDefinition> ById =
         Definitions.ToDictionary(definition => definition.Id, StringComparer.Ordinal);
@@ -116,10 +179,9 @@ internal static class BlackFlowSpireIncidentRules
 
     public static BlackFlowSpireIncidentProgress Draw(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress, HashSet<string> seen)
     {
-        var hasStronghold = map.Nodes.Any(node => node.Content == BlackFlowSpireNodeContent.BattleSavage && !node.Completed);
         var eligible = Definitions.Where(definition => definition.IncludedInIncidentPool
             && map.ActIndex >= definition.MinAct && map.ActIndex <= definition.MaxAct
-            && (!definition.RequiresStronghold || hasStronghold)
+            && (definition.GuideTarget is not { } content || map.Nodes.Any(node => IsGuideTarget(map, node, content)))
             && (definition.Repeatable || !seen.Contains(definition.Id))).ToArray();
         var pool = eligible.Where(definition => !seen.Contains(definition.Id)).ToArray();
         if (pool.Length == 0) pool = eligible;
@@ -144,35 +206,43 @@ internal static class BlackFlowSpireIncidentRules
 
     public static IncidentDefinition Get(string id) => ById[id];
 
-    public static IncidentChoice[] Options(BlackFlowSpireIncidentProgress incident, BlackFlowSpireNode? stronghold)
+    public static IncidentChoice[] Options(BlackFlowSpireIncidentProgress incident, BlackFlowSpireNode? destination,
+        BlackFlowSpireCollectibleInventory collectibles)
     {
         var choices = Get(incident.EventId).Stages.GetValueOrDefault(incident.Stage) ?? [];
-        return stronghold != null ? choices : choices.Where(choice => choice.Destination == IncidentDestination.None).ToArray();
+        return choices.Where(choice => (destination != null || choice.Destination == IncidentDestination.None)
+            && (choice.ShowWithCollectible == 0 || collectibles.Has(choice.ShowWithCollectible))
+            && (choice.HideWithCollectible == 0 || !collectibles.Has(choice.HideWithCollectible))).ToArray();
     }
 
     public static bool CanChoose(BlackFlowSpireMap map, IncidentChoice choice, int gold, int life,
-        BlackFlowSpireEngineInventory engine, BlackFlowSpireNode? stronghold) =>
+        BlackFlowSpireEngineInventory engine, BlackFlowSpireNode? destination, int actionPoints) =>
         gold >= choice.GoldCost && (!choice.HalfLife || life > 1) && (choice.LifeCost == 0 || life > choice.LifeCost)
-        && (choice.Reward.Collectibles == 0 || CollectiblePool(engine).Count >= choice.Reward.Collectibles)
-        && (choice.Destination != IncidentDestination.EnterStronghold
-            || stronghold != null && BlackFlowSpireResidentRules.CanEnter(map, stronghold));
+        && actionPoints >= choice.ActionPointCost && engine.Parts.Count >= choice.ProcessedPartCost
+        && (choice.CollectibleCost == 0 || engine.Collectibles.Has(choice.CollectibleCost))
+        && (!choice.RequiresCageController || engine.NaturalParts.Any(part => part.Kind == BlackFlowSpireNaturalPartKind.CageController))
+        && (choice.GoldCost == 0 || choice.Reward.Collectibles == 0 || CollectiblePool(engine).Count >= choice.Reward.Collectibles)
+        && (choice.Destination != IncidentDestination.Enter
+            || destination != null && BlackFlowSpireResidentRules.CanEnter(map, destination));
 
     public static List<BlackFlowSpireCollectible> CollectiblePool(BlackFlowSpireEngineInventory engine) =>
         BlackFlowSpireCollectibleCatalog.All.Where(item => BlackFlowSpireCollectibleRules.CanRollRandomReward(item)
             && !engine.Collectibles.Has(item.Number)).OrderBy(item => item.Number).ToList();
 
-    public static BlackFlowSpireNode? FindStronghold(BlackFlowSpireMap map, BlackFlowSpireIncidentProgress incident)
+    public static BlackFlowSpireNode? FindDestination(BlackFlowSpireMap map, BlackFlowSpireIncidentProgress incident)
     {
-        if (!OptionsRequireStronghold(incident)) return null;
+        var definition = Get(incident.EventId);
+        if (definition.GuideTarget is not { } content || !definition.Stages.TryGetValue(incident.Stage, out var choices)
+            || !choices.Any(choice => choice.Destination != IncidentDestination.None)) return null;
         return BlackFlowSpireFog.GetNodesInRange(map, map.PositionNodeId, map.Nodes.Count)
             .OrderBy(reachable => reachable.Steps).ThenBy(reachable => reachable.NodeId)
             .Select(reachable => map.GetNode(reachable.NodeId))
-            .FirstOrDefault(node => node.Content == BlackFlowSpireNodeContent.BattleSavage && !node.Completed);
+            .FirstOrDefault(node => IsGuideTarget(map, node, content));
     }
 
-    private static bool OptionsRequireStronghold(BlackFlowSpireIncidentProgress incident) =>
-        Get(incident.EventId).Stages.TryGetValue(incident.Stage, out var choices)
-        && choices.Any(choice => choice.Destination != IncidentDestination.None);
+    private static bool IsGuideTarget(BlackFlowSpireMap map, BlackFlowSpireNode node, BlackFlowSpireNodeContent content) =>
+        content == BlackFlowSpireNodeContent.Employ ? BlackFlowSpireEmployRules.IsChoice(map, node)
+            : node.Content == content && !node.Completed;
 
     public static void Complete(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
     {

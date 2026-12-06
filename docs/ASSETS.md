@@ -28,10 +28,19 @@
 | `res3` | `images/01_story/pic_rogue_6_9/pic_rogue_6_9.png` | [pic_rogue_6_9.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_9.png) |
 | `res4` | `images/01_story/pic_rogue_6_10/pic_rogue_6_10.png` | [pic_rogue_6_10.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_10.png) |
 | `res5` | `images/01_story/pic_rogue_6_11/pic_rogue_6_11.png` | [pic_rogue_6_11.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_11.png) |
+| `relic1` 血衣之下 | `images/01_story/pic_rogue_6_12/pic_rogue_6_12.png` | [pic_rogue_6_12.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_12.png) |
+| `relic2` 擒与缚 | `images/01_story/pic_rogue_6_13/pic_rogue_6_13.png` | [pic_rogue_6_13.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_13.png) |
 | `normal1` | `images/01_story/pic_rogue_6_14/pic_rogue_6_14.png` | [pic_rogue_6_14.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_14.png) |
+| `normal4` 被歌颂的影子 | `images/01_story/pic_rogue_6_17/pic_rogue_6_17.png` | [pic_rogue_6_17.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_17.png) |
+| `normal5` 愈创之心 | `images/01_story/pic_rogue_6_18/pic_rogue_6_18.png` | [pic_rogue_6_18.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_18.png) |
 | `hire1` | `images/01_story/pic_rogue_6_19/pic_rogue_6_19.png` | [pic_rogue_6_19.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_19.png) |
 | `task1` | `images/01_story/pic_rogue_6_20/pic_rogue_6_20.png` | [pic_rogue_6_20.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_20.png) |
+| `task2` 独活 | `images/01_story/pic_rogue_6_21/pic_rogue_6_21.png` | [pic_rogue_6_21.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_21.png) |
 | `surprise` | `images/01_story/pic_rogue_6_34/pic_rogue_6_34.png` | [pic_rogue_6_34.png](../BlackFlowSpire/Images/Events/Incident/pic_rogue_6_34.png) |
+
+新增事件沿用上表的 `choice_view`、`choice_scene_anim` 和 `choice_item`。场景刷新、唯一离开选项及可用状态对应 `RoguelikeChoiceView._RefreshView`、`_IsOnlyLeaveOption` 和 `RoguelikeChoiceItemView.SetChoiceActive`，选项确认对应 `RoguelikeChoiceState._SelectChoice`。「愈创之心」的五项列表沿用 `choice_view/choice_scroll` 的纵向滚动、20 单位间距及 30 单位上下留白。实现见[共用事件脚本](../BlackFlowSpire/Scripts/Events/BlackFlowSpireEventChoice.gd)、[地图事件界面](../BlackFlowSpireCode/Ui/BlackFlowSpireIncidentUi.cs)、[事件运行时](../BlackFlowSpireCode/Integration/BlackFlowSpireIncidentRuntime.cs)和[事件存档](../BlackFlowSpireCode/Persistence/BlackFlowSpireIncidentSave.cs)。
+
+「被歌颂的影子」沿用原场景编号和八轮分支。可查资料列出随机结果及分支走向，Mod 使用确定性等权抽选。第六轮的携带上限奖励在尖塔中换算为战斗手牌上限 +1。 [原版调查记录](https://wiki.biligame.com/arknights/沉沦者的黑流树海/调查记录#被歌颂的影子)
 
 [字体目录](../BlackFlowSpire/Fonts/) 中的 `.tres` 随 PCK 打包，由场景和 [BlackFlowSpireFonts](../BlackFlowSpireCode/Ui/BlackFlowSpireFonts.cs) 共用：
 

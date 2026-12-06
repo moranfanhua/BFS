@@ -37,6 +37,8 @@ internal static class BlackFlowSpireCombatHealthRuntime
         public HashSet<Creature> AdjustedCreatures { get; } = [];
         public Dictionary<Creature, int>? UnhurtTurns { get; } = collectibles.Has(120) ? [] : null;
         public HashSet<Creature>? PendingKnockdowns { get; } = collectibles.Has(244) ? [] : null;
+        public Dictionary<Player, int> CanineTriggerTurns { get; } = [];
+        public Dictionary<Creature, int> CanineAttackStacks { get; } = [];
         public bool LifeRestored { get; set; }
         public bool Settled { get; set; }
         public int Damage { get; set; }
@@ -85,6 +87,34 @@ internal static class BlackFlowSpireCombatHealthRuntime
             throw;
         }
     }
+
+    internal static void ApplyEmployLife(CombatState combat, Player player)
+    {
+        if (!Battles.TryGetValue(combat, out var battle) || battle.LifeRestored || !player.Creature.IsAlive) return;
+        var creature = player.Creature;
+        var oldMaximum = creature.MaxHp;
+        var life = CreatureLives.TryGetValue(creature, out var tracked)
+            ? tracked.Life.Multiply(BlackFlowSpireEmployCombatRuntime.CompanionBonus)
+            : new BlackFlowSpirePlayerCombatLife(oldMaximum, BlackFlowSpireEmployCombatRuntime.CompanionBonus);
+        CreatureLives.Remove(creature);
+        creature.SetMaxHpInternal(life.CombatMaximum);
+        TrackLife(creature, combat, battle, life);
+        creature.HealInternal(creature.MaxHp - oldMaximum);
+    }
+
+    internal static bool TryGrantCanineAttack(CombatState combat, Player source, Creature target)
+    {
+        if (!Battles.TryGetValue(combat, out var battle) || battle.LifeRestored
+            || source.PlayerCombatState is not { } playerCombat
+            || battle.CanineTriggerTurns.TryGetValue(source, out var turn) && turn == playerCombat.TurnNumber) return false;
+        battle.CanineTriggerTurns[source] = playerCombat.TurnNumber;
+        battle.CanineAttackStacks[target] = battle.CanineAttackStacks.GetValueOrDefault(target) + 1;
+        return true;
+    }
+
+    internal static decimal CanineAttack(ICombatState combat, Creature creature) =>
+        combat is CombatState state && Battles.TryGetValue(state, out var battle) && !battle.LifeRestored
+            ? 1m + 0.1m * battle.CanineAttackStacks.GetValueOrDefault(creature) : 1m;
 
     internal static void ApplySummonLife(Creature creature, CombatState combat)
     {

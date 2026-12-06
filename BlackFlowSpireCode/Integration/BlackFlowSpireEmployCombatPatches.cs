@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
@@ -22,7 +23,12 @@ namespace BlackFlowSpire.Integration;
 
 internal static class BlackFlowSpireEmployCombatRuntime
 {
+    internal const decimal CompanionBonus = 1.4m;
     private static readonly ConditionalWeakTable<CombatState, Dictionary<ulong, long[]>> ActiveDeployments = new();
+
+    internal static bool HasDeployment(ICombatState combat, Creature creature) =>
+        creature.Player is { } player && combat is CombatState state
+        && ActiveDeployments.TryGetValue(state, out var deployed) && deployed.ContainsKey(player.NetId);
 
     internal static async Task DeployBeforeCombatStart(RunState run, CombatState combat)
     {
@@ -74,6 +80,10 @@ internal static class BlackFlowSpireEmployCombatRuntime
         {
             ActiveDeployments.Remove(combat);
             ActiveDeployments.Add(combat, deployedByPlayer);
+            if (BlackFlowSpireCollectibleService.GetInventory(run).Has(207))
+                foreach (var (player, _, _) in playersWithCards)
+                    if (HasDeployment(combat, player.Creature))
+                        BlackFlowSpireCombatHealthRuntime.ApplyEmployLife(combat, player);
         }
     }
 
@@ -114,13 +124,16 @@ internal static class BlackFlowSpireEmployCombatRuntime
 }
 
 [HarmonyPatch(typeof(Hook), nameof(Hook.BeforeCombatStart))]
-internal static class BlackFlowSpireEmployBeforeCombatPatch
+internal static class BlackFlowSpireBeforeCombatPatch
 {
     private static void Postfix(IRunState runState, CombatState combatState, ref Task __result)
     {
         if (runState is RunState run && BlackFlowSpireGenerationService.IsEnabled(run))
-            __result = HarmonyAsyncTaskBridge.After(__result,
-                () => BlackFlowSpireEmployCombatRuntime.DeployBeforeCombatStart(run, combatState));
+            __result = HarmonyAsyncTaskBridge.After(__result, async () =>
+            {
+                await BlackFlowSpireEmployCombatRuntime.DeployBeforeCombatStart(run, combatState);
+                await BlackFlowSpireCollectibleCombatStart.Apply(run, combatState);
+            });
     }
 }
 

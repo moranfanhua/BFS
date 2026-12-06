@@ -30,11 +30,12 @@ public static partial class BlackFlowSpireRuntime
             ? BlackFlowSpireTeam.Operate(state, BlackFlowSpireTeamAction.Incident, choice) : ResolveIncidentCore(choice);
     }
 
-    internal static bool CanChooseIncident(RunState state, BlackFlowSpireMap map, IncidentChoice choice, BlackFlowSpireNode? stronghold)
+    internal static bool CanChooseIncident(RunState state, BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress,
+        IncidentChoice choice, BlackFlowSpireNode? destination)
     {
         var data = BlackFlowSpireGenerationService.TeamData(state);
         return BlackFlowSpireIncidentRules.CanChoose(map, choice, BlackFlowSpireTeam.Owner(state)?.Gold ?? 0,
-            data.TargetLife, data.Engine, stronghold)
+            data.TargetLife, data.Engine, destination, progress.ActionPointsRemaining)
             && (choice.Reward.Recruit == IncidentRecruit.None
                 || state.Players.All(player => IncidentRecruitPool(state, player, choice.Reward.Recruit).Any()));
     }
@@ -48,14 +49,14 @@ public static partial class BlackFlowSpireRuntime
         var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
         var progress = BlackFlowSpireGenerationService.GetProgress(state);
         if (!BlackFlowSpireIncidentRules.IsPending(map, progress) || progress.IncidentProgress is not { } incident) return false;
-        var stronghold = BlackFlowSpireIncidentRules.FindStronghold(map, incident);
-        var options = BlackFlowSpireIncidentRules.Options(incident, stronghold);
+        var destination = BlackFlowSpireIncidentRules.FindDestination(map, incident);
+        var options = BlackFlowSpireIncidentRules.Options(incident, destination, BlackFlowSpireCollectibleService.GetInventory(state));
         var choice = options.FirstOrDefault(option => option.Id == argument);
         if (choice == null ? argument != BlackFlowSpireIncidentRules.Leave || options.Length > 0
-            : !CanChooseIncident(state, map, choice, stronghold)) return false;
+            : !CanChooseIncident(state, map, progress, choice, destination)) return false;
 
         var manager = RunManager.Instance;
-        var visit = choice?.Destination == IncidentDestination.EnterStronghold;
+        var visit = choice?.Destination == IncidentDestination.Enter;
         var enteringRoom = false;
         try
         {
@@ -76,7 +77,7 @@ public static partial class BlackFlowSpireRuntime
                     await PlayerCmd.LoseGold(choice.GoldCost, owner, GoldLossType.Spent);
                     BlackFlowSpireTeam.RecordGold(state, -choice.GoldCost, owner);
                 }
-                travel = BlackFlowSpireGenerationService.ApplyIncidentChoice(state, map, progress, incident, choice, stronghold, random, recruits);
+                travel = BlackFlowSpireGenerationService.ApplyIncidentChoice(state, map, progress, incident, choice, destination, random, recruits);
             }
 
             ((BlackFlowSpireActMap)state.Map).RefreshPointTypes();
@@ -84,7 +85,7 @@ public static partial class BlackFlowSpireRuntime
             if (travel is { } arrival)
             {
                 enteringRoom = true;
-                await EnterIncidentStronghold(state, map, progress, arrival);
+                await EnterIncidentDestination(state, map, progress, arrival);
             }
             else
             {
@@ -113,20 +114,23 @@ public static partial class BlackFlowSpireRuntime
         }
     }
 
-    private static async Task EnterIncidentStronghold(RunState state, BlackFlowSpireMap map,
+    private static async Task EnterIncidentDestination(RunState state, BlackFlowSpireMap map,
         BlackFlowSpireExplorationProgress progress, BlackFlowSpireMoveResult arrival)
     {
+        PrepareEmployStock(state, map, progress);
         BlackFlowSpirePartService.PrepareMovementRewards(state, map, progress, arrival);
         BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
         var node = map.GetNode(arrival.NodeId);
         BlackFlowSpireTeam.Emit(state, ForestBoundary.EnterNode);
-        Visited(state).Add(new MapCoord(node.X, node.Y));
+        var coord = new MapCoord(node.X, node.Y);
+        Visited(state).Add(coord);
         AccessTools.PropertySetter(typeof(RunState), nameof(RunState.NextRoomId)).Invoke(state, [0]);
-        await RunManager.Instance.EnterMapPointInternal(progress.StepsTaken, MapPointType.Monster, null, true);
+        await RunManager.Instance.EnterMapPointInternal(progress.StepsTaken, state.Map.GetPoint(coord)!.PointType, null, true);
         var history = state.MapPointHistory.ElementAtOrDefault(state.CurrentActIndex);
         if (history != null) progress.HistoryIndexes[node.Id] = history.Count - 1;
         BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
         await BlackFlowSpirePartService.SettleMovementRewards(state, map, progress);
+        if (!arrival.RequiresRoom) await SaveManager.Instance.SaveRun(null);
     }
 
     private static (ulong PlayerId, JsonElement Card)[] DrawIncidentRecruits(RunState state, IncidentRecruit recruit, StableRandom random)

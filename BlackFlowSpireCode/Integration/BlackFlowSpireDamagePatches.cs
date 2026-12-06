@@ -35,6 +35,7 @@ internal static class BlackFlowSpireDamageMultiplierPatch
         return capCheck.Insert(
             loadRunState,
             new CodeInstruction(OpCodes.Ldarg_1),
+            new CodeInstruction(OpCodes.Ldarg_2),
             new CodeInstruction(OpCodes.Ldarg_3),
             new CodeInstruction(OpCodes.Ldloc_0),
             CodeInstruction.LoadArgument(8),
@@ -42,16 +43,33 @@ internal static class BlackFlowSpireDamageMultiplierPatch
             new CodeInstruction(OpCodes.Stloc_0)).InstructionEnumeration();
     }
 
-    private static decimal Apply(IRunState runState, ICombatState? combatState, Creature? dealer,
+    private static decimal Apply(IRunState runState, ICombatState? combatState, Creature? target, Creature? dealer,
         decimal damage, ModifyDamageHookType phases)
     {
         if ((phases & ModifyDamageHookType.Multiplicative) == 0 || combatState == null || dealer == null
             || runState is not RunState run || !BlackFlowSpireGenerationService.IsEnabled(run)) return damage;
         var collectibles = BlackFlowSpireCollectibleService.GetInventory(run);
         var allyAttack = BlackFlowSpireCollectibleRules.AllyAttack(collectibles);
-        if (dealer.IsPlayer) allyAttack *= BlackFlowSpireCombatHealthRuntime.PlayerAttack(combatState);
+        var allyDefense = BlackFlowSpireCollectibleRules.AllyDefense(collectibles);
+        if (dealer.IsPlayer)
+            allyAttack *= BlackFlowSpireCombatHealthRuntime.PlayerAttack(combatState)
+                * BlackFlowSpireCombatHealthRuntime.CanineAttack(combatState, dealer);
+        if (collectibles.Has(207))
+        {
+            if (BlackFlowSpireEmployCombatRuntime.HasDeployment(combatState, dealer))
+                allyAttack *= BlackFlowSpireEmployCombatRuntime.CompanionBonus;
+            if (target != null && BlackFlowSpireEmployCombatRuntime.HasDeployment(combatState, target))
+                allyDefense *= BlackFlowSpireEmployCombatRuntime.CompanionBonus;
+        }
+        if (collectibles.Has(130) && dealer.Side == CombatSide.Player && IsLowLife(dealer))
+            allyAttack *= 1m + 0.25m * combatState.Allies.Count(IsLowLife);
+        if (collectibles.Has(131) && target is { Side: CombatSide.Player } && IsHighLife(target))
+            allyDefense *= 1m + 0.1m * combatState.Allies.Count(IsHighLife);
         if (dealer.Side == CombatSide.Player && dealer.Block > 0 && collectibles.Has(121)) allyAttack *= 1.4m;
-        return BlackFlowSpireGenerationService.GetDamageMultipliers(run).Apply(dealer.Side, damage,
-            BlackFlowSpireCollectibleRules.AllyDefense(collectibles), BlackFlowSpireCollectibleRules.EnemyDefense(collectibles), allyAttack);
+        return BlackFlowSpireGenerationService.GetDamageMultipliers(run).Apply(dealer.Side, damage, allyDefense,
+            BlackFlowSpireCollectibleRules.EnemyDefense(collectibles), allyAttack);
     }
+
+    private static bool IsLowLife(Creature ally) => ally.IsAlive && ally.CurrentHp * 2L <= ally.MaxHp;
+    private static bool IsHighLife(Creature ally) => ally.IsAlive && ally.CurrentHp * 2L > ally.MaxHp;
 }

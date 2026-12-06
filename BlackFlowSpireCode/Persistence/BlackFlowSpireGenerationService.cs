@@ -313,16 +313,18 @@ public static partial class BlackFlowSpireGenerationService
     public static void SetFloorTransition(RunState state, BlackFlowSpireFloorTransition? transition) =>
         _slot!.Modify(state, data => data.PendingFloorTransition = transition);
 
-    internal static void ApplyFloorTransition(RunState state, BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
+    internal static void ApplyFloorTransition(RunState state, BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress,
+        bool reentering = false)
     {
-        if (GetFloorTransition(state) is not { } transition || map.ActIndex != transition.SourceActIndex + 1) return;
-        var actionPoints = checked(map.Options.InitialActionPoints + transition.ActionPointBonus);
+        if (GetFloorTransition(state) is not { } transition
+            || map.ActIndex != transition.SourceActIndex + (reentering ? 0 : 1)) return;
+        var actionPoints = checked(map.Options.InitialActionPoints + (reentering ? 0 : transition.ActionPointBonus));
         _slot!.Modify(state, data =>
         {
             if (data.PendingFloorTransition != transition) return;
             GrantTeamHope(state, data, transition.Hope);
             progress.ActionPointsRemaining = actionPoints;
-            // EnterFloor has already expired the previous floor's temporary parts.
+            // On an ordinary transition, EnterFloor has already expired the previous floor's temporary parts.
             data.Engine.Add(transition.Reward);
             data.PendingFloorTransition = null;
         });
@@ -415,20 +417,46 @@ public static partial class BlackFlowSpireGenerationService
                 return existing;
             }
         }
-        var seed = string.IsNullOrWhiteSpace(runState.Rng.StringSeed)
+        var reentries = slot.Get(runState).ReminiscenceReentries.GetValueOrDefault(runState.CurrentActIndex);
+        var map = GenerateFloor(runState, options, reentries);
+        slot.Modify(runState, data => data.Maps.Add(runState.CurrentActIndex, map));
+        return map;
+    }
+
+    internal static void RegenerateForReminiscence(RunState state)
+    {
+        var act = state.CurrentActIndex;
+        var reentries = checked(_slot!.Get(state).ReminiscenceReentries.GetValueOrDefault(act) + 1);
+        var map = GenerateFloor(state, options: null, reentries);
+        var progress = BlackFlowSpireTravelRules.CreateProgress(map);
+        // Native run history keeps earlier visits so only the new map's indexes start fresh.
+        progress.HistoryStartIndex = state.MapPointHistory.ElementAtOrDefault(act)?.Count ?? 0;
+        _slot.Modify(state, data =>
+        {
+            data.Engine.Collectibles.ReminiscenceUsed = true;
+            data.ReminiscenceReentries[act] = reentries;
+            data.Maps[act] = map;
+            data.Progress[act] = progress;
+        });
+    }
+
+    private static BlackFlowSpireMap GenerateFloor(RunState runState, BlackFlowSpireGenerationOptions? options, int reentries)
+    {
+        var seed = reentries > 0
+            ? FormattableString.Invariant($"{runState.Rng.Seed}/reminiscence/{reentries}")
+            : string.IsNullOrWhiteSpace(runState.Rng.StringSeed)
             ? runState.Rng.Seed.ToString(CultureInfo.InvariantCulture)
             : runState.Rng.StringSeed;
         var engine = GetEngine(runState);
+        options ??= BlackFlowSpireFloorPlan.GenerationOptions(runState.CurrentActIndex);
         if (engine.Collectibles.Has(32))
-        {
-            options ??= BlackFlowSpireFloorPlan.GenerationOptions(runState.CurrentActIndex);
             options = options with { InitialActionPoints = checked(options.InitialActionPoints + 1) };
-        }
+        if (engine.Collectibles.Has(207))
+            options = options with { EmployChancePercent = Math.Min(100, options.EmployChancePercent * 2) };
         var map = BlackFlowSpireMapGenerator.Generate(seed, runState.CurrentActIndex, options);
         BlackFlowSpireEncounterService.Populate(runState, map);
         BlackFlowSpireNaturalRules.NodesRevealed(engine, map.Nodes.Count(node => node.Revealed && node.Kind != BlackFlowSpireNodeKind.Empty));
         BlackFlowSpireCollectibleRules.RevealMap(map, engine);
-        slot.Modify(runState, data => data.Maps.Add(runState.CurrentActIndex, map));
         return map;
     }
 }

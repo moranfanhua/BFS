@@ -30,16 +30,26 @@ public static partial class BlackFlowSpireGenerationService
 
     internal static BlackFlowSpireMoveResult? ApplyIncidentChoice(RunState state, BlackFlowSpireMap map,
         BlackFlowSpireExplorationProgress progress, BlackFlowSpireIncidentProgress incident, IncidentChoice choice,
-        BlackFlowSpireNode? stronghold, StableRandom random, (ulong PlayerId, JsonElement Card)[] recruits)
+        BlackFlowSpireNode? destination, StableRandom random, (ulong PlayerId, JsonElement Card)[] recruits)
     {
         BlackFlowSpireMoveResult? movement = null;
         _slot!.Modify(state, data =>
         {
             var reward = choice.Reward;
             data.TargetLife -= choice.TargetLifeCost(data.TargetLife);
-            IncreaseTargetLife(data, reward.MaxLife, reward.MaxLife);
+            progress.ActionPointsRemaining -= choice.ActionPointCost;
+            if (choice.ProcessedPartCost > 0)
+            {
+                var partIds = data.Engine.Parts.Select(part => part.Id).Order().ToList();
+                random.Shuffle(partIds);
+                foreach (var id in partIds.Take(choice.ProcessedPartCost)) data.Engine.Discard(id);
+            }
+            if (choice.CollectibleCost > 0 && data.Engine.Collectibles.FindOwned(choice.CollectibleCost) is { } spent)
+                data.Engine.Collectibles.OwnedIds.Remove(spent.Id);
+            IncreaseTargetLife(data, reward.MaxLife, reward.Life ?? reward.MaxLife);
             data.TargetShield = checked(data.TargetShield + reward.Shield);
             progress.ActionPointsRemaining = checked(progress.ActionPointsRemaining + reward.ActionPoints);
+            data.RestHandSizeBonus = checked(data.RestHandSizeBonus + reward.HandSize);
             if (reward.Hope > 0) GrantTeamHope(state, data, reward.Hope);
             data.Engine.Collectibles.PendingGold += reward.Gold;
             GrantIncidentPart(data.Engine, reward.Part, random);
@@ -63,18 +73,19 @@ public static partial class BlackFlowSpireGenerationService
             }
             else BlackFlowSpireIncidentRules.Complete(map, progress);
 
-            if (choice.Destination == IncidentDestination.None || stronghold == null) return;
-            BlackFlowSpireFog.RevealFrom(map, stronghold.Id, 0, data.Engine);
-            if (choice.Destination != IncidentDestination.EnterStronghold) return;
+            if (choice.Destination == IncidentDestination.None || destination == null) return;
+            BlackFlowSpireFog.RevealFrom(map, destination.Id, 0, data.Engine);
+            if (choice.Destination != IncidentDestination.Enter) return;
 
-            var distance = map.FindShortestPath(map.PositionNodeId, stronghold.Id).Count - 1;
-            map.PositionNodeId = stronghold.Id;
-            progress.PendingNodeId = stronghold.Id;
+            var distance = map.FindShortestPath(map.PositionNodeId, destination.Id).Count - 1;
+            map.PositionNodeId = destination.Id;
+            progress.PendingNodeId = destination.Id;
             progress.StepsTaken++;
             BlackFlowSpireNaturalRules.DistanceMoved(data.Engine, distance);
             BlackFlowSpireFog.RevealNearby(map, data.Engine);
             BlackFlowSpireResidentRules.AdvanceAfterMove(map);
-            movement = new BlackFlowSpireMoveResult(stronghold.Id, true, progress.ActionPointsRemaining)
+            movement = new BlackFlowSpireMoveResult(destination.Id, BlackFlowSpireTravelRules.RequiresRoom(destination, map),
+                progress.ActionPointsRemaining)
             {
                 NaturalPaymentIds = BlackFlowSpireNaturalRules.JourneyFinished(map, data.Engine)
             };

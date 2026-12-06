@@ -188,7 +188,7 @@ internal static class BlackFlowSpireRestorePositionPatch
             // Finished rooms and passage choices restore directly to the map. Reuse existing
             // history; a checkpoint made before room entry still needs its missing entry.
             var historyCount = state.MapPointHistory.ElementAtOrDefault(state.CurrentActIndex)?.Count ?? 0;
-            preFinishedRoom = historyCount >= progress.StepsTaken ? new MapRoom() : null;
+            preFinishedRoom = historyCount >= progress.HistoryStartIndex + progress.StepsTaken ? new MapRoom() : null;
         }
         __result = BlackFlowSpireRuntime.RestoreMapPoint(__instance, state, map, progress, coord, preFinishedRoom, saveGame);
         return false;
@@ -215,14 +215,12 @@ internal static class BlackFlowSpireHistoryPatch
     {
         if (!BlackFlowSpireGenerationService.IsEnabled(__instance) || location.actIndex != __instance.CurrentActIndex || !location.coord.HasValue) return true;
         var map = BlackFlowSpireGenerationService.GetOrGenerate(__instance);
+        var progress = BlackFlowSpireGenerationService.GetProgress(__instance);
+        var history = __instance.MapPointHistory.ElementAtOrDefault(location.actIndex);
         var id = location.coord.Value.row * map.Options.Width + location.coord.Value.col;
-        if (id == map.PositionNodeId) __result = __instance.CurrentMapPointHistoryEntry;
-        else
-        {
-            var progress = BlackFlowSpireGenerationService.GetProgress(__instance);
-            var history = __instance.MapPointHistory.ElementAtOrDefault(location.actIndex);
-            __result = progress.HistoryIndexes.TryGetValue(id, out var index) && history != null && index < history.Count ? history[index] : null;
-        }
+        if (id == map.PositionNodeId)
+            __result = history != null && history.Count > progress.HistoryStartIndex ? history[^1] : null;
+        else __result = progress.HistoryIndexes.TryGetValue(id, out var index) && history != null && index < history.Count ? history[index] : null;
         return false;
     }
 }

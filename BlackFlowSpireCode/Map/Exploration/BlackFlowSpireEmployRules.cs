@@ -31,8 +31,10 @@ internal static class BlackFlowSpireEmployRules
     public static int? RefreshGold(BlackFlowSpireEmployStock stock) =>
         stock.Refreshes < RefreshLimit ? (stock.Refreshes + 1) * PaidPrice : null;
 
-    public static bool CanHire(BlackFlowSpireEmployStock stock, BlackFlowSpireEmploySlot slot, int gold) =>
-        stock.RemainingHires > 0 && !slot.Hired && gold >= slot.Price;
+    public static int HirePrice(BlackFlowSpireEmploySlot slot, bool hasCompanion) => hasCompanion ? slot.Price / 2 : slot.Price;
+
+    public static bool CanHire(BlackFlowSpireEmployStock stock, BlackFlowSpireEmploySlot slot, int gold, bool hasCompanion = false) =>
+        stock.RemainingHires > 0 && !slot.Hired && gold >= HirePrice(slot, hasCompanion);
 
     public static bool TryLeave(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
     {

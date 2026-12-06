@@ -6,6 +6,9 @@ internal sealed class BlackFlowSpirePlayerCombatLife(int baseMaximum, decimal mu
 
     public int BaseMaximum { get; private set; } = baseMaximum;
 
+    internal BlackFlowSpirePlayerCombatLife Multiply(decimal factor) =>
+        new(BaseMaximum, multiplier * factor, collectibleMultiplier);
+
     public int CombatMaximum
     {
         get

@@ -34,13 +34,15 @@ public static partial class BlackFlowSpireRuntime
         BlackFlowSpireTeamEconomy.Initialize(state);
         manager.MapSelectionSynchronizer.BeforeMapGenerated();
         var following = BlackFlowSpireTeam.IsGuest && BlackFlowSpireTeam.InCommand(state);
+        var reentering = BlackFlowSpireReminiscencePatch.IsReentering(state);
         if (following) await BlackFlowSpireTeam.ReceiveExpected(state, ForestBoundary.FloorGenerated);
+        else if (reentering) BlackFlowSpireGenerationService.RegenerateForReminiscence(state);
         else BlackFlowSpireGenerationService.EnterFloor(state);
         var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
         var progress = BlackFlowSpireGenerationService.GetProgress(state);
         if (!following)
         {
-            BlackFlowSpireGenerationService.ApplyFloorTransition(state, map, progress);
+            BlackFlowSpireGenerationService.ApplyFloorTransition(state, map, progress, reentering);
             BlackFlowSpireGenerationService.SettleExpeditionReturn(state, map, progress);
         }
         state.Map = new BlackFlowSpireActMap(map);
@@ -305,8 +307,7 @@ public static partial class BlackFlowSpireRuntime
         {
             IsTraveling = true;
             LastError = null;
-            // The ordinary act transition resets exploration and uses the next
-            // independent region instance; no Boss combat or Boss rewards here.
+            // Send the accepted exit before native room entry so guests use the same collectible state.
             BlackFlowSpireTeam.Emit(state, ForestBoundary.NextAct);
             await manager.EnterNextAct();
             if (transition.Hope > 0) await SaveManager.Instance.SaveRun(null);
@@ -315,7 +316,8 @@ public static partial class BlackFlowSpireRuntime
         {
             LastError = error.Message;
             Entry.Logger.Error($"[BlackFlowSpire] Exit transition failed: {error}");
-            if (CanContinueRun && ReferenceEquals(State, state) && state.CurrentActIndex == map.ActIndex)
+            if (CanContinueRun && ReferenceEquals(State, state) && state.CurrentActIndex == map.ActIndex
+                && ReferenceEquals(BlackFlowSpireGenerationService.TeamData(state).Maps.GetValueOrDefault(map.ActIndex), map))
             {
                 // No destination reward has been granted yet. Restore the
                 // choice instead of leaving a closed map or auto-retry loop.

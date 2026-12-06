@@ -41,6 +41,7 @@ public sealed class BlackFlowSpireCollectibleInventory
     public HashSet<int> RewardedFloors { get; set; } = [];
     public int PendingGold { get; set; }
     public bool ThirdFloorEntered { get; set; }
+    public bool ReminiscenceUsed { get; set; }
     public int SpecialVictoryAttackSpeed { get; set; }
 
     public bool Has(int number) => FindOwned(number) != null;

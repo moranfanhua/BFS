@@ -1,3 +1,4 @@
+using BlackFlowSpire.Combat;
 using BlackFlowSpire.Map.Collectibles;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Shop;
@@ -8,6 +9,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Extensions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
@@ -103,16 +105,18 @@ internal static class BlackFlowSpireCollectibleTurnStartPatch
 [HarmonyPatch(typeof(Hook), nameof(Hook.ModifyEnergyCostInCombat))]
 internal static class BlackFlowSpireCollectibleCardCostPatch
 {
-    internal static bool HasDiscount(ICombatState? combat)
+    internal static int Discount(ICombatState? combat)
     {
-        if (combat?.RunState is not RunState run || !BlackFlowSpireGenerationService.IsEnabled(run)) return false;
+        if (combat?.RunState is not RunState run || !BlackFlowSpireGenerationService.IsEnabled(run)) return 0;
         var inventory = BlackFlowSpireGenerationService.GetEngine(run);
-        return inventory.Collectibles.Has(200) && inventory.Capacity - inventory.TotalPartCount >= 4;
+        return (inventory.Collectibles.Has(123) ? 1 : 0)
+            + (inventory.Collectibles.Has(200) && inventory.Capacity - inventory.TotalPartCount >= 4 ? 1 : 0);
     }
 
     private static void Postfix(ICombatState combatState, decimal originalCost, ref decimal __result)
     {
-        if (originalCost >= 0m && HasDiscount(combatState)) __result = Math.Max(0m, __result - 1m);
+        if (originalCost >= 0m && Discount(combatState) is > 0 and var discount)
+            __result = Math.Max(0m, __result - discount);
     }
 }
 
@@ -121,8 +125,8 @@ internal static class BlackFlowSpireCollectibleXCostPatch
 {
     private static void Postfix(CardEnergyCost __instance, CardModel ____card, ref int __result)
     {
-        if (__instance.CostsX && BlackFlowSpireCollectibleCardCostPatch.HasDiscount(____card.CombatState))
-            __result = Math.Max(0, __result - 1);
+        if (__instance.CostsX)
+            __result = Math.Max(0, __result - BlackFlowSpireCollectibleCardCostPatch.Discount(____card.CombatState));
     }
 }
 
@@ -131,10 +135,11 @@ internal static class BlackFlowSpireCollectibleXValuePatch
 {
     private static void Prefix(ICombatState combatState, CardModel card, int amount)
     {
-        // Paying zero at one Energy still captures X = 1. An empty energy pool captures X = 0.
-        if (card.EnergyCost.CostsX && (amount > 0 || card.Owner.PlayerCombatState?.Energy > 0)
-            && BlackFlowSpireCollectibleCardCostPatch.HasDiscount(combatState))
-            card.EnergyCost.CapturedXValue = amount + 1;
+        if (!card.EnergyCost.CostsX || BlackFlowSpireCollectibleCardCostPatch.Discount(combatState) is not (> 0 and var discount))
+            return;
+        // For free plays after the discount, the remaining energy still caps the captured X.
+        var refunded = Math.Min(discount, card.Owner.PlayerCombatState?.Energy ?? 0);
+        card.EnergyCost.CapturedXValue = amount + refunded;
     }
 }
 
@@ -148,6 +153,73 @@ internal static class BlackFlowSpireCollectibleFirstTurnEnergyPatch
         var bonus = BlackFlowSpireCollectibleRules.FirstTurnEnergy(BlackFlowSpireCollectibleService.GetInventory(run));
         if (bonus > 0)
             __result = HarmonyAsyncTaskBridge.After(__result, () => PlayerCmd.GainEnergy(bonus, player));
+    }
+}
+
+[HarmonyPatch(typeof(Hook), nameof(Hook.ModifyHandDraw))]
+internal static class BlackFlowSpireSwordHammerDrawPatch
+{
+    private static void Postfix(ICombatState combatState, Player player, ref decimal __result)
+    {
+        if (player.PlayerCombatState?.TurnNumber == 1 && combatState.RunState is RunState run
+            && BlackFlowSpireGenerationService.IsEnabled(run) && BlackFlowSpireCollectibleService.GetInventory(run).Has(112))
+            __result = Math.Max(0m, __result - 2m);
+    }
+}
+
+[HarmonyPatch(typeof(Hook), nameof(Hook.ModifyMaxEnergy))]
+internal static class BlackFlowSpireCoinStringEnergyPatch
+{
+    private static void Postfix(ICombatState combatState, ref decimal __result)
+    {
+        if (combatState.RunState is RunState run && BlackFlowSpireGenerationService.IsEnabled(run)
+            && BlackFlowSpireCollectibleService.GetInventory(run).Has(251))
+            __result++;
+    }
+}
+
+[HarmonyPatch(typeof(Hook), nameof(Hook.AfterCardPlayed))]
+internal static class BlackFlowSpireCaninePlasmaPatch
+{
+    private static void Postfix(ICombatState combatState, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
+    {
+        var card = cardPlay.Card;
+        if (combatState is not CombatState combat || card.TargetType is not (TargetType.AnyPlayer or TargetType.AnyAlly)
+            || cardPlay.Target is not { IsPlayer: true, IsAlive: true } target || target == card.Owner.Creature
+            || target.Side != card.Owner.Creature.Side || combat.RunState is not RunState run
+            || !BlackFlowSpireGenerationService.IsEnabled(run) || !BlackFlowSpireCollectibleService.GetInventory(run).Has(223))
+            return;
+        __result = HarmonyAsyncTaskBridge.After(__result, async () =>
+        {
+            if (target.IsAlive && BlackFlowSpireCombatHealthRuntime.TryGrantCanineAttack(combat, card.Owner, target))
+                await PowerCmd.Apply<BufferPower>(choiceContext, target, 1, card.Owner.Creature, card);
+        });
+    }
+}
+
+internal static class BlackFlowSpireCollectibleCombatStart
+{
+    internal static async Task Apply(RunState run, CombatState combat)
+    {
+        if (CombatManager.Instance.IsEnding) return;
+        var collectibles = BlackFlowSpireCollectibleService.GetInventory(run);
+        if (collectibles.Has(123))
+            await PowerCmd.Apply<BlackFlowSpireOtherBondPower>(new ThrowingPlayerChoiceContext(),
+                combat.Players.Select(player => player.Creature), 3, null, null);
+        if (!collectibles.Has(251)) return;
+
+        // Deployment has finished, so the shared shuffle includes selected emergency aid cards.
+        var cards = combat.Players.OrderBy(player => player.NetId).SelectMany(player => player.PlayerCombatState?.AllCards ?? [])
+            .Where(card => !card.EnergyCost.CostsX && !card.Keywords.Contains(CardKeyword.Unplayable))
+            .Select(card => (Card: card, Cost: card.EnergyCost.GetWithModifiers(CostModifiers.Local)))
+            .Where(entry => entry.Cost >= 0).ToArray();
+        if (cards.Length < 2) return;
+        var costs = cards.Select(entry => entry.Cost).ToList().UnstableShuffle(run.Rng.Shuffle);
+        for (var i = 0; i < cards.Length; i++)
+        {
+            cards[i].Card.EnergyCost.SetThisCombat(costs[i]);
+            cards[i].Card.InvokeEnergyCostChanged();
+        }
     }
 }
 

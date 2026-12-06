@@ -13,8 +13,8 @@ public static class BlackFlowSpireCollectibleRules
     private static readonly HashSet<int> Implemented =
     [
         11, 12, 13, 14, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 47, 48, 49, 56, 57, 58, 62, 66, 70, 71,
-        73, 74, 75, 76, 77, 78, 79, 80, 118, 120, 121, 124, 192, 194, 198, 199, 200, 202, 203, 204, 205, 206, 208, 210,
-        212, 213, 215, 216, 217, 244
+        73, 74, 75, 76, 77, 78, 79, 80, 112, 118, 120, 121, 123, 124, 130, 131, 192, 194, 198, 199, 200,
+        202, 203, 204, 205, 206, 207, 208, 210, 212, 213, 215, 216, 217, 223, 224, 244, 251
     ];
 
     // Carry slots and deployment slots both count, with the same bonus at every grade.
@@ -143,7 +143,8 @@ public static class BlackFlowSpireCollectibleRules
 
     public static decimal AllyAttack(BlackFlowSpireCollectibleInventory collectibles) =>
         1m + (GradeAmount(collectibles, 3, 1, 3, 5, 7) + GradeAmount(collectibles, 4, 2, 4, 6, 8)
-            + GradeAmount(collectibles, 12, 0, 3, 5, 7)) / 100m + FruitBonus(collectibles);
+            + GradeAmount(collectibles, 12, 0, 3, 5, 7)) / 100m + FruitBonus(collectibles)
+        + (collectibles.Has(112) ? 0.5m : 0m);
 
     private static decimal FruitBonus(BlackFlowSpireCollectibleInventory collectibles) =>
         GradeAmount(collectibles, 6, 3, 4, 5, 7) / 100m;
@@ -157,7 +158,7 @@ public static class BlackFlowSpireCollectibleRules
 
     public static decimal AllyDefense(BlackFlowSpireCollectibleInventory collectibles) =>
         1m + (collectibles.Has(47) ? 0.15m : 0m) + (collectibles.Has(48) ? 0.25m : 0m)
-        + (collectibles.Has(49) ? 0.5m : 0m) + FruitBonus(collectibles)
+        + (collectibles.Has(49) ? 0.5m : 0m) + (collectibles.Has(112) ? 0.5m : 0m) + FruitBonus(collectibles)
         + (GradeAmount(collectibles, 7, 4, 5, 6, 8) + GradeAmount(collectibles, 9, 6, 7, 8, 10)) / 100m;
 
     public static decimal EnemyDefense(BlackFlowSpireCollectibleInventory collectibles) =>
@@ -177,7 +178,8 @@ public static class BlackFlowSpireCollectibleRules
 
     internal static decimal AllyLifeBonus(BlackFlowSpireCollectibleInventory collectibles, bool hasShield) =>
         (hasShield && collectibles.Has(66) ? 0.6m : 0m)
-        + (collectibles.Has(78) ? 0.35m : 0m) + (collectibles.Has(79) ? 0.5m : 0m) + FruitBonus(collectibles)
+        + (collectibles.Has(78) ? 0.35m : 0m) + (collectibles.Has(79) ? 0.5m : 0m)
+        + (collectibles.Has(112) ? 0.5m : 0m) + FruitBonus(collectibles)
         + (GradeAmount(collectibles, 8, 4, 5, 6, 8) + GradeAmount(collectibles, 10, 6, 7, 8, 10)) / 100m;
 
     public static (decimal Life, decimal Attack) PlayerModifiers(BlackFlowSpireCollectibleInventory collectibles,

@@ -1,4 +1,5 @@
 using BlackFlowSpire.Integration;
+using BlackFlowSpire.Map.Collectibles;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Presentation;
@@ -109,14 +110,14 @@ internal sealed partial class BlackFlowSpireIncidentScreen(RunState state, NMapS
         if (progress.PendingNodeId != nodeId || progress.IncidentProgress is not { } incident) return;
         var map = data.Maps[state.CurrentActIndex];
         var definition = BlackFlowSpireIncidentRules.Get(incident.EventId);
-        var stronghold = BlackFlowSpireIncidentRules.FindStronghold(map, incident);
+        var destination = BlackFlowSpireIncidentRules.FindDestination(map, incident);
         _shown = incident;
         _focused = false;
         _view.ResetSelection();
         var background = ResourceLoader.Load<Texture2D>($"res://BlackFlowSpire/Images/Events/Incident/{definition.Background}.png");
         var key = definition.Id;
         _view.SetStory(background, Text($"{key}.title"), Text($"{key}.scene.{incident.Stage}"));
-        _choices = BlackFlowSpireIncidentRules.Options(incident, stronghold);
+        _choices = BlackFlowSpireIncidentRules.Options(incident, destination, data.Engine.Collectibles);
         if (_choices.Length == 0)
         {
             _view.ShowResult(Text("leave"));
@@ -124,11 +125,16 @@ internal sealed partial class BlackFlowSpireIncidentScreen(RunState state, NMapS
         }
 
         var options = _choices.Select(choice => new BlackFlowSpireEventOption(Text($"{key}.choice.{choice.Id}.title"),
-            Text($"{key}.choice.{choice.Id}.description"), BlackFlowSpireEventView.LoadTexture(choice.Icon),
-            BlackFlowSpireRuntime.CanChooseIncident(state, map, choice, stronghold))).ToArray();
+            Text($"{key}.choice.{choice.Id}.description"), ChoiceIcon(choice),
+            BlackFlowSpireRuntime.CanChooseIncident(state, map, progress, choice, destination))).ToArray();
         _firstEnabled = Array.FindIndex(options, option => option.Enabled);
         _view.SetOptions(options);
     }
+
+    private static Texture2D ChoiceIcon(IncidentChoice choice) =>
+        choice.Icon == "unknown" && BlackFlowSpireCollectibleCatalog.Find(choice.Reward.FixedCollectible) is { } collectible
+            ? ResourceLoader.Load<Texture2D>(collectible.IconPath)
+            : BlackFlowSpireEventView.LoadTexture(choice.Icon);
 
     private void Submit(int choice)
     {

@@ -27,6 +27,7 @@ public sealed partial class BlackFlowSpireRunData
     public Dictionary<ulong, decimal> PlayerLifeMultipliers { get; set; } = [];
     public Dictionary<int, BlackFlowSpireMap> Maps { get; set; } = [];
     public Dictionary<int, BlackFlowSpireExplorationProgress> Progress { get; set; } = [];
+    public Dictionary<int, int> ReminiscenceReentries { get; set; } = [];
     public HashSet<string> SeenIncidents { get; set; } = new(StringComparer.Ordinal);
     public BlackFlowSpireEngineInventory Engine { get; set; } = new();
     public BlackFlowSpireFloorTransition? PendingFloorTransition { get; set; }

@@ -186,8 +186,9 @@ internal sealed partial class BlackFlowSpireEmployUi(RunState state, Player play
         if (_refreshQuote.HasValue && (_refreshQuote != nextPrice || player.Gold < _refreshQuote)) CloseRefresh();
         if (_leaveRequested && !_busy && !BlackFlowSpireTeam.IsOperator(state)) SetLeaveConfirmation(false);
         var refreshEnabled = _interactive && nextPrice is int price && price <= player.Gold && slots.Length > 0;
+        var hasCompanion = BlackFlowSpireCollectibleService.GetInventory(state).Has(207);
         var hireEnabled = _interactive && _stock != null && _selected is int selected
-            && BlackFlowSpireEmployRules.CanHire(_stock, slots[selected], player.Gold);
+            && BlackFlowSpireEmployRules.CanHire(_stock, slots[selected], player.Gold, hasCompanion);
         _refresh.Disabled = !refreshEnabled;
         _refresh.TooltipText = nextPrice == null ? Text("refresh_limit")
             : player.Gold < nextPrice ? Text("unaffordable") : Text("refresh");
@@ -221,11 +222,12 @@ internal sealed partial class BlackFlowSpireEmployUi(RunState state, Player play
         {
             var tile = _tiles[i];
             var slot = slots[i];
-            var affordable = player.Gold >= slot.Price;
+            var hirePrice = BlackFlowSpireEmployRules.HirePrice(slot, hasCompanion);
+            var affordable = player.Gold >= hirePrice;
             tile.Title.Text = tile.Card.Title;
             tile.Button.TooltipText = tile.Card.Title;
-            tile.Price.Text = slot.Price == 0 ? Text("free") : slot.Price.ToString();
-            tile.Gold.Visible = slot.Price > 0;
+            tile.Price.Text = hirePrice == 0 ? Text("free") : hirePrice.ToString();
+            tile.Gold.Visible = hirePrice > 0;
             tile.Status.Text = slot.Hired ? Text("hired") : affordable ? "" : Text("unaffordable");
             tile.Status.AddThemeColorOverride("font_color", slot.Hired ? HiredStatus : BlockedStatus);
             tile.Preview.Modulate = new Color(1, 1, 1, slot.Hired ? 0.56f : affordable ? 1f : 0.74f);
@@ -290,7 +292,8 @@ internal sealed partial class BlackFlowSpireEmployUi(RunState state, Player play
             _selected = null;
             _message = PickDialogue("cancel", 3);
         }
-        else if (BlackFlowSpireEmployRules.CanHire(_stock, slot, player.Gold))
+        else if (BlackFlowSpireEmployRules.CanHire(_stock, slot, player.Gold,
+            BlackFlowSpireCollectibleService.GetInventory(state).Has(207)))
         {
             _selected = index;
             _message = PickDialogue("select", 8);

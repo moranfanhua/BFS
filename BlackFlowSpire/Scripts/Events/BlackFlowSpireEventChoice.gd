@@ -6,6 +6,7 @@ signal leave_pressed
 const DESIGN := Vector2(1422.222222, 800)
 const OPTION_SCENE := preload("res://BlackFlowSpire/Scenes/Events/BlackFlowSpireEventOption.tscn")
 const CHOICE_SPACING := 20.0
+const CHOICE_SCROLL_PADDING := 30.0
 const TEXT_INTERVAL := 0.04
 const INTRO_BLOCK_TIME := 2.0
 
@@ -18,6 +19,10 @@ var _result := false
 var _result_elapsed := 0.0
 var _expansion: Array[float] = []
 var _choice_tweens: Array[Tween] = []
+var _choice_scroll: ScrollContainer
+var _choice_area_size: Vector2
+var _choice_area_scale: Vector2
+var _choice_area_y: float
 
 @onready var _choices: Control = $Canvas/Choices
 @onready var _description: RichTextLabel = $Canvas/Story/Description
@@ -25,6 +30,19 @@ var _choice_tweens: Array[Tween] = []
 
 func _ready() -> void:
 	_choice_layout = JSON.parse_string(FileAccess.get_file_as_string("res://BlackFlowSpire/Data/Events/exit-choice-layout.json"))
+	_choice_area_size = _choices.size
+	_choice_area_scale = _choices.scale
+	_choice_area_y = _choices.position.y
+	_choice_scroll = ScrollContainer.new()
+	_choice_scroll.size = _choice_area_size
+	_choice_scroll.scale = _choice_area_scale
+	_choice_scroll.position.y = (DESIGN.y - _choice_area_size.y * _choice_area_scale.y) / 2.0
+	_choice_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_choice_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_choice_scroll.follow_focus = true
+	_choice_scroll.mouse_filter = MOUSE_FILTER_PASS
+	$Canvas.add_child(_choice_scroll)
+	_choice_scroll.hide()
 	resized.connect(_layout)
 	_leave.pressed.connect(_on_leave_pressed)
 	_layout()
@@ -46,6 +64,8 @@ func configure_choices(count: int) -> void:
 		_choices.show()
 		_leave.hide()
 		_select_choice(-1)
+	_set_choice_scrolling(count > 4)
+	_choice_scroll.scroll_vertical = 0
 	if count == _choices.get_child_count():
 		_update_intro()
 		return
@@ -65,6 +85,18 @@ func configure_choices(count: int) -> void:
 		option.pressed.connect(_on_choice_pressed.bind(index))
 		option.get_node("Confirm").pressed.connect(_on_choice_confirmed.bind(index))
 	_update_intro()
+
+func _set_choice_scrolling(enabled: bool) -> void:
+	if enabled and _choices.get_parent() != _choice_scroll:
+		_choices.reparent(_choice_scroll, false)
+		_choices.scale = Vector2.ONE
+	elif not enabled and _choices.get_parent() == _choice_scroll:
+		_choices.reparent($Canvas, false)
+		_choices.custom_minimum_size = Vector2.ZERO
+		_choices.size = _choice_area_size
+		_choices.scale = _choice_area_scale
+		_choices.position.y = _choice_area_y
+	_choice_scroll.visible = enabled
 
 func get_choice(index: int) -> Button:
 	return _choices.get_child(index) as Button if index >= 0 and index < _choices.get_child_count() else null
@@ -105,6 +137,7 @@ func show_result(leave_tooltip: String) -> void:
 	_result = true
 	_result_elapsed = 0.0
 	_choices.hide()
+	_choice_scroll.hide()
 	_leave.show()
 	_update_intro()
 
@@ -157,7 +190,10 @@ func _layout_choices() -> void:
 	var height := count * float(folded[1]) + (count - 1) * CHOICE_SPACING
 	for expansion in _expansion:
 		height += expansion * (float(expanded[1]) - float(folded[1]))
-	var top := (DESIGN.y / 2.0 - _choices.position.y) / _choices.scale.y - height / 2.0
+	var top := (DESIGN.y / 2.0 - _choice_area_y) / _choice_area_scale.y - height / 2.0
+	if _choice_scroll.visible:
+		top = CHOICE_SCROLL_PADDING
+		_choices.custom_minimum_size = Vector2(_choice_area_size.x, height + 2.0 * CHOICE_SCROLL_PADDING)
 	for i in count:
 		var option := get_choice(i)
 		var amount := _expansion[i]
@@ -200,7 +236,9 @@ func _update_intro() -> void:
 	# serialized 0.6-second slide and 0.04-second typewriter settings.
 	var intro := clampf((_elapsed - 1.0) / 0.6, 0.0, 1.0)
 	intro = 1.0 - pow(1.0 - intro, 3)
-	_choices.position.x = DESIGN.x - _choices.size.x * _choices.scale.x + 650.0 * (1.0 - intro)
+	var option_panel: Control = _choice_scroll if _choice_scroll.visible else _choices
+	if not _result:
+		option_panel.position.x = DESIGN.x - _choice_area_size.x * _choice_area_scale.x + 650.0 * (1.0 - intro)
 	$Canvas/Story.modulate.a = intro
 	$Canvas/Story.position.x = 168.0 * (1.0 - intro)
 	if _result:

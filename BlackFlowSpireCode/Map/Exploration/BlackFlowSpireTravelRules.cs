@@ -22,6 +22,8 @@ public sealed class BlackFlowSpireExplorationProgress
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BlackFlowSpireExpeditionReturn? ExpeditionReturn { get; set; }
     public BlackFlowSpireHuntPhase HuntPhase { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int HistoryStartIndex { get; set; }
     public Dictionary<int, int> HistoryIndexes { get; set; } = [];
     public Dictionary<int, BlackFlowSpireShopPartStock> ShopParts { get; set; } = [];
     public Dictionary<int, List<BlackFlowSpireShopOfferStock>> ShopOffers { get; set; } = [];
