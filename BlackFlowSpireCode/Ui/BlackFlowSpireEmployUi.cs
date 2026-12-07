@@ -186,9 +186,9 @@ internal sealed partial class BlackFlowSpireEmployUi(RunState state, Player play
         if (_refreshQuote.HasValue && (_refreshQuote != nextPrice || player.Gold < _refreshQuote)) CloseRefresh();
         if (_leaveRequested && !_busy && !BlackFlowSpireTeam.IsOperator(state)) SetLeaveConfirmation(false);
         var refreshEnabled = _interactive && nextPrice is int price && price <= player.Gold && slots.Length > 0;
-        var hasCompanion = BlackFlowSpireCollectibleService.GetInventory(state).Has(207);
+        var collectibles = BlackFlowSpireCollectibleService.GetInventory(state);
         var hireEnabled = _interactive && _stock != null && _selected is int selected
-            && BlackFlowSpireEmployRules.CanHire(_stock, slots[selected], player.Gold, hasCompanion);
+            && BlackFlowSpireEmployRules.CanHire(_stock, slots[selected], player.Gold, collectibles);
         _refresh.Disabled = !refreshEnabled;
         _refresh.TooltipText = nextPrice == null ? Text("refresh_limit")
             : player.Gold < nextPrice ? Text("unaffordable") : Text("refresh");
@@ -222,7 +222,7 @@ internal sealed partial class BlackFlowSpireEmployUi(RunState state, Player play
         {
             var tile = _tiles[i];
             var slot = slots[i];
-            var hirePrice = BlackFlowSpireEmployRules.HirePrice(slot, hasCompanion);
+            var hirePrice = BlackFlowSpireEmployRules.HirePrice(slot, collectibles);
             var affordable = player.Gold >= hirePrice;
             tile.Title.Text = tile.Card.Title;
             tile.Button.TooltipText = tile.Card.Title;
@@ -293,7 +293,7 @@ internal sealed partial class BlackFlowSpireEmployUi(RunState state, Player play
             _message = PickDialogue("cancel", 3);
         }
         else if (BlackFlowSpireEmployRules.CanHire(_stock, slot, player.Gold,
-            BlackFlowSpireCollectibleService.GetInventory(state).Has(207)))
+            BlackFlowSpireCollectibleService.GetInventory(state)))
         {
             _selected = index;
             _message = PickDialogue("select", 8);

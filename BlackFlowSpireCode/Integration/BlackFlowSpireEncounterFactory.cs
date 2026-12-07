@@ -1,4 +1,4 @@
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Stages;
 using BlackFlowSpire.Persistence;
@@ -139,9 +139,8 @@ internal static class BlackFlowSpireEncounterFactory
         if (combat.RunState is RunState run && BlackFlowSpireGenerationService.IsEnabled(run))
         {
             var collectibles = BlackFlowSpireCollectibleService.GetInventory(run);
-            var multiplier = BlackFlowSpireCollectibleRules.EnemyLife(collectibles, run.CurrentActIndex);
-            if (SpecialKind(combat.Encounter) == BlackFlowSpireSpecialEncounter.Resident && collectibles.Has(208))
-                multiplier *= 0.6m;
+            var multiplier = BlackFlowSpireCollectibleRules.EnemyLife(collectibles, run.CurrentActIndex)
+                * BlackFlowSpireCollectibleRules.SpecialEnemyLifeMultiplier(collectibles, SpecialKind(combat.Encounter));
             if (multiplier != 1m)
             {
                 hp = Math.Max(1, (int)decimal.Round(hp * multiplier, 0, MidpointRounding.AwayFromZero));

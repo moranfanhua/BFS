@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using BlackFlowSpire.Combat;
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
@@ -449,10 +449,7 @@ public static partial class BlackFlowSpireGenerationService
             : runState.Rng.StringSeed;
         var engine = GetEngine(runState);
         options ??= BlackFlowSpireFloorPlan.GenerationOptions(runState.CurrentActIndex);
-        if (engine.Collectibles.Has(32))
-            options = options with { InitialActionPoints = checked(options.InitialActionPoints + 1) };
-        if (engine.Collectibles.Has(207))
-            options = options with { EmployChancePercent = Math.Min(100, options.EmployChancePercent * 2) };
+        options = BlackFlowSpireCollectibleRules.ModifyGenerationOptions(engine.Collectibles, options);
         var map = BlackFlowSpireMapGenerator.Generate(seed, runState.CurrentActIndex, options);
         BlackFlowSpireEncounterService.Populate(runState, map);
         BlackFlowSpireNaturalRules.NodesRevealed(engine, map.Nodes.Count(node => node.Revealed && node.Kind != BlackFlowSpireNodeKind.Empty));

@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using BlackFlowSpire.Combat;
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Stages;
 using BlackFlowSpire.Persistence;
@@ -35,10 +35,10 @@ internal static class BlackFlowSpireCombatHealthRuntime
         public decimal PlayerAttack { get; } = playerAttack;
         public decimal AllyLife { get; } = allyLife;
         public HashSet<Creature> AdjustedCreatures { get; } = [];
-        public Dictionary<Creature, int>? UnhurtTurns { get; } = collectibles.Has(120) ? [] : null;
-        public HashSet<Creature>? PendingKnockdowns { get; } = collectibles.Has(244) ? [] : null;
+        public Dictionary<Creature, long>? UnhurtTurns { get; } = BlackFlowSpireCollectibleRules.UnhurtTurnBlocks(collectibles).Any() ? [] : null;
+        public HashSet<Creature>? PendingKnockdowns { get; } = BlackFlowSpireCollectibleRules.StunsOnKnockdown(collectibles) ? [] : null;
         public Dictionary<Player, int> CanineTriggerTurns { get; } = [];
-        public Dictionary<Creature, int> CanineAttackStacks { get; } = [];
+        public Dictionary<Creature, decimal> CanineAttackBonuses { get; } = [];
         public bool LifeRestored { get; set; }
         public bool Settled { get; set; }
         public int Damage { get; set; }
@@ -55,7 +55,7 @@ internal static class BlackFlowSpireCombatHealthRuntime
     public static void Begin(RunState run, CombatState combat)
     {
         var inventory = BlackFlowSpireGenerationService.GetEngine(run);
-        var appraisal = inventory.Collectibles.Has(216) ? BlackFlowSpirePartService.TotalAppraisal(inventory) : 0;
+        var appraisal = BlackFlowSpirePartService.TotalAppraisal(inventory);
         var (playerLife, attackMultiplier) = BlackFlowSpireCollectibleRules.PlayerModifiers(
             inventory.Collectibles, inventory.TotalPartCount, appraisal);
         var allyLifeBonus = BlackFlowSpireCollectibleRules.AllyLifeBonus(inventory.Collectibles,
@@ -88,33 +88,33 @@ internal static class BlackFlowSpireCombatHealthRuntime
         }
     }
 
-    internal static void ApplyEmployLife(CombatState combat, Player player)
+    internal static void ApplyEmployLife(CombatState combat, Player player, decimal multiplier)
     {
         if (!Battles.TryGetValue(combat, out var battle) || battle.LifeRestored || !player.Creature.IsAlive) return;
         var creature = player.Creature;
         var oldMaximum = creature.MaxHp;
         var life = CreatureLives.TryGetValue(creature, out var tracked)
-            ? tracked.Life.Multiply(BlackFlowSpireEmployCombatRuntime.CompanionBonus)
-            : new BlackFlowSpirePlayerCombatLife(oldMaximum, BlackFlowSpireEmployCombatRuntime.CompanionBonus);
+            ? tracked.Life.Multiply(multiplier)
+            : new BlackFlowSpirePlayerCombatLife(oldMaximum, multiplier);
         CreatureLives.Remove(creature);
         creature.SetMaxHpInternal(life.CombatMaximum);
         TrackLife(creature, combat, battle, life);
         creature.HealInternal(creature.MaxHp - oldMaximum);
     }
 
-    internal static bool TryGrantCanineAttack(CombatState combat, Player source, Creature target)
+    internal static bool TryGrantCanineAttack(CombatState combat, Player source, Creature target, decimal attackBonus)
     {
         if (!Battles.TryGetValue(combat, out var battle) || battle.LifeRestored
             || source.PlayerCombatState is not { } playerCombat
             || battle.CanineTriggerTurns.TryGetValue(source, out var turn) && turn == playerCombat.TurnNumber) return false;
         battle.CanineTriggerTurns[source] = playerCombat.TurnNumber;
-        battle.CanineAttackStacks[target] = battle.CanineAttackStacks.GetValueOrDefault(target) + 1;
+        battle.CanineAttackBonuses[target] = battle.CanineAttackBonuses.GetValueOrDefault(target) + attackBonus;
         return true;
     }
 
     internal static decimal CanineAttack(ICombatState combat, Creature creature) =>
         combat is CombatState state && Battles.TryGetValue(state, out var battle) && !battle.LifeRestored
-            ? 1m + 0.1m * battle.CanineAttackStacks.GetValueOrDefault(creature) : 1m;
+            ? 1m + battle.CanineAttackBonuses.GetValueOrDefault(creature) : 1m;
 
     internal static void ApplySummonLife(Creature creature, CombatState combat)
     {
@@ -203,12 +203,12 @@ internal static class BlackFlowSpireCombatHealthRuntime
     internal static bool TakeKnockdown(CombatState combat, Creature creature) =>
         Battles.TryGetValue(combat, out var battle) && !battle.Settled && battle.PendingKnockdowns?.Remove(creature) == true;
 
-    internal static async Task GrantUnhurtBlock(CombatState combat)
+    internal static async Task GrantUnhurtBlock(CombatState combat, (int Turns, decimal LifeFraction)[] effects)
     {
         if (!Battles.TryGetValue(combat, out var battle) || battle.Settled || battle.LifeRestored
             || battle.UnhurtTurns is not { } turns) return;
 
-        var recipients = new List<Creature>();
+        var recipients = new List<(Creature Ally, decimal LifeFraction)>();
         foreach (var ally in combat.Allies)
         {
             if (ally.IsDead)
@@ -220,16 +220,14 @@ internal static class BlackFlowSpireCombatHealthRuntime
             // A missing entry starts a new streak at this turn boundary.
             // A recorded entry completes one interval since the previous allied turn start.
             var completed = turns.TryGetValue(ally, out var previous) ? previous + 1 : 0;
-            if (completed == 3)
-            {
-                recipients.Add(ally);
-                completed = 0;
-            }
             turns[ally] = completed;
+            if (completed == 0) continue;
+            foreach (var (requiredTurns, lifeFraction) in effects)
+                if (completed % requiredTurns == 0) recipients.Add((ally, lifeFraction));
         }
 
-        foreach (var ally in recipients)
-            await CreatureCmd.GainBlock(ally, ally.MaxHp * 0.2m, ValueProp.Unpowered, null);
+        foreach (var (ally, lifeFraction) in recipients)
+            await CreatureCmd.GainBlock(ally, ally.MaxHp * lifeFraction, ValueProp.Unpowered, null);
     }
 
     public static bool Settle(CombatState? combat, bool won)

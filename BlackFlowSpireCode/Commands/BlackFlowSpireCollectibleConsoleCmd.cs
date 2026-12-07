@@ -1,5 +1,5 @@
 using BlackFlowSpire.Integration;
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using MegaCrit.Sts2.Core.DevConsole;
 using MegaCrit.Sts2.Core.DevConsole.ConsoleCommands;
 using MegaCrit.Sts2.Core.Entities.Players;

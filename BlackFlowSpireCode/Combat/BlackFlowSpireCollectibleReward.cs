@@ -1,6 +1,6 @@
 using System.Text.Json;
 using BlackFlowSpire.Integration;
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Parts;
 using BlackFlowSpire.Persistence;

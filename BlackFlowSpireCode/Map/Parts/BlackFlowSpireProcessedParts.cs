@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Models;
 
 namespace BlackFlowSpire.Map.Parts;

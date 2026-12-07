@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using BlackFlowSpire.Combat;
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Persistence;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
@@ -70,8 +70,9 @@ public static class BlackFlowSpireSpeedRuntime
     }
 
     private static decimal GoldSpeedBonus(CombatState state) =>
-        state.RunState is RunState run && BlackFlowSpireCollectibleService.GetInventory(run).Has(192)
-            && BlackFlowSpireTeam.Owner(run) is { } owner ? 7m * (owner.Gold / (5 * BlackFlowSpirePartService.GoldPerOriginium)) : 0m;
+        state.RunState is RunState run && BlackFlowSpireTeam.Owner(run) is { } owner
+            ? BlackFlowSpireCollectibleRules.GoldSpeedBonus(BlackFlowSpireCollectibleService.GetInventory(run),
+                owner.Gold / BlackFlowSpirePartService.GoldPerOriginium) : 0m;
 
     public static CombatSide PreviewNextSide(CombatState state)
     {

@@ -1,4 +1,4 @@
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Generation;
 
 namespace BlackFlowSpire.Map.Parts;

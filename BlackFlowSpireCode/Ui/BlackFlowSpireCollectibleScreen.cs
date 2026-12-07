@@ -1,5 +1,5 @@
 using BlackFlowSpire.Integration;
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Presentation;
 using Godot;
 using MegaCrit.Sts2.Core.ControllerInput;

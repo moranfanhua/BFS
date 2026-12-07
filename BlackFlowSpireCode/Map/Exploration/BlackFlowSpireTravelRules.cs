@@ -1,3 +1,4 @@
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Parts;
 using BlackFlowSpire.Map.Weather;
@@ -93,7 +94,8 @@ public static class BlackFlowSpireTravelRules
     // Other completed rooms can be crossed and will be consumed when the route leaves them.
     // BFS finds the shortest legal detour, rather than checking a potentially blocked shortest path.
     public static IReadOnlyDictionary<int, BlackFlowSpireTravelRoute> FindRoutes(BlackFlowSpireMap map, BlackFlowSpireEngineInventory? inventory = null) =>
-        FindRoutes(map, inventory?.LoadedPart, inventory?.IsOverloaded == true, inventory?.Collectibles.Has(203) == true);
+        FindRoutes(map, inventory?.LoadedPart, inventory?.IsOverloaded == true,
+            inventory != null && BlackFlowSpireCollectibleRules.MakesLastPartUseFree(inventory.Collectibles));
 
     internal static IReadOnlyDictionary<int, BlackFlowSpireTravelRoute> FindRoutes(BlackFlowSpireMap map, BlackFlowSpireProcessedPart? part,
         bool isOverloaded, bool freeLastUse)

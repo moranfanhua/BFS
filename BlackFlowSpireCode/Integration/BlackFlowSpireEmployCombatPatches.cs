@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Ui;
 using HarmonyLib;
@@ -23,7 +24,6 @@ namespace BlackFlowSpire.Integration;
 
 internal static class BlackFlowSpireEmployCombatRuntime
 {
-    internal const decimal CompanionBonus = 1.4m;
     private static readonly ConditionalWeakTable<CombatState, Dictionary<ulong, long[]>> ActiveDeployments = new();
 
     internal static bool HasDeployment(ICombatState combat, Creature creature) =>
@@ -80,10 +80,11 @@ internal static class BlackFlowSpireEmployCombatRuntime
         {
             ActiveDeployments.Remove(combat);
             ActiveDeployments.Add(combat, deployedByPlayer);
-            if (BlackFlowSpireCollectibleService.GetInventory(run).Has(207))
+            var multiplier = BlackFlowSpireCollectibleRules.EmployDeploymentMultiplier(BlackFlowSpireCollectibleService.GetInventory(run));
+            if (multiplier != 1m)
                 foreach (var (player, _, _) in playersWithCards)
                     if (HasDeployment(combat, player.Creature))
-                        BlackFlowSpireCombatHealthRuntime.ApplyEmployLife(combat, player);
+                        BlackFlowSpireCombatHealthRuntime.ApplyEmployLife(combat, player, multiplier);
         }
     }
 

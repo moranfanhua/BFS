@@ -1,4 +1,4 @@
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Parts;
 using BlackFlowSpire.Persistence;
@@ -16,12 +16,11 @@ public static class BlackFlowSpireCollectibleService
     internal static Task OnFloorEntered(RunState state, BlackFlowSpireMap map)
     {
         var collectibles = GetInventory(state);
-        if (map.ActIndex != 2 || collectibles.ThirdFloorEntered) return Task.CompletedTask;
-
-        var earned = collectibles.Has(37);
-        if (earned) BlackFlowSpireConceptService.QueueRewards(state, new BlackFlowSpireConceptEffects { Relics = 3 });
-        BlackFlowSpireGenerationService.ModifyEngine(state, engine => engine.Collectibles.ThirdFloorEntered = true);
-        return earned ? BlackFlowSpireConceptService.SettleRewards(state, replicated: BlackFlowSpireTeam.IsOnline) : Task.CompletedTask;
+        var relics = BlackFlowSpireCollectibleRules.FloorEntryRelics(collectibles, map);
+        if (relics > 0) BlackFlowSpireConceptService.QueueRewards(state, new BlackFlowSpireConceptEffects { Relics = relics });
+        if (map.ActIndex == 2 && !collectibles.ThirdFloorEntered)
+            BlackFlowSpireGenerationService.ModifyEngine(state, engine => engine.Collectibles.ThirdFloorEntered = true);
+        return relics > 0 ? BlackFlowSpireConceptService.SettleRewards(state, replicated: BlackFlowSpireTeam.IsOnline) : Task.CompletedTask;
     }
 
     public static async Task Grant(RunState state, BlackFlowSpireCollectible item)
@@ -75,8 +74,10 @@ public static class BlackFlowSpireCollectibleService
 
     internal static Task PayDiscard(RunState state, int saleGold)
     {
-        if (!GetInventory(state).Has(212) || saleGold <= 0) return Task.CompletedTask;
-        BlackFlowSpireGenerationService.ModifyEngine(state, engine => engine.Collectibles.PendingGold += saleGold / 2);
+        var collectibles = GetInventory(state);
+        if (!BlackFlowSpireCollectibleRules.ReimbursesPartDiscard(collectibles) || saleGold <= 0) return Task.CompletedTask;
+        var refund = BlackFlowSpireCollectibleRules.PartDiscardGold(collectibles, saleGold);
+        BlackFlowSpireGenerationService.ModifyEngine(state, engine => engine.Collectibles.PendingGold += refund);
         return SettleGold(state, BlackFlowSpireGenerationService.GetOrGenerate(state));
     }
 }

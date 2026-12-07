@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
 
@@ -31,10 +32,12 @@ internal static class BlackFlowSpireEmployRules
     public static int? RefreshGold(BlackFlowSpireEmployStock stock) =>
         stock.Refreshes < RefreshLimit ? (stock.Refreshes + 1) * PaidPrice : null;
 
-    public static int HirePrice(BlackFlowSpireEmploySlot slot, bool hasCompanion) => hasCompanion ? slot.Price / 2 : slot.Price;
+    public static int HirePrice(BlackFlowSpireEmploySlot slot, BlackFlowSpireCollectibleInventory? collectibles) =>
+        collectibles == null ? slot.Price : BlackFlowSpireCollectibleRules.EmployHirePrice(collectibles, slot.Price);
 
-    public static bool CanHire(BlackFlowSpireEmployStock stock, BlackFlowSpireEmploySlot slot, int gold, bool hasCompanion = false) =>
-        stock.RemainingHires > 0 && !slot.Hired && gold >= HirePrice(slot, hasCompanion);
+    public static bool CanHire(BlackFlowSpireEmployStock stock, BlackFlowSpireEmploySlot slot, int gold,
+        BlackFlowSpireCollectibleInventory? collectibles = null) =>
+        stock.RemainingHires > 0 && !slot.Hired && gold >= HirePrice(slot, collectibles);
 
     public static bool TryLeave(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
     {

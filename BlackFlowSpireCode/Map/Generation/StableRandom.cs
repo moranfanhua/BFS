@@ -6,7 +6,7 @@ namespace BlackFlowSpire.Map.Generation;
 
 // SHA-256 + SplitMix64: results do not depend on Random implementation, process hash salt,
 // collection hash ordering, or the game's combat/reward RNG streams.
-internal sealed class StableRandom
+public sealed class StableRandom
 {
     private ulong _state;
 

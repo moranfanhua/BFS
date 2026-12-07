@@ -1,7 +1,7 @@
 using System.Text.Json;
 using BlackFlowSpire.Map.Presentation;
 
-namespace BlackFlowSpire.Map.Collectibles;
+namespace BlackFlowSpire.Collectibles;
 
 public sealed record BlackFlowSpireCollectible(string Id, int Number, string Kind, string Rarity, string IconId,
     string? BaseId, int? Grade)
@@ -46,6 +46,12 @@ public sealed class BlackFlowSpireCollectibleInventory
 
     public bool Has(int number) => FindOwned(number) != null;
 
-    public BlackFlowSpireCollectible? FindOwned(int number) => OwnedIds.Count == 0 ? null
-        : BlackFlowSpireCollectibleCatalog.Family(number).FirstOrDefault(item => OwnedIds.Contains(item.Id));
+    public BlackFlowSpireCollectible? FindOwned(int number)
+    {
+        if (OwnedIds.Count == 0) return null;
+        var family = BlackFlowSpireCollectibleCatalog.Family(number);
+        for (var i = 0; i < family.Count; i++)
+            if (OwnedIds.Contains(family[i].Id)) return family[i];
+        return null;
+    }
 }

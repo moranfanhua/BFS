@@ -1,3 +1,4 @@
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Parts;
 using BlackFlowSpire.Persistence;
 using MegaCrit.Sts2.Core.Commands;
@@ -28,7 +29,8 @@ public static class BlackFlowSpireNaturalService
         var state = RequireState();
         var part = BlackFlowSpireGenerationService.GetEngine(state).NaturalParts.FirstOrDefault(part => part.Id == id)
             ?? throw new ArgumentException("Unknown natural part.", nameof(id));
-        var saleGold = BlackFlowSpireCollectibleService.GetInventory(state).Has(212) ? SaleGold(part) : 0;
+        var saleGold = BlackFlowSpireCollectibleRules.ReimbursesPartDiscard(BlackFlowSpireCollectibleService.GetInventory(state))
+            ? SaleGold(part) : 0;
         BlackFlowSpireGenerationService.ModifyEngine(state, engine => engine.DiscardNatural(id));
         await BlackFlowSpireCollectibleService.PayDiscard(state, saleGold);
         await BlackFlowSpirePartService.SaveAndRefresh(state);

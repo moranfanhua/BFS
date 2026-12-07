@@ -1,5 +1,5 @@
 using System.Reflection.Emit;
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Persistence;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
@@ -54,18 +54,28 @@ internal static class BlackFlowSpireDamageMultiplierPatch
         if (dealer.IsPlayer)
             allyAttack *= BlackFlowSpireCombatHealthRuntime.PlayerAttack(combatState)
                 * BlackFlowSpireCombatHealthRuntime.CanineAttack(combatState, dealer);
-        if (collectibles.Has(207))
+        var deploymentMultiplier = BlackFlowSpireCollectibleRules.EmployDeploymentMultiplier(collectibles);
+        if (deploymentMultiplier != 1m)
         {
             if (BlackFlowSpireEmployCombatRuntime.HasDeployment(combatState, dealer))
-                allyAttack *= BlackFlowSpireEmployCombatRuntime.CompanionBonus;
+                allyAttack *= deploymentMultiplier;
             if (target != null && BlackFlowSpireEmployCombatRuntime.HasDeployment(combatState, target))
-                allyDefense *= BlackFlowSpireEmployCombatRuntime.CompanionBonus;
+                allyDefense *= deploymentMultiplier;
         }
-        if (collectibles.Has(130) && dealer.Side == CombatSide.Player && IsLowLife(dealer))
-            allyAttack *= 1m + 0.25m * combatState.Allies.Count(IsLowLife);
-        if (collectibles.Has(131) && target is { Side: CombatSide.Player } && IsHighLife(target))
-            allyDefense *= 1m + 0.1m * combatState.Allies.Count(IsHighLife);
-        if (dealer.Side == CombatSide.Player && dealer.Block > 0 && collectibles.Has(121)) allyAttack *= 1.4m;
+        if (dealer.Side == CombatSide.Player)
+        {
+            var lowLifeBonus = BlackFlowSpireCollectibleRules.LowLifeAllyAttackBonusPerAlly(collectibles);
+            if (lowLifeBonus != 0m && IsLowLife(dealer))
+                allyAttack *= 1m + lowLifeBonus * combatState.Allies.Count(IsLowLife);
+        }
+        if (target is { Side: CombatSide.Player })
+        {
+            var highLifeBonus = BlackFlowSpireCollectibleRules.HighLifeAllyDefenseBonusPerAlly(collectibles);
+            if (highLifeBonus != 0m && IsHighLife(target))
+                allyDefense *= 1m + highLifeBonus * combatState.Allies.Count(IsHighLife);
+        }
+        if (dealer.Side == CombatSide.Player && dealer.Block > 0)
+            allyAttack *= 1m + BlackFlowSpireCollectibleRules.BlockedAllyAttackBonus(collectibles);
         return BlackFlowSpireGenerationService.GetDamageMultipliers(run).Apply(dealer.Side, damage, allyDefense,
             BlackFlowSpireCollectibleRules.EnemyDefense(collectibles), allyAttack);
     }

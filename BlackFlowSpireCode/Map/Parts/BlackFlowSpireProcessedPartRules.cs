@@ -1,3 +1,4 @@
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
@@ -10,7 +11,8 @@ public static class BlackFlowSpireProcessedPartRules
 {
     public static IReadOnlyDictionary<int, BlackFlowSpireTravelRoute> FindRoutes(BlackFlowSpireMap map, BlackFlowSpireEngineInventory inventory) =>
         inventory.LoadedPart is { } part && !inventory.IsOverloaded
-            ? FindRoutes(map, part, inventory.Collectibles.Has(203)) : new Dictionary<int, BlackFlowSpireTravelRoute>();
+            ? FindRoutes(map, part, BlackFlowSpireCollectibleRules.MakesLastPartUseFree(inventory.Collectibles))
+            : new Dictionary<int, BlackFlowSpireTravelRoute>();
 
     internal static IReadOnlyDictionary<int, BlackFlowSpireTravelRoute> FindRoutes(BlackFlowSpireMap map, BlackFlowSpireProcessedPart part, bool freeLastUse)
     {
@@ -44,7 +46,7 @@ public static class BlackFlowSpireProcessedPartRules
             throw new ArgumentException("The destination is not valid for the loaded part.", nameof(targetId));
         if (!BlackFlowSpireResidentRules.CanEnter(map, map.GetNode(targetId)))
             throw new InvalidOperationException("This dedicated special encounter has not been configured yet.");
-        var route = Route(map, part, definition, targetId, inventory.Collectibles.Has(203));
+        var route = Route(map, part, definition, targetId, BlackFlowSpireCollectibleRules.MakesLastPartUseFree(inventory.Collectibles));
         if (progress.ActionPointsRemaining < route.ActionPointCost)
             throw new InvalidOperationException("Not enough exploration action points.");
         return route;
@@ -63,13 +65,11 @@ public static class BlackFlowSpireProcessedPartRules
         BlackFlowSpireNodeLifecycle.Leave(map.GetNode(map.PositionNodeId));
         map.PositionNodeId = target.Id;
         progress.StepsTaken++;
-        progress.ActionPointsRemaining += definition.ActionPointGain - Cost(part, definition, inventory.Collectibles.Has(203));
+        progress.ActionPointsRemaining += definition.ActionPointGain
+            - Cost(part, definition, BlackFlowSpireCollectibleRules.MakesLastPartUseFree(inventory.Collectibles));
         inventory.ConsumeLoadedPart();
-        if (part.RemainingUses == 0 && inventory.Collectibles.Has(202))
-        {
-            var random = new StableRandom(map.Seed, map.ActIndex, $"recovered-part/{part.Id}/{progress.StepsTaken}");
-            inventory.Add(BlackFlowSpireProcessedParts.All[random.Next(BlackFlowSpireProcessedParts.All.Count)].Kind);
-        }
+        if (part.RemainingUses == 0)
+            BlackFlowSpireCollectibleRules.OnProcessedPartExhausted(inventory, map, part, progress.StepsTaken);
         if (definition.ConvertsIncidentToShop)
         {
             target.Kind = BlackFlowSpireNodeKind.Event;

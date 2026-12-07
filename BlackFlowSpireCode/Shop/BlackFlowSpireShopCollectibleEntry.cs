@@ -1,5 +1,5 @@
 using BlackFlowSpire.Integration;
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Parts;
 using BlackFlowSpire.Persistence;
 using MegaCrit.Sts2.Core.Commands;

@@ -1,4 +1,4 @@
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using Godot;
 
 namespace BlackFlowSpire.Ui;

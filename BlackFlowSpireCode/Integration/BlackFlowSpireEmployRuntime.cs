@@ -65,14 +65,14 @@ public static partial class BlackFlowSpireRuntime
             }
             else
             {
-                var hasCompanion = BlackFlowSpireCollectibleService.GetInventory(state).Has(207);
+                var collectibles = BlackFlowSpireCollectibleService.GetInventory(state);
                 if (action != BlackFlowSpireTeamAction.EmployHire || (uint)index >= (uint)slots.Length
-                    || !BlackFlowSpireEmployRules.CanHire(stock, slots[index], player.Gold, hasCompanion)) return false;
+                    || !BlackFlowSpireEmployRules.CanHire(stock, slots[index], player.Gold, collectibles)) return false;
                 var slot = slots[index];
                 BlackFlowSpireGenerationService.AddEmployedCard(state, player.NetId, slot.Card);
                 slots[index] = slot with { Hired = true };
                 stock.RemainingHires--;
-                price = BlackFlowSpireEmployRules.HirePrice(slot, hasCompanion);
+                price = BlackFlowSpireEmployRules.HirePrice(slot, collectibles);
             }
             if (price > 0)
             {

@@ -1,4 +1,5 @@
 using BlackFlowSpire.Integration;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Parts;
@@ -140,7 +141,8 @@ public static class BlackFlowSpireMapUi
 
         void PreviewMovement(BlackFlowSpireProcessedPart? part)
         {
-            var previewRoutes = BlackFlowSpireTravelRules.FindRoutes(map, part, engine.IsOverloaded, engine.Collectibles.Has(203));
+            var previewRoutes = BlackFlowSpireTravelRules.FindRoutes(map, part, engine.IsOverloaded,
+                BlackFlowSpireCollectibleRules.MakesLastPartUseFree(engine.Collectibles));
             foreach (var (id, (ring, caption)) in reachability)
             {
                 ring.Visible = IsReachable(map.GetNode(id), previewRoutes);

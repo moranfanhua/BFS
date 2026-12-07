@@ -1,4 +1,4 @@
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Parts;
@@ -24,7 +24,7 @@ internal static class BlackFlowSpireWishRules
         var reserved = engine.PendingConceptRewards.SelectMany(reward => reward.CollectibleIds).ToHashSet(StringComparer.Ordinal);
         var candidates = BlackFlowSpireCollectibleCatalog.All.Where(item => BlackFlowSpireCollectibleRules.CanRollRandomReward(item)
             && !engine.Collectibles.Has(item.Number) && !reserved.Contains(item.Id)).ToList();
-        var count = engine.Collectibles.Has(113) ? 3 : 2;
+        var count = 2 + BlackFlowSpireCollectibleRules.WishOfferBonus(engine.Collectibles);
         var random = new StableRandom(map.Seed, map.ActIndex, $"wish/v1/{map.PositionNodeId}/{(refreshed ? 1 : 0)}");
         random.Shuffle(candidates);
         if (!refreshed) return candidates.OrderBy(item => item.Rarity == "SUPER_RARE").Take(count).ToArray();

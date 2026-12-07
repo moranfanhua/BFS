@@ -1,3 +1,4 @@
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Ui;
 using HarmonyLib;
@@ -32,7 +33,7 @@ internal static class BlackFlowSpireReminiscencePatch
             return false;
         }
         var collectibles = BlackFlowSpireCollectibleService.GetInventory(state);
-        if (!collectibles.Has(224) || collectibles.ReminiscenceUsed) return true;
+        if (!BlackFlowSpireCollectibleRules.ReentersFloor(collectibles)) return true;
         __result = Reenter(__instance, state);
         return false;
     }

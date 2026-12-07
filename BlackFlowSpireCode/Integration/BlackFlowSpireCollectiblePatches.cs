@@ -1,5 +1,5 @@
 using BlackFlowSpire.Combat;
-using BlackFlowSpire.Map.Collectibles;
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Shop;
 using HarmonyLib;
@@ -72,30 +72,32 @@ internal static class BlackFlowSpireCollectibleTurnStartPatch
         if (side != CombatSide.Player || combatState.RunState is not RunState run
             || !BlackFlowSpireGenerationService.IsEnabled(run)) return;
         var collectibles = BlackFlowSpireCollectibleService.GetInventory(run);
-        var healAllies = collectibles.Has(80);
         var flatHealing = BlackFlowSpireCollectibleRules.AllyTurnHealing(collectibles);
-        var grantUnhurtBlock = collectibles.Has(120);
-        var grantLowLifeBlock = collectibles.Has(124);
-        if (healAllies || flatHealing > 0 || grantUnhurtBlock || grantLowLifeBlock)
+        var healingFraction = BlackFlowSpireCollectibleRules.AllyTurnHealingFraction(collectibles);
+        var unhurtBlocks = BlackFlowSpireCollectibleRules.UnhurtTurnBlocks(collectibles).ToArray();
+        var lowLifeBlocks = BlackFlowSpireCollectibleRules.LowLifeTurnBlocks(collectibles).ToArray();
+        if (healingFraction > 0m || flatHealing > 0 || unhurtBlocks.Length > 0 || lowLifeBlocks.Length > 0)
             __result = HarmonyAsyncTaskBridge.After(__result,
-                () => Apply(combatState, healAllies, flatHealing, grantUnhurtBlock, grantLowLifeBlock));
+                () => Apply(combatState, flatHealing, healingFraction, unhurtBlocks, lowLifeBlocks));
     }
 
-    private static async Task Apply(ICombatState combat, bool healAllies, int flatHealing, bool grantUnhurtBlock,
-        bool grantLowLifeBlock)
+    private static async Task Apply(ICombatState combat, int flatHealing, decimal healingFraction,
+        (int Turns, decimal LifeFraction)[] unhurtBlocks, (int ThresholdPercent, decimal LifeFraction)[] lowLifeBlocks)
     {
-        if (grantLowLifeBlock)
+        foreach (var (thresholdPercent, lifeFraction) in lowLifeBlocks)
         {
-            var injured = combat.Allies.Where(ally => ally.IsAlive && ally.CurrentHp * 10L < ally.MaxHp).ToArray();
+            var injured = combat.Allies.Where(ally => ally.IsAlive
+                && ally.CurrentHp * 100L < (long)ally.MaxHp * thresholdPercent).ToArray();
             foreach (var ally in injured)
-                await CreatureCmd.GainBlock(ally, ally.MaxHp, ValueProp.Unpowered, null);
+                await CreatureCmd.GainBlock(ally, ally.MaxHp * lifeFraction, ValueProp.Unpowered, null);
         }
-        if (grantUnhurtBlock && combat is CombatState state) await BlackFlowSpireCombatHealthRuntime.GrantUnhurtBlock(state);
-        if (!healAllies && flatHealing == 0) return;
+        if (unhurtBlocks.Length > 0 && combat is CombatState state)
+            await BlackFlowSpireCombatHealthRuntime.GrantUnhurtBlock(state, unhurtBlocks);
+        if (healingFraction == 0m && flatHealing == 0) return;
         foreach (var ally in combat.Allies.ToArray())
         {
-            if (healAllies && ally.IsAlive && ally.CurrentHp < ally.MaxHp)
-                await CreatureCmd.Heal(ally, ally.MaxHp * 0.02m);
+            if (healingFraction > 0m && ally.IsAlive && ally.CurrentHp < ally.MaxHp)
+                await CreatureCmd.Heal(ally, ally.MaxHp * healingFraction);
             if (flatHealing > 0 && ally.IsAlive && ally.CurrentHp < ally.MaxHp)
                 await CreatureCmd.Heal(ally, flatHealing);
         }
@@ -108,9 +110,7 @@ internal static class BlackFlowSpireCollectibleCardCostPatch
     internal static int Discount(ICombatState? combat)
     {
         if (combat?.RunState is not RunState run || !BlackFlowSpireGenerationService.IsEnabled(run)) return 0;
-        var inventory = BlackFlowSpireGenerationService.GetEngine(run);
-        return (inventory.Collectibles.Has(123) ? 1 : 0)
-            + (inventory.Collectibles.Has(200) && inventory.Capacity - inventory.TotalPartCount >= 4 ? 1 : 0);
+        return BlackFlowSpireCollectibleRules.EnergyCostDiscount(BlackFlowSpireGenerationService.GetEngine(run));
     }
 
     private static void Postfix(ICombatState combatState, decimal originalCost, ref decimal __result)
@@ -162,8 +162,9 @@ internal static class BlackFlowSpireSwordHammerDrawPatch
     private static void Postfix(ICombatState combatState, Player player, ref decimal __result)
     {
         if (player.PlayerCombatState?.TurnNumber == 1 && combatState.RunState is RunState run
-            && BlackFlowSpireGenerationService.IsEnabled(run) && BlackFlowSpireCollectibleService.GetInventory(run).Has(112))
-            __result = Math.Max(0m, __result - 2m);
+            && BlackFlowSpireGenerationService.IsEnabled(run)
+            && BlackFlowSpireCollectibleRules.FirstTurnDrawPenalty(BlackFlowSpireCollectibleService.GetInventory(run)) is > 0 and var penalty)
+            __result = Math.Max(0m, __result - penalty);
     }
 }
 
@@ -172,9 +173,8 @@ internal static class BlackFlowSpireCoinStringEnergyPatch
 {
     private static void Postfix(ICombatState combatState, ref decimal __result)
     {
-        if (combatState.RunState is RunState run && BlackFlowSpireGenerationService.IsEnabled(run)
-            && BlackFlowSpireCollectibleService.GetInventory(run).Has(251))
-            __result++;
+        if (combatState.RunState is RunState run && BlackFlowSpireGenerationService.IsEnabled(run))
+            __result += BlackFlowSpireCollectibleRules.MaxEnergyBonus(BlackFlowSpireCollectibleService.GetInventory(run));
     }
 }
 
@@ -187,12 +187,15 @@ internal static class BlackFlowSpireCaninePlasmaPatch
         if (combatState is not CombatState combat || card.TargetType is not (TargetType.AnyPlayer or TargetType.AnyAlly)
             || cardPlay.Target is not { IsPlayer: true, IsAlive: true } target || target == card.Owner.Creature
             || target.Side != card.Owner.Creature.Side || combat.RunState is not RunState run
-            || !BlackFlowSpireGenerationService.IsEnabled(run) || !BlackFlowSpireCollectibleService.GetInventory(run).Has(223))
+            || !BlackFlowSpireGenerationService.IsEnabled(run))
             return;
+        var (buffer, attackBonus) = BlackFlowSpireCollectibleRules.AllyTargetCardBonus(BlackFlowSpireCollectibleService.GetInventory(run));
+        if (buffer == 0 && attackBonus == 0m) return;
         __result = HarmonyAsyncTaskBridge.After(__result, async () =>
         {
-            if (target.IsAlive && BlackFlowSpireCombatHealthRuntime.TryGrantCanineAttack(combat, card.Owner, target))
-                await PowerCmd.Apply<BufferPower>(choiceContext, target, 1, card.Owner.Creature, card);
+            if (target.IsAlive && BlackFlowSpireCombatHealthRuntime.TryGrantCanineAttack(combat, card.Owner, target, attackBonus)
+                && buffer > 0)
+                await PowerCmd.Apply<BufferPower>(choiceContext, target, buffer, card.Owner.Creature, card);
         });
     }
 }
@@ -203,10 +206,11 @@ internal static class BlackFlowSpireCollectibleCombatStart
     {
         if (CombatManager.Instance.IsEnding) return;
         var collectibles = BlackFlowSpireCollectibleService.GetInventory(run);
-        if (collectibles.Has(123))
+        var bondStacks = BlackFlowSpireCollectibleRules.OtherBondStacks(collectibles);
+        if (bondStacks > 0)
             await PowerCmd.Apply<BlackFlowSpireOtherBondPower>(new ThrowingPlayerChoiceContext(),
-                combat.Players.Select(player => player.Creature), 3, null, null);
-        if (!collectibles.Has(251)) return;
+                combat.Players.Select(player => player.Creature), bondStacks, null, null);
+        if (!BlackFlowSpireCollectibleRules.ShufflesCardCosts(collectibles)) return;
 
         // Deployment has finished, so the shared shuffle includes selected emergency aid cards.
         var cards = combat.Players.OrderBy(player => player.NetId).SelectMany(player => player.PlayerCombatState?.AllCards ?? [])
@@ -230,13 +234,13 @@ internal static class BlackFlowSpireCollectibleKillHealingPatch
     {
         if (dealer is { IsPlayer: true } && results.WasTargetKilled && results.Receiver.Side == CombatSide.Enemy
             && combatState.RunState is RunState run && BlackFlowSpireGenerationService.IsEnabled(run)
-            && BlackFlowSpireCollectibleService.GetInventory(run).Has(118))
-            __result = HarmonyAsyncTaskBridge.After(__result, () => HealKiller(dealer, results.Receiver));
+            && BlackFlowSpireCollectibleRules.KillHealingFraction(BlackFlowSpireCollectibleService.GetInventory(run)) is > 0m and var fraction)
+            __result = HarmonyAsyncTaskBridge.After(__result, () => HealKiller(dealer, results.Receiver, fraction));
     }
 
-    private static Task HealKiller(Creature dealer, Creature target) =>
+    private static Task HealKiller(Creature dealer, Creature target, decimal fraction) =>
         target.IsDead && dealer.IsAlive && dealer.CurrentHp < dealer.MaxHp
-            ? CreatureCmd.Heal(dealer, dealer.MaxHp * 0.1m)
+            ? CreatureCmd.Heal(dealer, dealer.MaxHp * fraction)
             : Task.CompletedTask;
 }
 
@@ -246,9 +250,9 @@ internal static class BlackFlowSpireCollectibleBufferPatch
     private static void Postfix(Creature creature, CombatState state, ref Task __result)
     {
         if (creature.Side == CombatSide.Player && state.RunState is RunState run && BlackFlowSpireGenerationService.IsEnabled(run)
-            && BlackFlowSpireCollectibleService.GetInventory(run).Has(62))
+            && BlackFlowSpireCollectibleRules.DeploymentBuffer(BlackFlowSpireCollectibleService.GetInventory(run)) is > 0 and var buffer)
             __result = HarmonyAsyncTaskBridge.After(__result,
-                () => PowerCmd.Apply<BufferPower>(new ThrowingPlayerChoiceContext(), creature, 2, null, null));
+                () => PowerCmd.Apply<BufferPower>(new ThrowingPlayerChoiceContext(), creature, buffer, null, null));
     }
 }
 
@@ -257,11 +261,15 @@ internal static class BlackFlowSpireCollectibleCombatGoldPatch
 {
     private static void Prefix(IRunState runState, Player player, List<Reward> rewards, AbstractRoom? room)
     {
-        if (room is not CombatRoom || runState is not RunState run || !BlackFlowSpireGenerationService.IsEnabled(run)
-            || !BlackFlowSpireCollectibleService.GetInventory(run).Has(25)) return;
+        if (room is not CombatRoom || runState is not RunState run || !BlackFlowSpireGenerationService.IsEnabled(run)) return;
+        var collectibles = BlackFlowSpireCollectibleService.GetInventory(run);
         for (var index = 0; index < rewards.Count; index++)
-            if (rewards[index] is GoldReward { Amount: > 0 } gold && !gold.ToSerializable().WasGoldStolenBack)
-                rewards[index] = new GoldReward((int)Math.Ceiling(gold.Amount * 1.5m), player);
+        {
+            if (rewards[index] is not GoldReward { Amount: > 0 } gold) continue;
+            var amount = BlackFlowSpireCollectibleRules.BattleGold(collectibles, gold.Amount);
+            if (amount != gold.Amount && !gold.ToSerializable().WasGoldStolenBack)
+                rewards[index] = new GoldReward((int)Math.Ceiling(amount), player);
+        }
     }
 }
 
@@ -271,8 +279,8 @@ internal static class BlackFlowSpireCollectiblePricePatch
     private static void Postfix(IRunState runState, MerchantEntry entry, ref decimal __result)
     {
         if (entry is BlackFlowSpireShopPartEntry or BlackFlowSpireShopCollectibleEntry && runState is RunState run
-            && BlackFlowSpireGenerationService.IsEnabled(run) && BlackFlowSpireCollectibleService.GetInventory(run).Has(194))
-            __result /= 2m;
+            && BlackFlowSpireGenerationService.IsEnabled(run))
+            __result = BlackFlowSpireCollectibleRules.ShopPrice(BlackFlowSpireCollectibleService.GetInventory(run), __result);
     }
 }
 
