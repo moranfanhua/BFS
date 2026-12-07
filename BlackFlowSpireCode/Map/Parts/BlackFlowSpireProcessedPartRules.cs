@@ -2,6 +2,7 @@ using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Presentation;
+using BlackFlowSpire.Map.Weather;
 
 namespace BlackFlowSpire.Map.Parts;
 
@@ -80,11 +81,13 @@ public static class BlackFlowSpireProcessedPartRules
         target.Revealed = true;
         BlackFlowSpireNaturalRules.DistanceMoved(inventory, distance);
         BlackFlowSpireFog.RevealNearby(map, inventory);
+        BlackFlowSpireWeatherRules.RecordAffectedNodeTransit(map, target.Id, progress);
         BlackFlowSpireVantageRules.OnArrival(map, progress, target.Id, inventory);
         var requiresRoom = BlackFlowSpireTravelRules.RequiresRoom(target, map);
         var pending = BlackFlowSpireTravelRules.RequiresSettlement(map, target, requiresRoom);
-        target.Completed = !pending;
         progress.PendingNodeId = pending ? target.Id : null;
+        if (pending) target.Completed = false;
+        else BlackFlowSpireTravelRules.CompleteArrival(map, progress, target);
         var conceptEffects = BlackFlowSpireConceptRules.OnProcessedArrival(inventory, target);
         if (conceptEffects.RevealAll) BlackFlowSpireFog.RevealFrom(map, target.Id, map.Nodes.Count, inventory);
         if (!BlackFlowSpirePassageRules.IsPending(map, progress)) BlackFlowSpireResidentRules.AdvanceAfterMove(map);

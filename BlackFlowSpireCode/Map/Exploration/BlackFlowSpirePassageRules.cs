@@ -1,6 +1,7 @@
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Map.Weather;
 
 namespace BlackFlowSpire.Map.Exploration;
 
@@ -18,16 +19,17 @@ public static class BlackFlowSpirePassageRules
             throw new InvalidOperationException("No passage choice is pending at the current location.");
         var source = map.GetNode(map.PositionNodeId);
         var destination = map.GetNode(source.PairedNodeId!.Value);
-        source.Completed = true;
         progress.PendingNodeId = null;
+        BlackFlowSpireTravelRules.CompleteArrival(map, progress, source);
         if (usePassage)
         {
             map.PositionNodeId = destination.Id;
             // Record a positional transition for native floor history, without paying AP.
             progress.StepsTaken++;
-            destination.Completed = true;
             BlackFlowSpireFog.RevealNearby(map, inventory);
             if (inventory != null) BlackFlowSpireNaturalRules.NodeEntered(map, inventory, destination);
+            BlackFlowSpireWeatherRules.RecordAffectedNodeTransit(map, destination.Id, progress);
+            BlackFlowSpireTravelRules.CompleteArrival(map, progress, destination);
         }
         BlackFlowSpireResidentRules.AdvanceAfterMove(map);
         // Arrival never prompts again: this resolves the pair once, without a teleport loop.

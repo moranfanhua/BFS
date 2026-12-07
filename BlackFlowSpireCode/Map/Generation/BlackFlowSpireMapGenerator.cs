@@ -143,6 +143,7 @@ public static class BlackFlowSpireMapGenerator
         BlackFlowSpireSacrificeRules.Populate(map);
         BlackFlowSpireExpeditionRules.Populate(map);
         BlackFlowSpireEmployRules.Populate(map);
+        BlackFlowSpireWeatherAssignments.Populate(map);
         BlackFlowSpireFog.RevealNearby(map);
         foreach (var node in map.Nodes.Where(node => node.Content == BlackFlowSpireNodeContent.Light))
             BlackFlowSpireVantageRules.RevealOnAppearance(map, node);

@@ -1,0 +1,489 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Font" path="res://BlackFlowSpire/Fonts/Title.tres" id="bf_font_Title"]
+[ext_resource type="Script" path="res://BlackFlowSpire/Scripts/Map/BlackFlowSpireWeatherTransition.gd" id="script"]
+[ext_resource type="Shader" path="res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_weather_flow.gdshader" id="flow_shader"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Weather/Transition/bg_weather_bad_glow.png" id="bad_glow"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Weather/Ui/weather_bg.png" id="weather_bg"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Weather/Transition/weather_good_bg.png" id="good_bg"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Weather/Transition/img_uifx_basicglow_01.png" id="fx_glow"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Weather/Transition/treehole_matte.png" id="tree_matte"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Weather/Transition/treehole_down.png" id="tree_down"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Weather/Transition/treehole_mid.png" id="tree_mid"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Weather/Fx/img_uifx_common_flow_01.png" id="flow_01"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Weather/Fx/disturb_good.png" id="disturb_good"]
+
+[sub_resource type="ShaderMaterial" id="trans_bad_glow_mat"]
+shader = ExtResource("flow_shader")
+shader_parameter/flow_texture = ExtResource("flow_01")
+shader_parameter/dissolve_mask = ExtResource("disturb_good")
+shader_parameter/flow_speed = Vector2(0.05, -0.09)
+shader_parameter/disturb_strength = 0.03
+shader_parameter/dissolve_amount = 0.1
+shader_parameter/dissolve_softness = 0.5
+shader_parameter/edge_boost = 0.25
+
+[sub_resource type="CanvasItemMaterial" id="add_mat"]
+blend_mode = 1
+
+[node name="BlackFlowSpireWeatherTransition" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 1440.0
+offset_bottom = 810.0
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="GroupWeatherBad" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -132.3
+offset_top = -376.0
+offset_right = 147.7
+offset_bottom = -96.0
+mouse_filter = 2
+
+[node name="GroupMain" type="Control" parent="GroupWeatherBad"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -56.8
+offset_top = -75.7
+offset_right = 43.2
+offset_bottom = 24.3
+pivot_offset = Vector2(50, 50)
+mouse_filter = 2
+
+[node name="Glow" type="TextureRect" parent="GroupWeatherBad/GroupMain"]
+material = SubResource("trans_bad_glow_mat")
+modulate = Color(0.12, 0.72, 0.58, 0.88)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -117.0
+offset_top = -119.85
+offset_right = 121.6
+offset_bottom = 119.85
+mouse_filter = 2
+texture = ExtResource("bad_glow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Bg" type="TextureRect" parent="GroupWeatherBad/GroupMain"]
+modulate = Color(0.08, 0.05, 0.07, 0.96)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -73.0
+offset_top = -68.5
+offset_right = 72.6
+offset_bottom = 77.1
+mouse_filter = 2
+texture = ExtResource("weather_bg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ImageIcon" type="TextureRect" parent="GroupWeatherBad/GroupMain"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -39.5
+offset_top = -39.5
+offset_right = 39.5
+offset_bottom = 39.5
+pivot_offset = Vector2(39.5, 39.5)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FxFront" type="TextureRect" parent="GroupWeatherBad/GroupMain"]
+modulate = Color(1, 0.35, 0.25, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -108.8
+offset_top = -111.55
+offset_right = 113.4
+offset_bottom = 111.55
+pivot_offset = Vector2(111.1, 111.55)
+mouse_filter = 2
+texture = ExtResource("fx_glow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GroupClimate" type="Control" parent="GroupWeatherBad"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 0.0
+offset_top = -26.0
+offset_right = 70.0
+offset_bottom = 44.0
+mouse_filter = 2
+
+[node name="ImageClimate" type="TextureRect" parent="GroupWeatherBad/GroupClimate"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextDesc" type="Label" parent="GroupWeatherBad"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = 34.0
+offset_right = 180.0
+offset_bottom = 74.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.75)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("bf_font_Title")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="GroupWeatherGood" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -132.3
+offset_top = -376.0
+offset_right = 147.7
+offset_bottom = -96.0
+mouse_filter = 2
+
+[node name="GroupMain" type="Control" parent="GroupWeatherGood"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -57.7
+offset_top = -79.1
+offset_right = 42.3
+offset_bottom = 20.9
+pivot_offset = Vector2(50, 50)
+mouse_filter = 2
+
+[node name="Glow" type="TextureRect" parent="GroupWeatherGood/GroupMain"]
+material = SubResource("trans_bad_glow_mat")
+modulate = Color(0.7, 0.95, 0.85, 0.74)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -107.9
+offset_top = -108.15
+offset_right = 114.3
+offset_bottom = 114.95
+mouse_filter = 2
+texture = ExtResource("bad_glow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Bg" type="TextureRect" parent="GroupWeatherGood/GroupMain"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -74.6
+offset_top = -75.3
+offset_right = 85.0
+offset_bottom = 75.3
+mouse_filter = 2
+texture = ExtResource("good_bg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ImageIcon" type="TextureRect" parent="GroupWeatherGood/GroupMain"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -39.5
+offset_top = -39.5
+offset_right = 39.5
+offset_bottom = 39.5
+pivot_offset = Vector2(39.5, 39.5)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FxFront" type="TextureRect" parent="GroupWeatherGood/GroupMain"]
+modulate = Color(1, 0.85, 0.4, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -107.9
+offset_top = -108.15
+offset_right = 114.3
+offset_bottom = 114.95
+pivot_offset = Vector2(111.1, 111.55)
+mouse_filter = 2
+texture = ExtResource("fx_glow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GroupClimate" type="Control" parent="GroupWeatherGood"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 0.0
+offset_top = -26.0
+offset_right = 70.0
+offset_bottom = 44.0
+mouse_filter = 2
+
+[node name="ImageClimate" type="TextureRect" parent="GroupWeatherGood/GroupClimate"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextDesc" type="Label" parent="GroupWeatherGood"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = 34.0
+offset_right = 180.0
+offset_bottom = 74.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.75)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("bf_font_Title")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="GroupTreehole" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -140.0
+offset_top = -376.0
+offset_right = 140.0
+offset_bottom = -96.0
+mouse_filter = 2
+
+[node name="RootBg" type="Control" parent="GroupTreehole"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="MatteBg" type="TextureRect" parent="GroupTreehole/RootBg"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -212.0
+offset_right = 220.0
+offset_bottom = 228.0
+mouse_filter = 2
+texture = ExtResource("tree_matte")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MatteRed" type="TextureRect" parent="GroupTreehole/RootBg"]
+modulate = Color(0.55, 0.25, 0.65, 0.8)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -164.5
+offset_top = -156.5
+offset_right = 164.5
+offset_bottom = 172.5
+pivot_offset = Vector2(164.5, 164.5)
+mouse_filter = 2
+texture = ExtResource("tree_matte")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Down" type="TextureRect" parent="GroupTreehole/RootBg"]
+modulate = Color(0.35, 0.25, 0.45, 0.9)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -73.6
+offset_top = 13.1
+offset_right = 77.4
+offset_bottom = 115.1
+mouse_filter = 2
+texture = ExtResource("tree_down")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DownGlow" type="TextureRect" parent="GroupTreehole/RootBg/Down"]
+material = SubResource("add_mat")
+modulate = Color(0.45, 1, 0.33, 0.35)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("tree_down")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Mid" type="TextureRect" parent="GroupTreehole/RootBg"]
+modulate = Color(0.35, 0.25, 0.45, 0.9)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -56.0
+offset_top = -83.5
+offset_right = 58.0
+offset_bottom = 65.5
+mouse_filter = 2
+texture = ExtResource("tree_mid")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MidGlow" type="TextureRect" parent="GroupTreehole/RootBg/Mid"]
+material = SubResource("add_mat")
+modulate = Color(0.45, 1, 0.08, 0.35)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("tree_mid")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RootIcon" type="Control" parent="GroupTreehole"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -37.5
+offset_top = -48.0
+offset_right = 41.5
+offset_bottom = 30.0
+pivot_offset = Vector2(39.5, 39.0)
+mouse_filter = 2
+
+[node name="ImageIcon" type="TextureRect" parent="GroupTreehole/RootIcon"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FxFront" type="TextureRect" parent="GroupTreehole"]
+modulate = Color(0.75, 0.4, 1, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -98.25
+offset_top = -104.85
+offset_right = 98.25
+offset_bottom = 91.65
+pivot_offset = Vector2(98.25, 98.25)
+mouse_filter = 2
+texture = ExtResource("fx_glow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextDesc" type="Label" parent="GroupTreehole"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = 34.0
+offset_right = 180.0
+offset_bottom = 74.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.75)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("bf_font_Title")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1

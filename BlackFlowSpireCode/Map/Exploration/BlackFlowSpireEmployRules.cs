@@ -41,6 +41,7 @@ internal static class BlackFlowSpireEmployRules
         if (!IsPending(map, progress)) return false;
         BlackFlowSpireNodeLifecycle.MakeEmpty(map.GetNode(map.PositionNodeId), createdByCompletion: true);
         progress.PendingNodeId = null;
+        BlackFlowSpireTravelRules.NotifyNodeCompleted(map, progress, map.PositionNodeId);
         return true;
     }
 

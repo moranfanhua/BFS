@@ -58,6 +58,7 @@ public static class BlackFlowSpireMapUi
         var worldSize = new Vector2((map.Options.Width - 1) * spacing.X + 160, (map.Options.Height - 1) * spacing.Y + 160);
         var world = field.GetNode<Control>("RoadsAndRooms");
         world.Size = worldSize;
+        BlackFlowSpireWeatherUi.RenderAreaLayer(world, map, spacing);
 
         Vector2 Position(BlackFlowSpireNode node) => new(80 + node.X * spacing.X,
             80 + (map.Options.Height - 1 - node.Y) * spacing.Y);
@@ -93,18 +94,18 @@ public static class BlackFlowSpireMapUi
 
         void PreviewRoute(BlackFlowSpireTravelRoute? route)
         {
-            var edges = new HashSet<(int, int)>();
+            var edges = new Dictionary<(int, int), int>();
             if (route != null)
                 for (var index = 1; index < route.NodeIds.Count; index++)
                 {
                     var from = route.NodeIds[index - 1];
                     var to = route.NodeIds[index];
-                    edges.Add((Math.Min(from, to), Math.Max(from, to)));
+                    edges[(Math.Min(from, to), Math.Max(from, to))] = (int)BlackFlowSpire.Map.Weather.BlackFlowSpireWeatherRules.GetNodeWeatherKind(map, to);
                 }
             foreach (var road in roads)
             {
-                var selected = edges.Contains((road.From, road.To));
-                road.Visual.Call("set_selected", selected);
+                var selected = edges.TryGetValue((road.From, road.To), out var weatherKind);
+                road.Visual.Call("set_selected", selected, selected ? weatherKind : 0);
             }
         }
 
@@ -115,7 +116,7 @@ public static class BlackFlowSpireMapUi
             var info = BlackFlowSpireNodeInfoPresentation.Get(map, progress, id, !canLead, BlackFlowSpireRuntime.IsTraveling, bossTitle, engine);
             selectionMarker.Call("select_node", Position(map.GetNode(id)), info.View.IconKey == BlackFlowSpireNodeVisuals.EMPTY);
             PreviewRoute(info.CanMove ? info.Route : null);
-            details!.Show(info);
+            details!.Show(info, map, id);
             field.Call("ensure_node_visible", Position(map.GetNode(id)));
             buttons[id].FocusNext = (info.CanMove ? details.MoveButton : info.CanViewEnemyIntel ? details.EnemyIntelButton : buttons[id]).GetPath();
             details.MoveButton.FocusPrevious = buttons[id].GetPath();
@@ -155,7 +156,7 @@ public static class BlackFlowSpireMapUi
             if (!selectedNodeId.HasValue || !BlackFlowSpireTeam.CanTravel(state)) return;
             // Recheck the current rules at confirmation; selection itself never travels.
             var info = BlackFlowSpireNodeInfoPresentation.Get(map, progress, selectedNodeId.Value, !canLead, BlackFlowSpireRuntime.IsTraveling, bossTitle, engine);
-            details!.Show(info);
+            details!.Show(info, map, selectedNodeId.Value);
             if (!info.CanMove) return;
             details.MoveButton.Disabled = true;
             field.Call("set_interaction_enabled", false);
@@ -187,7 +188,9 @@ public static class BlackFlowSpireMapUi
                 new Color(0.83f, 0.92f, 0.9f, 0.26f));
             ring.Visible = enabled && !isCurrent;
             visual.AddChild(ring);
-            visual.AddChild(Glyph(view.IconKey, 80, screen, state));
+            var glyph = Glyph(view.IconKey, 80, screen, state);
+            visual.AddChild(glyph);
+            BlackFlowSpireWeatherUi.AttachNodeMarker(visual, glyph, map, node.Id);
             if (occupied)
             {
                 var marker = BlackFlowSpireMapAssets.NodeImage(BlackFlowSpireNodeVisuals.BATTLE_SAVAGE_BUOY, 54, details: true);
@@ -332,6 +335,7 @@ public static class BlackFlowSpireMapUi
             root.AddChild(new BlackFlowSpireExpeditionUi(state, screen, map, progress) { Name = "BlackFlowSpireExpedition" });
         }
         BlackFlowSpirePartsUi.Attach(root, state, screen, inspection, ClearSelection, PreviewMovement);
+        BlackFlowSpireWeatherUi.ShowClearBannerIfPending(root, state, map, progress);
         if (BlackFlowSpireTeam.IsOnline && !inspection)
         {
             root.AddChild(new BlackFlowSpireTeamMapStatus(state));

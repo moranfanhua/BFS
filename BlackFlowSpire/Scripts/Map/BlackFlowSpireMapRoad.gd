@@ -30,9 +30,18 @@ func _grow(time: float) -> void:
 	var value := (2*f*f*f-3*f*f+1)*a.y+(f*f*f-2*f*f+f)*duration*a.z+(-2*f*f*f+3*f*f)*b.y+(f*f*f-f*f)*duration*b.z
 	material.set_shader_parameter("grow_b",value)
 
-func set_selected(selected: bool) -> void:
-	if selected == _selected: return
+var _weather_kind := 0
+
+func set_selected(selected: bool, weather_kind: int = 0) -> void:
+	if selected == _selected and weather_kind == _weather_kind: return
 	_selected = selected
+	_weather_kind = weather_kind
+	var tint := Color(1.0, 1.0, 1.0, 1.0)
+	if weather_kind == 1:
+		tint = Color(0.58, 0.96, 0.84, 1.0)
+	elif weather_kind == 2:
+		tint = Color(1.0, 0.35, 0.32, 1.0)
+	$Route.material.set_shader_parameter("weather_tint", tint)
 	if _route_tween: _route_tween.kill()
 	_route_tween = create_tween().set_parallel(true)
 	_route_tween.tween_property($Route.material,"shader_parameter/opacity",1.0 if selected else 0.0,0.15 if selected else 0.2)

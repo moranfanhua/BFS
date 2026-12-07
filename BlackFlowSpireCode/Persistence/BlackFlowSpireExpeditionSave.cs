@@ -58,9 +58,9 @@ public static partial class BlackFlowSpireGenerationService
             if (command == BlackFlowSpireExpeditionRules.Leave)
             {
                 if (progress.ExpeditionScene == BlackFlowSpireExpeditionScene.Intro) return;
-                map.GetNode(map.PositionNodeId).Completed = true;
                 progress.PendingNodeId = null;
                 progress.ExpeditionScene = BlackFlowSpireExpeditionScene.Intro;
+                BlackFlowSpireTravelRules.CompleteArrival(map, progress, map.GetNode(map.PositionNodeId));
             }
             else
             {

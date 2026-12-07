@@ -33,6 +33,10 @@ internal partial class BlackFlowSpireNativeHud(NGlobalUi globalUi, RunState stat
     private TextureRect _levelArrow = null!;
     private Label _gold = null!;
     private int _goldFontSize;
+    private Control _weatherIconSlot = null!;
+    private Button _weatherHotspot = null!;
+    private Control _weatherWindow = null!;
+    private string? _shownWeatherKey;
     private (int Region, int Life, int MaxLife, int Shield, BlackFlowSpireHope Hope, int Experience, int Gold)? _shown;
     private bool _suppressed;
     private bool _updating;
@@ -79,10 +83,15 @@ internal partial class BlackFlowSpireNativeHud(NGlobalUi globalUi, RunState stat
         _levelArrow = _view.GetNode<TextureRect>("Canvas/LevelArrow");
         _gold = _view.GetNode<Label>("Canvas/Gold");
         _goldFontSize = _gold.GetThemeFontSize("font_size");
+        _weatherIconSlot = _view.GetNode<Control>("Canvas/WeatherIconSlot");
+        _weatherHotspot = _view.GetNode<Button>("Canvas/WeatherHotspot");
+        _weatherWindow = BlackFlowSpireWeatherUi.CreateHudWindow(_view);
+        _weatherHotspot.Pressed += () => _weatherWindow.Call("toggle_window");
         void RefreshText()
         {
             BlackFlowSpireLocalization.BindStaticText(_view);
             collectibles.TooltipText = BlackFlowSpireText.Get("UI.COLLECTIBLES.title");
+            _shownWeatherKey = null;
         }
         RefreshText();
         BlackFlowSpireLocalization.RefreshWithLocale(this, RefreshText);
@@ -155,6 +164,13 @@ internal partial class BlackFlowSpireNativeHud(NGlobalUi globalUi, RunState stat
             _levelArrow.Visible = hasNextLevel;
         }
         if (_shown?.Gold != gold) SetCounterText(_gold, gold, _goldFontSize);
+        var map = BlackFlowSpireGenerationService.GetOrGenerate(_state);
+        var weatherKey = $"{map.ActIndex}|{map.Weather?.MainWeatherId}|{map.Weather?.SubWeatherId}|{map.Weather?.Cleared}|{map.Weather?.WeatherStep}|{string.Join(',', map.Variations)}";
+        if (_shownWeatherKey != weatherKey)
+        {
+            BlackFlowSpireWeatherUi.BindTopBarAndWindow(_weatherIconSlot, _weatherHotspot, _weatherWindow, map);
+            _shownWeatherKey = weatherKey;
+        }
         _shown = (region, life, maxLife, shield, hope, experience, gold);
     }
 

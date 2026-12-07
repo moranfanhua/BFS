@@ -1,3 +1,4 @@
+using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Presentation;
 using Godot;
 
@@ -27,6 +28,7 @@ internal sealed class BlackFlowSpireNodeDetailsPanel
     private readonly Node2D _huntEffects;
     private readonly ShaderMaterial[] _effectMaterials;
     private readonly TextureRect _enemyImage;
+    private readonly Control _weatherOverlay;
 
     public Control Root { get; }
     public Button MoveButton { get; }
@@ -38,7 +40,9 @@ internal sealed class BlackFlowSpireNodeDetailsPanel
         Root = ResourceLoader.Load<PackedScene>("res://BlackFlowSpire/Scenes/Map/BlackFlowSpireNodeDetails.tscn").Instantiate<Control>();
         parent.AddChild(Root);
         BlackFlowSpireLocalization.BindStaticText(Root);
-        BlackFlowSpireHuntUi.Bind(Root.GetNode<Control>("Canvas"));
+        var canvas = Root.GetNode<Control>("Canvas");
+        BlackFlowSpireHuntUi.Bind(canvas);
+        _weatherOverlay = BlackFlowSpireWeatherUi.CreateNodeDetailsOverlay(canvas);
         Root.Hide();
         _icon = Root.GetNode<Control>("%NodeIcon");
         _icon.GetNode<Control>("EditorPreview").Hide();
@@ -72,7 +76,7 @@ internal sealed class BlackFlowSpireNodeDetailsPanel
 
     private void SetEffectTint(Color color) => _moveEffects.Modulate = _huntEffects.Modulate = color;
 
-    public void Show(BlackFlowSpireNodeInfo info)
+    public void Show(BlackFlowSpireNodeInfo info, BlackFlowSpireMap? map = null, int? nodeId = null)
     {
         foreach (var child in _icon.GetChildren().Where(child => child.Name != "EditorPreview"))
         {
@@ -118,6 +122,8 @@ internal sealed class BlackFlowSpireNodeDetailsPanel
         SetEffectTint(info.CanMove ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.65f));
         foreach (var material in _effectMaterials) material.SetShaderParameter("animate", info.CanMove);
         _cost.Text = info.CanMove ? BlackFlowSpireText.Get("UI.COST.amount", ("Amount", info.Route!.ActionPointCost)) : "";
+        if (map != null && nodeId.HasValue) BlackFlowSpireWeatherUi.BindNodeDetailsOverlay(_weatherOverlay, map, nodeId.Value);
+        else _weatherOverlay.Call("hide_weather");
         Root.Show();
     }
 }

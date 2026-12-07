@@ -1,4 +1,7 @@
+using BlackFlowSpire.Integration;
+using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Presentation;
+using BlackFlowSpire.Persistence;
 using Godot;
 using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes;
@@ -33,7 +36,10 @@ internal partial class BlackFlowSpireZoneEntryUi : CanvasLayer
                 _art = scene.Instantiate<Control>()
             };
             run.GetNodeOrNull<BlackFlowSpireZoneEntryUi>("BlackFlowSpireZoneEntry")?.Free();
-            overlay.ShowOver(run, floor);
+            var map = BlackFlowSpireRuntime.State is { } state && state.CurrentActIndex == actIndex
+                ? BlackFlowSpireGenerationService.GetOrGenerate(state)
+                : null;
+            overlay.ShowOver(run, floor, map);
             if (playTransitionSound) overlay.PlayTransitionSound();
             Entry.Logger.Info($"[BlackFlowSpire] Zone entry: floor={floor}");
         }
@@ -62,7 +68,7 @@ internal partial class BlackFlowSpireZoneEntryUi : CanvasLayer
         description.Text = BlackFlowSpireText.Get($"UI.ZONE_ENTRY.{floor:00}.description");
     }
 
-    private void ShowOver(NRun run, int floor)
+    private void ShowOver(NRun run, int floor, BlackFlowSpireMap? map)
     {
         var surface = new Control { MouseFilter = Control.MouseFilterEnum.Stop, ClipContents = true };
         _frame = new Control { Size = _art.Size, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -75,6 +81,7 @@ internal partial class BlackFlowSpireZoneEntryUi : CanvasLayer
         surface.AddChild(_veil);
         BindText(floor);
         run.AddChild(this);
+        BlackFlowSpireWeatherUi.AttachZoneEntryTransition(_frame, map);
         foreach (var control in new Control[] { surface, _backdrop, _veil })
             control.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _viewport = GetViewport();

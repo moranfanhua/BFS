@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using BlackFlowSpire.Map.Stages;
 using BlackFlowSpire.Map.Presentation;
+using BlackFlowSpire.Map.Weather;
 
 namespace BlackFlowSpire.Map.Models;
 
@@ -99,6 +100,9 @@ public sealed class BlackFlowSpireMap
     public List<BlackFlowSpireNode> Nodes { get; set; } = [];
     public List<BlackFlowSpireRoamingResident> RoamingResidents { get; set; } = [];
     public int ResidentMovementCount { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BlackFlowSpireWeatherState? Weather { get; set; }
+    public List<string> Variations { get; set; } = [];
 
     public BlackFlowSpireNode GetNode(int id) => Nodes.First(n => n.Id == id);
 

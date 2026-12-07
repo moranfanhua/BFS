@@ -150,9 +150,9 @@ internal static class BlackFlowSpireSacrificeRules
                     new(CollectibleId: "rogue_6_relic_final_6"), PartRoute: true);
                 return true;
             case BlackFlowSpireSacrificeAction.Leave when IsEnding(current.Scene):
-                map.GetNode(map.PositionNodeId).Completed = true;
                 progress.PendingNodeId = null;
                 progress.Sacrifice = null;
+                BlackFlowSpireTravelRules.CompleteArrival(map, progress, map.GetNode(map.PositionNodeId));
                 return true;
             default:
                 return false;

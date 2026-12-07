@@ -21,9 +21,9 @@ public static class BlackFlowSpireRestRules
     public static bool TryLeave(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
     {
         if (!IsPending(map, progress) || !progress.RestChoice.HasValue) return false;
-        map.GetNode(map.PositionNodeId).Completed = true;
         progress.PendingNodeId = null;
         progress.RestChoice = null;
+        BlackFlowSpireTravelRules.CompleteArrival(map, progress, map.GetNode(map.PositionNodeId));
         return true;
     }
 

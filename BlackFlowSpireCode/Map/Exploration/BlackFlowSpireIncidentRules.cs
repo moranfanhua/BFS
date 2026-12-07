@@ -247,9 +247,11 @@ internal static class BlackFlowSpireIncidentRules
     public static void Complete(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
     {
         var node = map.GetNode(map.PositionNodeId);
+        var completedNow = node.Content == BlackFlowSpireNodeContent.Event && !node.Completed;
         if (node.Content == BlackFlowSpireNodeContent.Event)
             BlackFlowSpireNodeLifecycle.MakeEmpty(node, createdByCompletion: true);
         progress.PendingNodeId = null;
         progress.IncidentProgress = null;
+        if (completedNow) BlackFlowSpireTravelRules.NotifyNodeCompleted(map, progress, node.Id);
     }
 }

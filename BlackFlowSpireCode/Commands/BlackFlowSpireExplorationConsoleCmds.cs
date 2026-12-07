@@ -54,7 +54,9 @@ public sealed class BlackFlowSpireFreeMoveConsoleCmd : AbstractConsoleCmd
 
 internal static class BlackFlowSpireExplorationConsole
 {
-    internal static CmdResult Apply(Func<BlackFlowSpireMap, (string Message, bool Changed)> change)
+    internal static CmdResult Apply(Func<BlackFlowSpireMap, (string Message, bool Changed)> change) => Apply((map, _) => change(map));
+
+    internal static CmdResult Apply(Func<BlackFlowSpireMap, BlackFlowSpireExplorationProgress, (string Message, bool Changed)> change)
     {
         if (!BlackFlowSpireRuntime.CanContinueRun || BlackFlowSpireRuntime.State is not { } state)
             return new(false, "No active forest run.");
@@ -63,7 +65,7 @@ internal static class BlackFlowSpireExplorationConsole
 
         var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
         var progress = BlackFlowSpireGenerationService.GetProgress(state);
-        var (message, changed) = change(map);
+        var (message, changed) = change(map, progress);
         if (changed)
         {
             BlackFlowSpireGenerationService.MarkChanged(state, map, progress);

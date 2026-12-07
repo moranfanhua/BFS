@@ -45,6 +45,8 @@ public static partial class BlackFlowSpireRuntime
             BlackFlowSpireGenerationService.ApplyFloorTransition(state, map, progress, reentering);
             BlackFlowSpireGenerationService.SettleExpeditionReturn(state, map, progress);
         }
+        if (!BlackFlowSpireTeam.IsGuest && BlackFlowSpireTravelRules.EnterFloor(map, progress))
+            BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
         state.Map = new BlackFlowSpireActMap(map);
         state.ExtraFields.StartedWithNeow = false;
         if (BlackFlowSpireTeam.IsHost && BlackFlowSpireTeam.InCommand(state))

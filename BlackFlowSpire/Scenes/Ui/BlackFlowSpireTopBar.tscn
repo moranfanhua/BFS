@@ -14,6 +14,7 @@
 [ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Shop/hud/img-level-up-bd9f5637.png" id="level_arrow"]
 [ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/TopBar/zone-1.png" id="zone"]
 [ext_resource type="PackedScene" path="res://BlackFlowSpire/Scenes/Ui/BlackFlowSpireHopeBar.tscn" id="hope"]
+[ext_resource type="PackedScene" path="res://BlackFlowSpire/Scenes/Map/BlackFlowSpireWeatherIconItem.tscn" id="weather_icon"]
 [ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Shop/hud/img-gold-back-0756fdb9.png" id="gold_background"]
 [ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Shop/currency-icon.png" id="gold_icon"]
 
@@ -233,6 +234,29 @@ mouse_filter = 2
 texture = ExtResource("level_arrow")
 expand_mode = 1
 
+[node name="WeatherIconSlot" type="Control" parent="Canvas"]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -134.0
+offset_top = 4.0
+offset_right = -75.0
+offset_bottom = 63.0
+mouse_filter = 2
+
+[node name="WeatherIconItem" parent="Canvas/WeatherIconSlot" instance=ExtResource("weather_icon")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -40.0
+offset_right = 40.0
+offset_bottom = 40.0
+scale = Vector2(0.6, 0.6)
+
 [node name="FloorTitle" type="TextureRect" parent="Canvas"]
 anchor_left = 0.5
 anchor_right = 0.5
@@ -244,6 +268,17 @@ mouse_filter = 2
 texture = ExtResource("zone")
 expand_mode = 1
 stretch_mode = 3
+
+[node name="WeatherHotspot" type="Button" parent="Canvas"]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -140.0
+offset_top = 2.0
+offset_right = 80.0
+offset_bottom = 64.0
+mouse_default_cursor_shape = 2
+flat = true
 
 [node name="Hope" parent="Canvas" instance=ExtResource("hope")]
 anchor_left = 1.0
