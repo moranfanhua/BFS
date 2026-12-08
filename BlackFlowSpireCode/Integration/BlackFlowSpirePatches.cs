@@ -1,3 +1,4 @@
+using BlackFlowSpire.Incidents;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Exploration;

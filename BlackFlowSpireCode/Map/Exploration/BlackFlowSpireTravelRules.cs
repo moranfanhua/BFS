@@ -1,4 +1,5 @@
 using BlackFlowSpire.Collectibles;
+using BlackFlowSpire.Incidents;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
 using BlackFlowSpire.Topia;

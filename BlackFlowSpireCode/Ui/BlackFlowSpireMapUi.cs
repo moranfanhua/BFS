@@ -1,5 +1,6 @@
 using BlackFlowSpire.Integration;
 using BlackFlowSpire.Collectibles;
+using BlackFlowSpire.Incidents;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;

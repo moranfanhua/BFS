@@ -1,6 +1,6 @@
 using BlackFlowSpire.Integration;
 using BlackFlowSpire.Collectibles;
-using BlackFlowSpire.Map.Exploration;
+using BlackFlowSpire.Incidents;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Presentation;
 using BlackFlowSpire.Persistence;
@@ -126,7 +126,7 @@ internal sealed partial class BlackFlowSpireIncidentScreen(RunState state, NMapS
 
         var options = _choices.Select(choice => new BlackFlowSpireEventOption(Text($"{key}.choice.{choice.Id}.title"),
             Text($"{key}.choice.{choice.Id}.description"), ChoiceIcon(choice),
-            BlackFlowSpireRuntime.CanChooseIncident(state, map, progress, choice, destination))).ToArray();
+            BlackFlowSpireRuntime.CanChooseIncident(state, map, progress, incident, choice, destination))).ToArray();
         _firstEnabled = Array.FindIndex(options, option => option.Enabled);
         _view.SetOptions(options);
     }

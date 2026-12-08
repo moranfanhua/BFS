@@ -19,7 +19,7 @@
 | 应急助力 | `employ-ui/sprites/`，目标文件名保留 Sprite 名。背景、NPC、剪影、按钮、余量、刷新成本和候选遮罩对应 `rogue_6_employ_shop_controller.prefab`、`roguelike_employ_shop_char_card.prefab`、`cost_panel.prefab`。 | [贴图](../BlackFlowSpire/Images/Shop/Employ/)、[招募场景](../BlackFlowSpire/Scenes/Shop/BlackFlowSpireEmployScreen.tscn)、[卡牌货位](../BlackFlowSpire/Scenes/Shop/BlackFlowSpireEmploySlot.tscn) |
 | 零件箱 | `scrap-box-ui/` 的底栏入口、仓库、球体、卡片、容量与详情分组 | [底栏](../BlackFlowSpire/Scenes/Ui/BlackFlowSpirePartsBar.tscn)、[仓库](../BlackFlowSpire/Scenes/Ui/BlackFlowSpireWarehouse.tscn) |
 
-不期而遇的 CG 与下列本地解包 PNG 逐一一致。事件与场景 ID 参照 `node-ui-catalog/source/cn_roguelike_topic_table.json` 中 `details.rogue_6.choiceScenes` 和 `choices`，分支在 [事件规则](../BlackFlowSpireCode/Map/Exploration/BlackFlowSpireIncidentRules.cs) 中定义。
+不期而遇的 CG 与下列本地解包 PNG 逐一一致。事件与场景 ID 参照 `node-ui-catalog/source/cn_roguelike_topic_table.json` 中 `details.rogue_6.choiceScenes` 和 `choices`，分支在 [各事件定义](../BlackFlowSpireCode/Incidents/Definitions/) 中定义。
 
 | 事件 ID | 解包来源 | Mod 资源 |
 | --- | --- | --- |

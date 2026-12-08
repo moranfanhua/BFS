@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BlackFlowSpire.Incidents;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
@@ -31,10 +32,10 @@ public static partial class BlackFlowSpireRuntime
     }
 
     internal static bool CanChooseIncident(RunState state, BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress,
-        IncidentChoice choice, BlackFlowSpireNode? destination)
+        BlackFlowSpireIncidentProgress incident, IncidentChoice choice, BlackFlowSpireNode? destination)
     {
         var data = BlackFlowSpireGenerationService.TeamData(state);
-        return BlackFlowSpireIncidentRules.CanChoose(map, choice, BlackFlowSpireTeam.Owner(state)?.Gold ?? 0,
+        return BlackFlowSpireIncidentRules.CanChoose(map, incident, choice, BlackFlowSpireTeam.Owner(state)?.Gold ?? 0,
             data.TargetLife, data.Engine, destination, progress.ActionPointsRemaining)
             && (choice.Reward.Recruit == IncidentRecruit.None
                 || state.Players.All(player => IncidentRecruitPool(state, player, choice.Reward.Recruit).Any()));
@@ -53,7 +54,7 @@ public static partial class BlackFlowSpireRuntime
         var options = BlackFlowSpireIncidentRules.Options(incident, destination, BlackFlowSpireCollectibleService.GetInventory(state));
         var choice = options.FirstOrDefault(option => option.Id == argument);
         if (choice == null ? argument != BlackFlowSpireIncidentRules.Leave || options.Length > 0
-            : !CanChooseIncident(state, map, progress, choice, destination)) return false;
+            : !CanChooseIncident(state, map, progress, incident, choice, destination)) return false;
 
         var manager = RunManager.Instance;
         var visit = choice?.Destination == IncidentDestination.Enter;
