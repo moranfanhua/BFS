@@ -5,6 +5,7 @@ using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
 using BlackFlowSpire.Map.Presentation;
 using BlackFlowSpire.Persistence;
+using BlackFlowSpire.Topia;
 using Godot;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Map;
@@ -59,7 +60,7 @@ public static class BlackFlowSpireMapUi
         var worldSize = new Vector2((map.Options.Width - 1) * spacing.X + 160, (map.Options.Height - 1) * spacing.Y + 160);
         var world = field.GetNode<Control>("RoadsAndRooms");
         world.Size = worldSize;
-        BlackFlowSpireWeatherUi.RenderAreaLayer(world, map, spacing);
+        BlackFlowSpireTopiaUi.RenderAreaLayer(world, map, spacing);
 
         Vector2 Position(BlackFlowSpireNode node) => new(80 + node.X * spacing.X,
             80 + (map.Options.Height - 1 - node.Y) * spacing.Y);
@@ -101,12 +102,12 @@ public static class BlackFlowSpireMapUi
                 {
                     var from = route.NodeIds[index - 1];
                     var to = route.NodeIds[index];
-                    edges[(Math.Min(from, to), Math.Max(from, to))] = (int)BlackFlowSpire.Map.Weather.BlackFlowSpireWeatherRules.GetNodeWeatherKind(map, to);
+                    edges[(Math.Min(from, to), Math.Max(from, to))] = (int)BlackFlowSpireTopiaRules.GetNodeTopiaKind(map, to);
                 }
             foreach (var road in roads)
             {
-                var selected = edges.TryGetValue((road.From, road.To), out var weatherKind);
-                road.Visual.Call("set_selected", selected, selected ? weatherKind : 0);
+                var selected = edges.TryGetValue((road.From, road.To), out var topiaKind);
+                road.Visual.Call("set_selected", selected, selected ? topiaKind : 0);
             }
         }
 
@@ -192,7 +193,7 @@ public static class BlackFlowSpireMapUi
             visual.AddChild(ring);
             var glyph = Glyph(view.IconKey, 80, screen, state);
             visual.AddChild(glyph);
-            BlackFlowSpireWeatherUi.AttachNodeMarker(visual, glyph, map, node.Id);
+            BlackFlowSpireTopiaUi.AttachNodeMarker(visual, glyph, map, node.Id);
             if (occupied)
             {
                 var marker = BlackFlowSpireMapAssets.NodeImage(BlackFlowSpireNodeVisuals.BATTLE_SAVAGE_BUOY, 54, details: true);
@@ -337,7 +338,7 @@ public static class BlackFlowSpireMapUi
             root.AddChild(new BlackFlowSpireExpeditionUi(state, screen, map, progress) { Name = "BlackFlowSpireExpedition" });
         }
         BlackFlowSpirePartsUi.Attach(root, state, screen, inspection, ClearSelection, PreviewMovement);
-        BlackFlowSpireWeatherUi.ShowClearBannerIfPending(root, state, map, progress);
+        BlackFlowSpireTopiaUi.ShowClearBannerIfPending(root, state, map, progress);
         if (BlackFlowSpireTeam.IsOnline && !inspection)
         {
             root.AddChild(new BlackFlowSpireTeamMapStatus(state));

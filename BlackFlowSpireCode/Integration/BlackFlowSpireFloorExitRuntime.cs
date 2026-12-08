@@ -25,8 +25,8 @@ public static partial class BlackFlowSpireRuntime
         if (!BlackFlowSpireFloorExitRules.IsPending(map, progress)) return;
         var node = map.GetNode(map.PositionNodeId);
         var originalActionPoints = progress.ActionPointsRemaining;
-        var originalWeather = map.Weather;
-        var originalWeatherNotice = progress.PendingWeatherClear;
+        var originalTopia = map.Topia;
+        var originalTopiaNotice = progress.PendingTopiaClear;
         var accepted = false;
         try
         {
@@ -60,8 +60,8 @@ public static partial class BlackFlowSpireRuntime
                 BlackFlowSpireGenerationService.SetFloorTransition(state, null);
                 progress.ActionPointsRemaining = originalActionPoints;
                 progress.PendingNodeId = node.Id;
-                progress.PendingWeatherClear = originalWeatherNotice;
-                map.Weather = originalWeather;
+                progress.PendingTopiaClear = originalTopiaNotice;
+                map.Topia = originalTopia;
                 node.Completed = false;
                 BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
             }

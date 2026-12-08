@@ -3,7 +3,7 @@ using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Presentation;
-using BlackFlowSpire.Map.Weather;
+using BlackFlowSpire.Topia;
 
 namespace BlackFlowSpire.Parts;
 
@@ -74,7 +74,7 @@ public static class BlackFlowSpireProcessedPartRules
         target.Revealed = true;
         BlackFlowSpireNaturalRules.DistanceMoved(inventory, distance);
         BlackFlowSpireFog.RevealNearby(map, inventory);
-        BlackFlowSpireWeatherRules.RecordAffectedNodeTransit(map, target.Id, progress);
+        BlackFlowSpireTopiaRules.RecordAffectedNodeTransit(map, target.Id, progress);
         BlackFlowSpireVantageRules.OnArrival(map, progress, target.Id, inventory);
         var requiresRoom = BlackFlowSpireTravelRules.RequiresRoom(target, map);
         var pending = BlackFlowSpireTravelRules.RequiresSettlement(map, target, requiresRoom);

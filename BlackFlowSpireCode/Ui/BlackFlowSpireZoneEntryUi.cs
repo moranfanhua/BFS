@@ -81,7 +81,7 @@ internal partial class BlackFlowSpireZoneEntryUi : CanvasLayer
         surface.AddChild(_veil);
         BindText(floor);
         run.AddChild(this);
-        BlackFlowSpireWeatherUi.AttachZoneEntryTransition(_frame, map);
+        BlackFlowSpireTopiaUi.AttachZoneEntryTransition(_frame, map);
         foreach (var control in new Control[] { surface, _backdrop, _veil })
             control.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _viewport = GetViewport();

@@ -1,7 +1,7 @@
 using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
-using BlackFlowSpire.Map.Weather;
+using BlackFlowSpire.Topia;
 using System.Text.Json.Serialization;
 
 namespace BlackFlowSpire.Map.Exploration;
@@ -12,9 +12,9 @@ public sealed class BlackFlowSpireExplorationProgress
     public int StepsTaken { get; set; }
     public int? PendingNodeId { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public BlackFlowSpireWeatherClearNotice? PendingWeatherClear { get; set; }
+    public BlackFlowSpireTopiaClearNotice? PendingTopiaClear { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool WeatherFloorEntered { get; set; }
+    public bool TopiaFloorEntered { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BlackFlowSpireIncidentProgress? IncidentProgress { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -71,9 +71,9 @@ public static class BlackFlowSpireTravelRules
 
     public static bool EnterFloor(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
     {
-        if (progress.WeatherFloorEntered) return false;
-        progress.WeatherFloorEntered = true;
-        BlackFlowSpireWeatherEffectRegistry.DispatchFloorEntered(map, progress);
+        if (progress.TopiaFloorEntered) return false;
+        progress.TopiaFloorEntered = true;
+        BlackFlowSpireTopiaRegistry.DispatchFloorEntered(map, progress);
         return true;
     }
 
@@ -171,7 +171,7 @@ public static class BlackFlowSpireTravelRules
             BlackFlowSpireNodeLifecycle.Leave(departed);
             progress.ActionPointsRemaining -= map.Options.MoveCost;
             progress.StepsTaken++;
-            BlackFlowSpireWeatherRules.RecordAffectedNodeTransit(map, id, progress);
+            BlackFlowSpireTopiaRules.RecordAffectedNodeTransit(map, id, progress);
             var node = map.GetNode(id);
             if ((id != targetId || !enterDestination) && node.Kind == BlackFlowSpireNodeKind.Empty)
                 CompleteArrival(map, progress, node);
@@ -221,7 +221,7 @@ public static class BlackFlowSpireTravelRules
 
     internal static void NotifyNodeCompleted(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress, int nodeId)
     {
-        BlackFlowSpireWeatherEffectRegistry.DispatchNodeCompleted(map, progress, nodeId);
-        BlackFlowSpireWeatherRules.TryClearOnNodeCompleted(map, progress, nodeId);
+        BlackFlowSpireTopiaRegistry.DispatchNodeCompleted(map, progress, nodeId);
+        BlackFlowSpireTopiaRules.TryClearOnNodeCompleted(map, progress, nodeId);
     }
 }

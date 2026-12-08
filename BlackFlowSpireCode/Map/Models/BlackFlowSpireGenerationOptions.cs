@@ -27,8 +27,9 @@ public sealed record BlackFlowSpireGenerationOptions
     public int SacrificeChancePercent { get; init; } = 100;
     public int ExpeditionChancePercent { get; init; } = 100;
     public int EmployChancePercent { get; init; } = 30;
+    public bool AssignTopia { get; init; } = true;
     public int PractopiaChancePercent { get; init; } = 35;
-    public int PractopiaSubWeatherChancePercent { get; init; } = 65;
+    public int SubPractopiaChancePercent { get; init; } = 65;
     public int UtopiaChancePercent { get; init; } = 25;
     // Independent inputs for future Blackflow progression/difficulty systems.
     public int SecrecyLevel { get; init; }
@@ -72,8 +73,8 @@ public sealed record BlackFlowSpireGenerationOptions
             throw new ArgumentOutOfRangeException(nameof(EmployChancePercent));
         if (PractopiaChancePercent is < 0 or > 100)
             throw new ArgumentOutOfRangeException(nameof(PractopiaChancePercent));
-        if (PractopiaSubWeatherChancePercent is < 0 or > 100)
-            throw new ArgumentOutOfRangeException(nameof(PractopiaSubWeatherChancePercent));
+        if (SubPractopiaChancePercent is < 0 or > 100)
+            throw new ArgumentOutOfRangeException(nameof(SubPractopiaChancePercent));
         if (UtopiaChancePercent is < 0 or > 100)
             throw new ArgumentOutOfRangeException(nameof(UtopiaChancePercent));
         if (SecrecyLevel < 0)

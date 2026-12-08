@@ -5,7 +5,7 @@ using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
-using BlackFlowSpire.Map.Weather;
+using BlackFlowSpire.Topia;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace BlackFlowSpire.Persistence;
@@ -84,7 +84,7 @@ public static partial class BlackFlowSpireGenerationService
             progress.StepsTaken++;
             BlackFlowSpireNaturalRules.DistanceMoved(data.Engine, distance);
             BlackFlowSpireFog.RevealNearby(map, data.Engine);
-            BlackFlowSpireWeatherRules.RecordAffectedNodeTransit(map, destination.Id, progress);
+            BlackFlowSpireTopiaRules.RecordAffectedNodeTransit(map, destination.Id, progress);
             BlackFlowSpireResidentRules.AdvanceAfterMove(map);
             movement = new BlackFlowSpireMoveResult(destination.Id, BlackFlowSpireTravelRules.RequiresRoom(destination, map),
                 progress.ActionPointsRemaining)

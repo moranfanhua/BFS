@@ -1,7 +1,7 @@
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
-using BlackFlowSpire.Map.Weather;
+using BlackFlowSpire.Topia;
 
 namespace BlackFlowSpire.Map.Exploration;
 
@@ -28,7 +28,7 @@ public static class BlackFlowSpirePassageRules
             progress.StepsTaken++;
             BlackFlowSpireFog.RevealNearby(map, inventory);
             if (inventory != null) BlackFlowSpireNaturalRules.NodeEntered(map, inventory, destination);
-            BlackFlowSpireWeatherRules.RecordAffectedNodeTransit(map, destination.Id, progress);
+            BlackFlowSpireTopiaRules.RecordAffectedNodeTransit(map, destination.Id, progress);
             BlackFlowSpireTravelRules.CompleteArrival(map, progress, destination);
         }
         BlackFlowSpireResidentRules.AdvanceAfterMove(map);
