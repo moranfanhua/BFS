@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using BlackFlowSpire.Combat;
 using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Persistence;
+using BlackFlowSpire.Topia;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -16,6 +17,7 @@ public static class BlackFlowSpireSpeedRuntime
     {
         public BlackFlowSpireActionTimeline Timeline { get; } = new();
         public decimal GoldSpeedBonus { get; set; }
+        public int TopiaSpeedBonus { get; set; }
         public HashSet<Creature> PreparedIntents { get; } = [];
         public Queue<Func<Task>> EnemyActions { get; } = [];
     }
@@ -44,10 +46,11 @@ public static class BlackFlowSpireSpeedRuntime
         var clock = GetClock(state);
         if (clock.Timeline.Started) return;
         clock.GoldSpeedBonus = GoldSpeedBonus(state);
+        clock.TopiaSpeedBonus = TopiaSpeedBonus(state);
         var collectibles = BlackFlowSpireCollectibleService.GetInventory(run);
         var collectibleBonus = BlackFlowSpireCollectibleRules.AllySpeedBonus(collectibles) + (decimal)collectibles.SpecialVictoryAttackSpeed;
         clock.Timeline.SetSpeed(BlackFlowSpireActionSide.Player,
-            clock.Timeline.PlayerSpeed + playerSpeedBonus + clock.GoldSpeedBonus + collectibleBonus);
+            clock.Timeline.PlayerSpeed + playerSpeedBonus + clock.GoldSpeedBonus + clock.TopiaSpeedBonus + collectibleBonus);
         state.CurrentSide = ToCombatSide(clock.Timeline.Start());
         if (state.CurrentSide == CombatSide.Enemy)
         {
@@ -58,6 +61,20 @@ public static class BlackFlowSpireSpeedRuntime
                 AccessTools.PropertySetter(player.PlayerCombatState!.GetType(), "TurnNumber").Invoke(player.PlayerCombatState, [0]);
         }
     }
+
+    internal static void RefreshTopiaSpeed(CombatState state)
+    {
+        if (!IsEnabled(state) || !CombatManager.Instance.IsInProgress
+            || !Clocks.TryGetValue(state, out var clock) || !clock.Timeline.Started) return;
+        var bonus = TopiaSpeedBonus(state);
+        if (bonus == clock.TopiaSpeedBonus) return;
+        AddSpeed(state, CombatSide.Player, bonus - clock.TopiaSpeedBonus);
+        clock.TopiaSpeedBonus = bonus;
+    }
+
+    private static int TopiaSpeedBonus(CombatState state) =>
+        BlackFlowSpireGenerationService.GetActiveMap(state.RunState as RunState) is { Utopias.Count: > 0 } map
+            ? BlackFlowSpireTopiaRules.GetAllySpeedBonus(map, state.Allies.Count(creature => creature.IsAlive) > 1) : 0;
 
     internal static void RefreshGoldSpeed(CombatState state)
     {

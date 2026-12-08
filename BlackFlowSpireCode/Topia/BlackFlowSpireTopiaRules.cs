@@ -1,3 +1,4 @@
+using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
@@ -6,6 +7,81 @@ namespace BlackFlowSpire.Topia;
 
 public static class BlackFlowSpireTopiaRules
 {
+    private static IEnumerable<BlackFlowSpireUtopiaBehavior> ActiveUtopias(BlackFlowSpireMap map) =>
+        map.Utopias.Distinct(StringComparer.Ordinal).Select(BlackFlowSpireTopiaRegistry.FindUtopiaBehavior)
+            .OfType<BlackFlowSpireUtopiaBehavior>();
+
+    public static decimal GetAllyDamageMultiplier(BlackFlowSpireMap map, bool isFrontlineEnemy) =>
+        ActiveUtopias(map).Aggregate(1m, (multiplier, behavior) => multiplier * behavior.GetAllyDamageMultiplier(isFrontlineEnemy));
+
+    public static int SkillCostDiscount(BlackFlowSpireMap map) => ActiveUtopias(map).Sum(behavior => behavior.SkillCostDiscount);
+    public static bool CyclesHandOnSkillPlay(BlackFlowSpireMap map) => ActiveUtopias(map).Any(behavior => behavior.CyclesHandOnSkillPlay);
+    public static decimal EndTurnLifeLossFraction(BlackFlowSpireMap map) => ActiveUtopias(map).Sum(behavior => behavior.EndTurnLifeLossFraction);
+    public static int GetAllySpeedBonus(BlackFlowSpireMap map, bool hasOtherAliveAlly) =>
+        ActiveUtopias(map).Sum(behavior => behavior.GetAllySpeedBonus(hasOtherAliveAlly));
+
+    public static bool RefreshesUnvisitedNodesOnMove(BlackFlowSpireMap map) => ActiveUtopias(map).Any(behavior => behavior.RefreshesUnvisitedNodesOnMove);
+    public static bool ForcesResidentStronghold(BlackFlowSpireMap map) => ActiveUtopias(map).Any(behavior => behavior.ForcesResidentStronghold);
+    public static int ExtraResidentCount(BlackFlowSpireMap map) => ActiveUtopias(map).Sum(behavior => behavior.ExtraResidentCount);
+    public static int NodeCompletionOriginium(BlackFlowSpireMap map) => ActiveUtopias(map).Sum(behavior => behavior.NodeCompletionOriginium);
+    public static decimal EnemyStatBonusPerOriginium(BlackFlowSpireMap map) => ActiveUtopias(map).Sum(behavior => behavior.EnemyStatBonusPerOriginium);
+    public static decimal EnemyStatMultiplier(BlackFlowSpireMap map, int originium) => 1m + EnemyStatBonusPerOriginium(map) * originium;
+    public static int PlayedCardLockChancePercent(BlackFlowSpireMap map) => ActiveUtopias(map).Sum(behavior => behavior.PlayedCardLockChancePercent);
+    public static int SacrificeCompletionOriginium(BlackFlowSpireMap map) => ActiveUtopias(map).Sum(behavior => behavior.SacrificeCompletionOriginium);
+
+    internal static int CompletionOriginium(BlackFlowSpireMap map, int nodeId, BlackFlowSpireNodeContent completedContent) =>
+        nodeId == map.StartNodeId ? 0 : NodeCompletionOriginium(map)
+            + (completedContent == BlackFlowSpireNodeContent.Sacrifice ? SacrificeCompletionOriginium(map) : 0);
+
+    internal static void QueueCompletionGold(BlackFlowSpireExplorationProgress progress,
+        BlackFlowSpireCollectibleInventory inventory, int goldPerOriginium)
+    {
+        inventory.PendingGold = checked(inventory.PendingGold + progress.PendingTopiaOriginium * goldPerOriginium);
+        progress.PendingTopiaOriginium = 0;
+    }
+
+    internal static StableRandom NodeRefreshRandom(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress) =>
+        new(map.Seed, map.ActIndex, FormattableString.Invariant($"utopia-refresh/v1/{progress.StepsTaken}"));
+
+    public static void RefreshUnvisitedNodes(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
+    {
+        if (!RefreshesUnvisitedNodesOnMove(map)) return;
+        var random = NodeRefreshRandom(map, progress);
+        // Keeping each occupied node's stronghold preserves the residents' home references.
+        var residentHomes = map.RoamingResidents.Select(resident => resident.StrongholdNodeId).ToHashSet();
+        foreach (var node in map.Nodes.OrderBy(node => node.Id))
+        {
+            if (node.Id == map.StartNodeId || node.Id == map.BossNodeId || node.Id == map.PositionNodeId
+                || node.Visited || progress.HistoryIndexes.ContainsKey(node.Id) || node.Completed
+                || node.Kind is BlackFlowSpireNodeKind.Boss or BlackFlowSpireNodeKind.Exit
+                || node.Content == BlackFlowSpireNodeContent.Door || node.PairedNodeId.HasValue
+                || BlackFlowSpireResidentRules.Occupant(map, node.Id) != null || residentHomes.Contains(node.Id)) continue;
+            BlackFlowSpireMapGenerator.RerollNode(node, map.Options, map.ActIndex, random);
+        }
+    }
+
+    public static IReadOnlyList<int> RollLockedDeckIndexes(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress,
+        ulong playerId, IEnumerable<int> playedDeckIndexes)
+    {
+        var chance = PlayedCardLockChancePercent(map);
+        if (chance <= 0) return [];
+        return playedDeckIndexes.Where(index => index >= 0).Distinct().Order()
+            .Where(index => new StableRandom(map.Seed, map.ActIndex,
+                FormattableString.Invariant($"utopia-spiral/v1/{progress.StepsTaken}/{playerId}/{index}")).Next(100) < chance)
+            .ToArray();
+    }
+
+    internal static bool UpdateLockedDeckIndexes(BlackFlowSpireExplorationProgress progress, ulong playerId, int index, bool removed)
+    {
+        if (!progress.UtopiaLockedDeckIndexes.TryGetValue(playerId, out var locks) || !locks.Any(locked => locked >= index))
+            return false;
+        var updated = locks.Where(locked => !removed || locked != index)
+            .Select(locked => locked < index ? locked : locked + (removed ? -1 : 1)).ToList();
+        if (updated.Count == 0) progress.UtopiaLockedDeckIndexes.Remove(playerId);
+        else progress.UtopiaLockedDeckIndexes[playerId] = updated;
+        return true;
+    }
+
     public static BlackFlowSpireTopiaPositiveKind GetNodeTopiaKind(BlackFlowSpireMap map, int nodeId)
     {
         if (map.Topia is not { Cleared: false } topia || !topia.AffectedNodeIds.Contains(nodeId)

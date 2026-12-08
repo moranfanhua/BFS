@@ -50,6 +50,7 @@ public static class BlackFlowSpireCollectibleService
 
     internal static async Task<bool> SettleGold(RunState state, BlackFlowSpireMap map, bool replicated = false)
     {
+        BlackFlowSpireGenerationService.QueueTopiaGold(state);
         QueueSurvey(state, map);
         var amount = GetInventory(state).PendingGold;
         if (amount <= 0) return false;

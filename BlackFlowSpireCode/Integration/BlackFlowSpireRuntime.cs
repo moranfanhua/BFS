@@ -3,6 +3,7 @@ using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
 using BlackFlowSpire.Persistence;
+using BlackFlowSpire.Topia;
 using BlackFlowSpire.Ui;
 using Godot;
 using HarmonyLib;
@@ -123,8 +124,18 @@ public static partial class BlackFlowSpireRuntime
         }
         // Save the central opening too: the vanilla pause menu relies on existing autosaves.
         // Cleared rooms persist claimed rewards and completion as one map checkpoint.
-        if (completedNow || huntStarted || stockedEmploy || preparedIncident || progress.StepsTaken == 0 && state.CurrentRoom is MapRoom)
+        if (!BlackFlowSpireTeam.IsGuest && !inspection && !CombatManager.Instance.IsInProgress
+            && (progress.PendingTopiaOriginium > 0 || BlackFlowSpireCollectibleService.GetInventory(state).PendingGold > 0))
+            TaskHelper.RunSafely(SettleTopiaCompletion(state, map));
+        else if (completedNow || huntStarted || stockedEmploy || preparedIncident || progress.StepsTaken == 0 && state.CurrentRoom is MapRoom)
             TaskHelper.RunSafely(SaveManager.Instance.SaveRun(null));
+    }
+
+    private static async Task SettleTopiaCompletion(RunState state, BlackFlowSpireMap map)
+    {
+        await BlackFlowSpireCollectibleService.SettleGold(state, map, replicated: BlackFlowSpireTeam.InCommand(state));
+        await SaveManager.Instance.SaveRun(null);
+        BlackFlowSpireTeam.Publish(state);
     }
 
     public static void CloseMap(NMapScreen screen, bool animateOut = true)
@@ -232,6 +243,7 @@ public static partial class BlackFlowSpireRuntime
                         PrepareEmployStock(state, map, progress);
                         BlackFlowSpireGenerationService.PrepareIncident(state, map, progress);
                     }
+                    BlackFlowSpireEncounterService.PopulateRefreshed(state, map, progress);
                 }
                 BlackFlowSpirePartService.PrepareMovementRewards(state, map, progress, result);
                 ((BlackFlowSpireActMap)state.Map).RefreshPointTypes();
@@ -279,7 +291,8 @@ public static partial class BlackFlowSpireRuntime
             Task Enter() => manager.EnterMapPointInternal(progress.StepsTaken, state.Map.GetPoint(coordinate)!.PointType, preFinishedRoom, saveGame);
             var engine = BlackFlowSpireGenerationService.GetEngine(state);
             if (!saveGame && BlackFlowSpireTeam.IsOnline && !BlackFlowSpireTeam.InCommand(state) &&
-                (progress.PendingPartReward != null || engine.PendingConceptRewards.Count != 0 || engine.Collectibles.PendingGold > 0))
+                (progress.PendingPartReward != null || progress.PendingTopiaOriginium > 0
+                    || engine.PendingConceptRewards.Count != 0 || engine.Collectibles.PendingGold > 0))
                 await BlackFlowSpireTeam.RestorePendingRoom(state, Enter);
             else
             {
@@ -311,9 +324,13 @@ public static partial class BlackFlowSpireRuntime
             IsTraveling = true;
             LastError = null;
             // Send the accepted exit before native room entry so guests use the same collectible state.
+            var hasTopiaReward = BlackFlowSpireGenerationService.GetProgress(state).PendingTopiaOriginium > 0;
             BlackFlowSpireTeam.Emit(state, ForestBoundary.NextAct);
             await manager.EnterNextAct();
-            if (transition.Hope > 0) await SaveManager.Instance.SaveRun(null);
+            if (hasTopiaReward)
+                await BlackFlowSpireCollectibleService.SettleGold(state, BlackFlowSpireGenerationService.GetOrGenerate(state),
+                    replicated: BlackFlowSpireTeam.IsOnline);
+            if (hasTopiaReward || transition.Hope > 0) await SaveManager.Instance.SaveRun(null);
         }
         catch (Exception error)
         {
@@ -328,7 +345,10 @@ public static partial class BlackFlowSpireRuntime
                 progress.ActionPointsRemaining = map.GetNode(transition.NodeId).Content == BlackFlowSpireNodeContent.Final
                     ? transition.Hope : transition.ActionPointBonus;
                 progress.PendingNodeId = transition.NodeId;
-                map.GetNode(transition.NodeId).Completed = false;
+                var node = map.GetNode(transition.NodeId);
+                if (node.Completed && progress.PendingTopiaOriginium > 0)
+                    progress.PendingTopiaOriginium -= BlackFlowSpireTopiaRules.CompletionOriginium(map, node.Id, node.Content);
+                node.Completed = false;
                 BlackFlowSpireGenerationService.SetFloorTransition(state, null);
                 BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
                 try { await SaveManager.Instance.SaveRun(null); }
@@ -364,6 +384,11 @@ public static partial class BlackFlowSpireRuntime
             LastError = null;
             if (usePassage) await manager.FadeOut();
             var result = BlackFlowSpirePassageRules.Resolve(map, progress, usePassage, BlackFlowSpireGenerationService.GetEngine(state));
+            if (usePassage)
+            {
+                BlackFlowSpireEncounterService.PopulateRefreshed(state, map, progress);
+                ((BlackFlowSpireActMap)state.Map).RefreshPointTypes();
+            }
             BlackFlowSpireCollectibleService.QueueSurvey(state, map);
             BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
             if (usePassage)

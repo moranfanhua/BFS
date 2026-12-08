@@ -1,6 +1,7 @@
 using System.Reflection.Emit;
 using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Persistence;
+using BlackFlowSpire.Topia;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -51,6 +52,7 @@ internal static class BlackFlowSpireDamageMultiplierPatch
         var collectibles = BlackFlowSpireCollectibleService.GetInventory(run);
         var allyAttack = BlackFlowSpireCollectibleRules.AllyAttack(collectibles);
         var allyDefense = BlackFlowSpireCollectibleRules.AllyDefense(collectibles);
+        var map = BlackFlowSpireGenerationService.GetActiveMap(run);
         if (dealer.IsPlayer)
             allyAttack *= BlackFlowSpireCombatHealthRuntime.PlayerAttack(combatState)
                 * BlackFlowSpireCombatHealthRuntime.CanineAttack(combatState, dealer);
@@ -64,6 +66,11 @@ internal static class BlackFlowSpireDamageMultiplierPatch
         }
         if (dealer.Side == CombatSide.Player)
         {
+            if (map is { Utopias.Count: > 0 } && target is { Side: CombatSide.Enemy })
+            {
+                var frontline = combatState.Enemies.FirstOrDefault(enemy => enemy.IsAlive);
+                allyAttack *= BlackFlowSpireTopiaRules.GetAllyDamageMultiplier(map, ReferenceEquals(target, frontline));
+            }
             var lowLifeBonus = BlackFlowSpireCollectibleRules.LowLifeAllyAttackBonusPerAlly(collectibles);
             if (lowLifeBonus != 0m && IsLowLife(dealer))
                 allyAttack *= 1m + lowLifeBonus * combatState.Allies.Count(IsLowLife);
@@ -76,6 +83,8 @@ internal static class BlackFlowSpireDamageMultiplierPatch
         }
         if (dealer.Side == CombatSide.Player && dealer.Block > 0)
             allyAttack *= 1m + BlackFlowSpireCollectibleRules.BlockedAllyAttackBonus(collectibles);
+        if (dealer.Side == CombatSide.Enemy && map is { Utopias.Count: > 0 })
+            damage *= BlackFlowSpireTopiaCombat.EnemyStatMultiplier(run, map);
         return BlackFlowSpireGenerationService.GetDamageMultipliers(run).Apply(dealer.Side, damage, allyDefense,
             BlackFlowSpireCollectibleRules.EnemyDefense(collectibles), allyAttack);
     }

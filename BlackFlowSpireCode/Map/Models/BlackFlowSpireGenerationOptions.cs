@@ -31,6 +31,8 @@ public sealed record BlackFlowSpireGenerationOptions
     public int PractopiaChancePercent { get; init; } = 35;
     public int SubPractopiaChancePercent { get; init; } = 65;
     public int UtopiaChancePercent { get; init; } = 25;
+    public bool IsPortalMap { get; init; }
+    public bool IsMultiplayer { get; init; }
     // Independent inputs for future Blackflow progression/difficulty systems.
     public int SecrecyLevel { get; init; }
     public bool GameOfLifeSplitUnlocked { get; init; }

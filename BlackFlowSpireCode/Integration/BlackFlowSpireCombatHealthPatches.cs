@@ -394,8 +394,13 @@ internal static class BlackFlowSpireCombatHpChangePatch
 {
     private static void Prefix(Creature __instance, out int __state) => __state = __instance.CurrentHp;
 
-    private static void Postfix(Creature __instance, int __state) =>
+    private static void Postfix(Creature __instance, int __state)
+    {
         BlackFlowSpireCombatHealthRuntime.RecordHpChange(__instance, __state);
+        if (__state <= 0 && __instance.IsAlive && __instance.Side == CombatSide.Player
+            && __instance.CombatState is CombatState combat)
+            BlackFlowSpireSpeedRuntime.RefreshTopiaSpeed(combat);
+    }
 }
 
 [HarmonyPatch]

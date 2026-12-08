@@ -1,4 +1,6 @@
+using BlackFlowSpire.Integration;
 using BlackFlowSpire.Map.Exploration;
+using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Topia;
 using MegaCrit.Sts2.Core.DevConsole;
@@ -32,6 +34,12 @@ public sealed class BlackFlowSpireTopiaConsoleCmd : AbstractConsoleCmd
                 ["utopia", var id] => BlackFlowSpireExplorationConsole.Apply((map, progress) =>
                 {
                     var changed = BlackFlowSpireTopiaRules.SetUtopia(map, id == "none" ? null : id);
+                    if (changed && BlackFlowSpireTopiaRules.ForcesResidentStronghold(map))
+                    {
+                        BlackFlowSpireResidentAssignments.Populate(map);
+                        BlackFlowSpireResidentEncounterService.Populate(map);
+                        if (BlackFlowSpireRuntime.State?.Map is BlackFlowSpireActMap adapter) adapter.RefreshPointTypes();
+                    }
                     return (Describe(map, progress), changed);
                 }),
                 _ => new(false, $"Usage: {CmdName} {Args}")

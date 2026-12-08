@@ -21,6 +21,8 @@ public sealed class BlackFlowSpireNode
     public BlackFlowSpireNodeContent Content { get; set; }
     public List<int> Neighbors { get; set; } = [];
     public bool Revealed { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Visited { get; set; }
     public bool Completed { get; set; }
     // A completed encounter's clearing differs from an original, even previously visited, empty node.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

@@ -7,6 +7,7 @@ using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
 using BlackFlowSpire.Integration;
+using BlackFlowSpire.Topia;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Models;
@@ -30,6 +31,10 @@ public static partial class BlackFlowSpireGenerationService
 
     public static bool IsEnabled(RunState? state) => state != null && _slot != null
         && _slot.TryGet(state, out var data) && data.Enabled;
+
+    internal static BlackFlowSpireMap? GetActiveMap(RunState? state) =>
+        state != null && _slot != null && _slot.TryGet(state, out var data) && data.Enabled
+            ? data.Maps.GetValueOrDefault(state.CurrentActIndex) : null;
 
     public static void Enable(RunState state) => _slot!.Modify(state, data => data.Enabled = true);
     internal static BlackFlowSpireRunData TeamData(RunState state) => _slot!.Get(state);
@@ -378,6 +383,16 @@ public static partial class BlackFlowSpireGenerationService
     public static void ModifyEngine(RunState state, Action<BlackFlowSpireEngineInventory> update) =>
         _slot!.Modify(state, data => update(data.Engine));
 
+    internal static void QueueTopiaGold(RunState state)
+    {
+        if (!_slot!.Get(state).Progress.Values.Any(progress => progress.PendingTopiaOriginium > 0)) return;
+        _slot.Modify(state, data =>
+        {
+            foreach (var progress in data.Progress.Values.Where(progress => progress.PendingTopiaOriginium > 0))
+                BlackFlowSpireTopiaRules.QueueCompletionGold(progress, data.Engine.Collectibles, BlackFlowSpirePartService.GoldPerOriginium);
+        });
+    }
+
     public static BlackFlowSpireExplorationProgress GetProgress(RunState state)
     {
         var map = GetOrGenerate(state);
@@ -449,6 +464,7 @@ public static partial class BlackFlowSpireGenerationService
             : runState.Rng.StringSeed;
         var engine = GetEngine(runState);
         options ??= BlackFlowSpireFloorPlan.GenerationOptions(runState.CurrentActIndex);
+        options = options with { IsMultiplayer = runState.Players.Count > 1 };
         options = BlackFlowSpireCollectibleRules.ModifyGenerationOptions(engine.Collectibles, options);
         var map = BlackFlowSpireMapGenerator.Generate(seed, runState.CurrentActIndex, options);
         BlackFlowSpireEncounterService.Populate(runState, map);

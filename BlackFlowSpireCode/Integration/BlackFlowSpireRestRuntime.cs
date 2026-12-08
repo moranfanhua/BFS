@@ -33,6 +33,8 @@ public static partial class BlackFlowSpireRuntime
             {
                 if (!BlackFlowSpireRestRules.TryLeave(map, progress)) return;
                 BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
+                if (progress.PendingTopiaOriginium > 0)
+                    await BlackFlowSpireCollectibleService.SettleGold(state, map, replicated: BlackFlowSpireTeam.IsOnline);
             }
             else if (!BlackFlowSpireGenerationService.TryChooseRest(state, map, progress, (BlackFlowSpireRestChoice)choiceId))
                 return;

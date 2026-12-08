@@ -82,6 +82,7 @@ internal static class BlackFlowSpireCombatArrivalRewardPatch
         if (room is not CombatRoom || runState is not RunState state || !BlackFlowSpireGenerationService.IsEnabled(state)) return;
         var engine = BlackFlowSpireGenerationService.GetEngine(state);
         if (BlackFlowSpireTeam.IsOnline || engine.Collectibles.PendingGold > 0
+            || BlackFlowSpireGenerationService.GetProgress(state).PendingTopiaOriginium > 0
             || engine.PendingConceptRewards.Any(reward => reward.Shield > 0 || reward.CollectibleIds.Count > 0))
             __result = HarmonyAsyncTaskBridge.After(__result, () => SettleBeforeCombat(state));
     }
@@ -97,7 +98,8 @@ internal static class BlackFlowSpireCombatArrivalRewardPatch
         // and apply any movement shield before combat starts.
         var progress = BlackFlowSpireGenerationService.GetProgress(state);
         var engine = BlackFlowSpireGenerationService.GetEngine(state);
-        if (progress.PendingPartReward != null || engine.PendingConceptRewards.Count > 0 || engine.Collectibles.PendingGold > 0)
+        if (progress.PendingPartReward != null || progress.PendingTopiaOriginium > 0
+            || engine.PendingConceptRewards.Count > 0 || engine.Collectibles.PendingGold > 0)
             await BlackFlowSpirePartService.SettleMovementRewards(state, BlackFlowSpireGenerationService.GetOrGenerate(state), progress);
         BlackFlowSpireTeam.Emit(state, ForestBoundary.CombatArrival);
     }

@@ -14,9 +14,21 @@ public static class BlackFlowSpireStageAssignments
         var boss = BlackFlowSpireStageCatalog.FindBossByEncounter(bossEncounterId);
         if (boss is not { IsBoss: true }) throw new ArgumentException("The selected boss has no dedicated stage.", nameof(bossEncounterId));
         var random = new StableRandom(map.Seed, map.ActIndex, "stage-assignments/v1");
+        return Build(map.Nodes, pool, boss, random);
+    }
+
+    internal static IReadOnlyDictionary<int, BlackFlowSpireStageAssignment> BuildRefreshed(BlackFlowSpireMap map, string region,
+        StableRandom random) =>
+        Build(map.Nodes.Where(node => node.Content is BlackFlowSpireNodeContent.NormalCombat or BlackFlowSpireNodeContent.EliteCombat
+                && node.CombatSetup == null),
+            BlackFlowSpireStageCatalog.ForRegion(region), boss: null, random);
+
+    private static IReadOnlyDictionary<int, BlackFlowSpireStageAssignment> Build(IEnumerable<BlackFlowSpireNode> nodes,
+        IReadOnlyList<BlackFlowSpireStageDefinition> pool, BlackFlowSpireStageDefinition? boss, StableRandom random)
+    {
         var bags = new Dictionary<BlackFlowSpireBattleVariant, Queue<BlackFlowSpireStageDefinition>>();
         var result = new Dictionary<int, BlackFlowSpireStageAssignment>();
-        foreach (var node in map.Nodes.Where(node => node.Content is BlackFlowSpireNodeContent.NormalCombat
+        foreach (var node in nodes.Where(node => node.Content is BlackFlowSpireNodeContent.NormalCombat
                      or BlackFlowSpireNodeContent.EliteCombat or BlackFlowSpireNodeContent.Boss).OrderBy(node => node.Id))
         {
             var variant = node.Content switch
@@ -27,7 +39,8 @@ public static class BlackFlowSpireStageAssignments
                 _ => throw new InvalidDataException("Combat node has non-combat content.")
             };
             BlackFlowSpireStageDefinition definition;
-            if (variant == BlackFlowSpireBattleVariant.Boss) definition = boss;
+            if (variant == BlackFlowSpireBattleVariant.Boss)
+                definition = boss ?? throw new InvalidDataException("A boss node requires a dedicated stage.");
             else
             {
                 if (!bags.TryGetValue(variant, out var bag) || bag.Count == 0)

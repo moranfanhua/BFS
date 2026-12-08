@@ -27,6 +27,7 @@ public static partial class BlackFlowSpireRuntime
         var originalActionPoints = progress.ActionPointsRemaining;
         var originalTopia = map.Topia;
         var originalTopiaNotice = progress.PendingTopiaClear;
+        var originalTopiaOriginium = progress.PendingTopiaOriginium;
         var accepted = false;
         try
         {
@@ -51,6 +52,8 @@ public static partial class BlackFlowSpireRuntime
             progress.PendingNodeId = null;
             BlackFlowSpireTravelRules.CompleteArrival(map, progress, node);
             BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
+            if (!accepted && progress.PendingTopiaOriginium > 0)
+                await BlackFlowSpireCollectibleService.SettleGold(state, map, replicated: BlackFlowSpireTeam.IsOnline);
             await SaveManager.Instance.SaveRun(null);
         }
         catch (Exception error)
@@ -61,6 +64,7 @@ public static partial class BlackFlowSpireRuntime
                 progress.ActionPointsRemaining = originalActionPoints;
                 progress.PendingNodeId = node.Id;
                 progress.PendingTopiaClear = originalTopiaNotice;
+                progress.PendingTopiaOriginium = originalTopiaOriginium;
                 map.Topia = originalTopia;
                 node.Completed = false;
                 BlackFlowSpireGenerationService.MarkChanged(state, map, progress);

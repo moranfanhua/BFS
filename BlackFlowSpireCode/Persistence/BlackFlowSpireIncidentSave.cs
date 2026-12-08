@@ -81,6 +81,7 @@ public static partial class BlackFlowSpireGenerationService
 
             var distance = map.FindShortestPath(map.PositionNodeId, destination.Id).Count - 1;
             map.PositionNodeId = destination.Id;
+            destination.Visited = true;
             progress.PendingNodeId = destination.Id;
             progress.StepsTaken++;
             BlackFlowSpireNaturalRules.DistanceMoved(data.Engine, distance);

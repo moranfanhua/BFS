@@ -141,6 +141,8 @@ internal static class BlackFlowSpireEncounterFactory
             var collectibles = BlackFlowSpireCollectibleService.GetInventory(run);
             var multiplier = BlackFlowSpireCollectibleRules.EnemyLife(collectibles, run.CurrentActIndex)
                 * BlackFlowSpireCollectibleRules.SpecialEnemyLifeMultiplier(collectibles, SpecialKind(combat.Encounter));
+            if (BlackFlowSpireGenerationService.GetActiveMap(run) is { Utopias.Count: > 0 } map)
+                multiplier *= BlackFlowSpireTopiaCombat.EnemyStatMultiplier(run, map);
             if (multiplier != 1m)
             {
                 hp = Math.Max(1, (int)decimal.Round(hp * multiplier, 0, MidpointRounding.AwayFromZero));

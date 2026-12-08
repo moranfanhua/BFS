@@ -46,6 +46,8 @@ public static partial class BlackFlowSpireRuntime
             if (!BlackFlowSpireEmployRules.TryLeave(map, progress)) return false;
             ((BlackFlowSpireActMap)state.Map).RefreshPointTypes();
             BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
+            if (progress.PendingTopiaOriginium > 0)
+                await BlackFlowSpireCollectibleService.SettleGold(state, map, replicated: BlackFlowSpireTeam.IsOnline);
             await RefreshMapAfterTravel(state, map, progress, screen, focusCurrent: true);
             ActiveScreenContext.Instance.Update();
         }

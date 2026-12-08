@@ -1,6 +1,7 @@
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Stages;
+using BlackFlowSpire.Topia;
 
 namespace BlackFlowSpire.Map.Generation;
 
@@ -105,7 +106,9 @@ public static class BlackFlowSpireMapValidator
                     throw new InvalidDataException("An edge is missing, asymmetric, or not four-way adjacent.");
             }
         }
-        if (map.ResidentMovementCount < 0 || map.RoamingResidents.Count > 3
+        var maximumResidents = BlackFlowSpireResidentRules.MaximumResidents
+            + BlackFlowSpireTopiaRegistry.AllUtopiaBehaviors.Sum(behavior => behavior.ExtraResidentCount);
+        if (map.ResidentMovementCount < 0 || map.RoamingResidents.Count > maximumResidents
             || map.RoamingResidents.Select(resident => resident.Id).Distinct().Count() != map.RoamingResidents.Count
             || map.RoamingResidents.Select(resident => resident.NodeId).Distinct().Count() != map.RoamingResidents.Count)
             throw new InvalidDataException("Invalid roaming resident count, identity or occupied positions.");

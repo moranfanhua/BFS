@@ -1,5 +1,6 @@
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
+using BlackFlowSpire.Topia;
 
 namespace BlackFlowSpire.Map.Exploration;
 
@@ -28,7 +29,7 @@ public static class BlackFlowSpireResidentRules
 
     public static void Populate(BlackFlowSpireMap map)
     {
-        var remaining = MaximumResidents - map.RoamingResidents.Count;
+        var remaining = MaximumResidents + BlackFlowSpireTopiaRules.ExtraResidentCount(map) - map.RoamingResidents.Count;
         if (remaining <= 0) return;
         var occupied = map.RoamingResidents.Select(resident => resident.NodeId).ToHashSet();
         var strongholds = map.Nodes.Where(node => node.Content == BlackFlowSpireNodeContent.BattleSavage && !node.Completed)

@@ -64,6 +64,7 @@ public static class BlackFlowSpireProcessedPartRules
         // The jump never visits, completes or consumes intervening nodes.
         BlackFlowSpireNodeLifecycle.Leave(map.GetNode(map.PositionNodeId));
         map.PositionNodeId = target.Id;
+        target.Visited = true;
         progress.StepsTaken++;
         progress.ActionPointsRemaining += behavior.ActionPointGain
             - Cost(part, behavior, BlackFlowSpireCollectibleRules.MakesLastPartUseFree(inventory.Collectibles));
@@ -83,6 +84,7 @@ public static class BlackFlowSpireProcessedPartRules
         else BlackFlowSpireTravelRules.CompleteArrival(map, progress, target);
         var conceptEffects = BlackFlowSpireConceptRules.OnProcessedArrival(inventory, target);
         if (conceptEffects.RevealAll) BlackFlowSpireFog.RevealFrom(map, target.Id, map.Nodes.Count, inventory);
+        BlackFlowSpireTopiaRules.RefreshUnvisitedNodes(map, progress);
         if (!BlackFlowSpirePassageRules.IsPending(map, progress)) BlackFlowSpireResidentRules.AdvanceAfterMove(map);
         return new(target.Id, requiresRoom, progress.ActionPointsRemaining)
         {

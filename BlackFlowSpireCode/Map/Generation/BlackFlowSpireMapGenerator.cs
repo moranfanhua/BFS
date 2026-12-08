@@ -1,6 +1,7 @@
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Presentation;
+using BlackFlowSpire.Topia;
 
 namespace BlackFlowSpire.Map.Generation;
 
@@ -136,6 +137,10 @@ public static class BlackFlowSpireMapGenerator
             StartNodeId = startId, BossNodeId = bossId, PositionNodeId = startId, Nodes = nodes.Values.ToList()
         };
         BlackFlowSpireFloorExitRules.Populate(map);
+        BlackFlowSpireTopiaAssignments.Populate(map);
+        // A forced stronghold reserves a room before passages can take the last available pair.
+        if (BlackFlowSpireTopiaRules.ForcesResidentStronghold(map))
+            BlackFlowSpireResidentAssignments.AssignStronghold(map);
         BlackFlowSpirePassageAssignments.Populate(map);
         BlackFlowSpireVantageAssignments.Populate(map);
         BlackFlowSpireResidentAssignments.Populate(map);
@@ -143,11 +148,40 @@ public static class BlackFlowSpireMapGenerator
         BlackFlowSpireSacrificeRules.Populate(map);
         BlackFlowSpireExpeditionRules.Populate(map);
         BlackFlowSpireEmployRules.Populate(map);
-        BlackFlowSpireTopiaAssignments.Populate(map);
         BlackFlowSpireFog.RevealNearby(map);
         foreach (var node in map.Nodes.Where(node => node.Content == BlackFlowSpireNodeContent.Light))
             BlackFlowSpireVantageRules.RevealOnAppearance(map, node);
         return map;
+    }
+
+    internal static void RerollNode(BlackFlowSpireNode node, BlackFlowSpireGenerationOptions options, int actIndex,
+        StableRandom random)
+    {
+        var kind = random.Next(options.EmptyWeight + options.CombatWeight + options.EventWeight);
+        node.Kind = kind < options.EmptyWeight ? BlackFlowSpireNodeKind.Empty
+            : kind < options.EmptyWeight + options.CombatWeight ? BlackFlowSpireNodeKind.Combat : BlackFlowSpireNodeKind.Event;
+        node.Content = node.Kind switch
+        {
+            BlackFlowSpireNodeKind.Combat => random.Next(100) < options.ElitePercent
+                ? BlackFlowSpireNodeContent.EliteCombat : BlackFlowSpireNodeContent.NormalCombat,
+            BlackFlowSpireNodeKind.Event => RollEventContent(options, random),
+            _ => BlackFlowSpireNodeContent.Empty
+        };
+        node.CombatSetup = null;
+        node.Details = node.Content == BlackFlowSpireNodeContent.Shop && actIndex >= 1 && random.Next(2) == 0
+            ? new() { VisualId = BlackFlowSpireNodeVisuals.SCRAP_SHOP } : null;
+        node.Repeatable = false;
+        node.CanPassThrough = false;
+        node.CreatedByCompletion = false;
+        node.VantageActivated = false;
+    }
+
+    private static BlackFlowSpireNodeContent RollEventContent(BlackFlowSpireGenerationOptions options, StableRandom random)
+    {
+        var content = random.Next(options.RegularEventWeight + options.RewardWeight + options.ShopWeight);
+        if (content < options.RegularEventWeight) return BlackFlowSpireNodeContent.Event;
+        return content < options.RegularEventWeight + options.RewardWeight
+            ? BlackFlowSpireNodeContent.Reward : BlackFlowSpireNodeContent.Shop;
     }
 
     // Largest-remainder allocation keeps counts within one node of requested proportions.

@@ -126,7 +126,8 @@ internal static class BlackFlowSpireCollectibleXCostPatch
     private static void Postfix(CardEnergyCost __instance, CardModel ____card, ref int __result)
     {
         if (__instance.CostsX)
-            __result = Math.Max(0, __result - BlackFlowSpireCollectibleCardCostPatch.Discount(____card.CombatState));
+            __result = Math.Max(0, __result - BlackFlowSpireCollectibleCardCostPatch.Discount(____card.CombatState)
+                - BlackFlowSpireTopiaCombat.SkillDiscount(____card.CombatState, ____card));
     }
 }
 
@@ -135,8 +136,9 @@ internal static class BlackFlowSpireCollectibleXValuePatch
 {
     private static void Prefix(ICombatState combatState, CardModel card, int amount)
     {
-        if (!card.EnergyCost.CostsX || BlackFlowSpireCollectibleCardCostPatch.Discount(combatState) is not (> 0 and var discount))
-            return;
+        if (!card.EnergyCost.CostsX) return;
+        var discount = BlackFlowSpireCollectibleCardCostPatch.Discount(combatState) + BlackFlowSpireTopiaCombat.SkillDiscount(combatState, card);
+        if (discount <= 0) return;
         // For free plays after the discount, the remaining energy still caps the captured X.
         var refunded = Math.Min(discount, card.Owner.PlayerCombatState?.Energy ?? 0);
         card.EnergyCost.CapturedXValue = amount + refunded;

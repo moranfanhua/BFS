@@ -24,12 +24,14 @@ public static class BlackFlowSpirePassageRules
         if (usePassage)
         {
             map.PositionNodeId = destination.Id;
+            destination.Visited = true;
             // Record a positional transition for native floor history, without paying AP.
             progress.StepsTaken++;
             BlackFlowSpireFog.RevealNearby(map, inventory);
             if (inventory != null) BlackFlowSpireNaturalRules.NodeEntered(map, inventory, destination);
             BlackFlowSpireTopiaRules.RecordAffectedNodeTransit(map, destination.Id, progress);
             BlackFlowSpireTravelRules.CompleteArrival(map, progress, destination);
+            BlackFlowSpireTopiaRules.RefreshUnvisitedNodes(map, progress);
         }
         BlackFlowSpireResidentRules.AdvanceAfterMove(map);
         // Arrival never prompts again: this resolves the pair once, without a teleport loop.

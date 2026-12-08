@@ -12,6 +12,9 @@ public sealed class BlackFlowSpireExplorationProgress
     public int ActionPointsRemaining { get; set; }
     public int StepsTaken { get; set; }
     public int? PendingNodeId { get; set; }
+    public Dictionary<ulong, List<int>> UtopiaLockedDeckIndexes { get; set; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int PendingTopiaOriginium { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BlackFlowSpireTopiaClearNotice? PendingTopiaClear { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -172,8 +175,9 @@ public static class BlackFlowSpireTravelRules
             BlackFlowSpireNodeLifecycle.Leave(departed);
             progress.ActionPointsRemaining -= map.Options.MoveCost;
             progress.StepsTaken++;
-            BlackFlowSpireTopiaRules.RecordAffectedNodeTransit(map, id, progress);
             var node = map.GetNode(id);
+            node.Visited = true;
+            BlackFlowSpireTopiaRules.RecordAffectedNodeTransit(map, id, progress);
             if ((id != targetId || !enterDestination) && node.Kind == BlackFlowSpireNodeKind.Empty)
                 CompleteArrival(map, progress, node);
         }
@@ -187,6 +191,7 @@ public static class BlackFlowSpireTravelRules
             progress.PendingNodeId = targetId;
         }
         else if (enterDestination) CompleteArrival(map, progress, target);
+        if (enterDestination) BlackFlowSpireTopiaRules.RefreshUnvisitedNodes(map, progress);
         if (enterDestination && !BlackFlowSpirePassageRules.IsPending(map, progress))
             BlackFlowSpireResidentRules.AdvanceAfterMove(map);
         return new(targetId, requiresRoom, progress.ActionPointsRemaining)
@@ -207,9 +212,11 @@ public static class BlackFlowSpireTravelRules
         if (progress.PendingNodeId != map.PositionNodeId)
             throw new InvalidOperationException("Pending encounter does not match the current position.");
         var node = map.GetNode(map.PositionNodeId);
+        var completedContent = BlackFlowSpireResidentRules.Occupant(map, node.Id) == null
+            ? node.Content : BlackFlowSpireNodeContent.BattleSavage;
         if (!BlackFlowSpireResidentRules.CompleteCombat(map, node)) node.Completed = true;
         progress.PendingNodeId = null;
-        NotifyNodeCompleted(map, progress, node.Id);
+        NotifyNodeCompleted(map, progress, node.Id, completedContent);
         return true;
     }
 
@@ -220,8 +227,11 @@ public static class BlackFlowSpireTravelRules
         NotifyNodeCompleted(map, progress, node.Id);
     }
 
-    internal static void NotifyNodeCompleted(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress, int nodeId)
+    internal static void NotifyNodeCompleted(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress, int nodeId,
+        BlackFlowSpireNodeContent? completedContent = null)
     {
+        progress.PendingTopiaOriginium += BlackFlowSpireTopiaRules.CompletionOriginium(map, nodeId,
+            completedContent ?? map.GetNode(nodeId).Content);
         BlackFlowSpireTopiaRegistry.DispatchNodeCompleted(map, progress, nodeId);
         BlackFlowSpireTopiaRules.TryClearOnNodeCompleted(map, progress, nodeId);
     }
