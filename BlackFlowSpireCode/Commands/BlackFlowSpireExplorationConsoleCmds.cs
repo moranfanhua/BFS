@@ -13,13 +13,11 @@ using MegaCrit.Sts2.Core.Saves;
 
 namespace BlackFlowSpire.Commands;
 
-public sealed class BlackFlowSpireRevealConsoleCmd : AbstractConsoleCmd
+public sealed class BlackFlowSpireRevealConsoleCmd : BlackFlowSpireConsoleCmd
 {
-    public override string CmdName => Entry.ModId.ToLowerInvariant() + "_reveal";
+    protected override string CommandName => "reveal";
     public override string Args => "";
     public override string Description => "Reveal all nodes on the current forest floor.";
-    public override bool IsNetworked => false;
-    public override bool DebugOnly => false;
 
     public override CmdResult Process(Player? issuingPlayer, string[] args) => args.Length == 0
         ? BlackFlowSpireExplorationConsole.Apply(map =>
@@ -30,13 +28,11 @@ public sealed class BlackFlowSpireRevealConsoleCmd : AbstractConsoleCmd
         : new(false, $"Usage: {CmdName}");
 }
 
-public sealed class BlackFlowSpireFreeMoveConsoleCmd : AbstractConsoleCmd
+public sealed class BlackFlowSpireFreeMoveConsoleCmd : BlackFlowSpireConsoleCmd
 {
-    public override string CmdName => Entry.ModId.ToLowerInvariant() + "_free_move";
+    protected override string CommandName => "free_move";
     public override string Args => "[on|off]";
     public override string Description => "Ignore or restore movement range on the current forest floor.";
-    public override bool IsNetworked => false;
-    public override bool DebugOnly => false;
 
     public override CmdResult Process(Player? issuingPlayer, string[] args)
     {

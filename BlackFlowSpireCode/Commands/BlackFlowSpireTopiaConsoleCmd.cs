@@ -9,13 +9,11 @@ using MegaCrit.Sts2.Core.Entities.Players;
 
 namespace BlackFlowSpire.Commands;
 
-public sealed class BlackFlowSpireTopiaConsoleCmd : AbstractConsoleCmd
+public sealed class BlackFlowSpireTopiaConsoleCmd : BlackFlowSpireConsoleCmd
 {
-    public override string CmdName => "bfs_topia";
+    protected override string CommandName => "topia";
     public override string Args => "[set <practopiaId> [subPractopiaId] | clear | utopia <utopiaId|none>]";
     public override string Description => "Inspect or change Practopia and Utopia on the current forest floor.";
-    public override bool IsNetworked => false;
-    public override bool DebugOnly => false;
 
     public override CmdResult Process(Player? issuingPlayer, string[] args)
     {

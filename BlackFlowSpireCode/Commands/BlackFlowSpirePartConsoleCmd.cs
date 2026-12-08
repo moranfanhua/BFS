@@ -8,13 +8,11 @@ using MegaCrit.Sts2.Core.Helpers;
 
 namespace BlackFlowSpire.Commands;
 
-public sealed class BlackFlowSpirePartConsoleCmd : AbstractConsoleCmd
+public sealed class BlackFlowSpirePartConsoleCmd : BlackFlowSpireConsoleCmd
 {
-    public override string CmdName => Entry.ModId.ToLowerInvariant() + "_part";
+    protected override string CommandName => "part";
     public override string Args => "list | give <kind> | give-natural <kind> | give-concept <kind> | load <id|walk> | discard <id> | sell <id>";
     public override string Description => "Manage parts in an active forest run; give is a development acquisition entry.";
-    public override bool IsNetworked => false;
-    public override bool DebugOnly => false;
 
     public override CmdResult Process(Player? issuingPlayer, string[] args)
     {

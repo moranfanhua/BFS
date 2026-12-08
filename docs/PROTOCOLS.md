@@ -36,7 +36,7 @@
 - **抽象基类**：`BlackFlowSpireCode/Abstract/BlackFlowSpireCollectibleBehavior.cs`
 - **注册表与规则**：`BlackFlowSpireCode/Collectibles/BlackFlowSpireCollectibleRegistry.cs`、`BlackFlowSpireCollectibleRules.cs`
 - **数据表**：`BlackFlowSpire/Data/collectibles.json`、`BlackFlowSpire/localization/{zhs,eng}/collectibles.json`
-- **调试命令**：`bfs_collectible`
+- **调试命令**：`blackflowspire_collectible`
 
 ### 新增或修改藏品步骤
 
@@ -61,7 +61,7 @@
   - 自然零件：`BlackFlowSpireNaturalPartBehavior`
   - 概念零件：`BlackFlowSpireConceptPartBehavior`
 - **注册表与目录**：`BlackFlowSpireCode/Parts/BlackFlowSpirePartRegistry.cs`（`BlackFlowSpireProcessedParts`、`BlackFlowSpireNaturalParts`、`BlackFlowSpireConceptParts`、`BlackFlowSpireShopParts` 全部由注册表派生，单一数据源）
-- **调试命令**：`bfs_part`
+- **调试命令**：`blackflowspire_part`
 
 ### 三类零件的扩展契约
 
@@ -88,7 +88,7 @@
   - 乌托邦：`BlackFlowSpireUtopiaBehavior`
 - **注册表、规则与钩子**：`BlackFlowSpireTopiaRegistry.cs`、`BlackFlowSpireTopiaCatalog.cs`、`BlackFlowSpireTopiaRules.cs`、`Integration/BlackFlowSpireTopiaPatches.cs`
 - **资源与本地化**：`BlackFlowSpire/Images/Map/Topia/`、`BlackFlowSpire/Scenes/Map/BlackFlowSpire*Topia*.tscn`、`BlackFlowSpire/Scripts/Map/BlackFlowSpire*Topia*.gd`、`BlackFlowSpire/Shaders/Map/BlackFlowSpire_topia_*.gdshader`、`BlackFlowSpire/localization/{zhs,eng}/topia.json`（键前缀 `BLACK_FLOW_SPIRE.TOPIA.*`）
-- **调试命令**：`bfs_topia`
+- **调试命令**：`blackflowspire_topia`
 
 ### 生效范围与刷新约束
 
@@ -97,7 +97,7 @@
    - 主实托邦方法统一接收 `int level`（`1`=早期、`2`=中期、`3`=晚期），例如 `GetEnemyAttackMultiplier(level)`、`GetEnemyLifeMultiplier(level)`、`GetSandstormAttackPenalty(level, isSinglePlayer)`、`GetDrawPenaltyIntervalTurns(level)`、`GetAllyDamageTakenMultiplier(level)`、`GetPartSaleMultiplier(level)`、`GetShopSlotReduction(level)`、`GetCombatStartAllyLifeLossFraction(level)`、`GetEnergyLossIntervalTurns(level)`、`GetAllyAttackMultiplier(level)`、`GetAllyLifeMultiplier(level)`、`GrantsRandomPartOnVictory(level)`、`MasksNodeInfo`、`HidesAllyVisualsInCombat`。
    - 方针副词条通过 `TransitOriginiumDelta`、`TransitShieldDelta`、`TransitLifeDelta`、`TransitNaturalAppraisalDelta` 声明途经受影响节点时的变更，由 `SettleTopiaTransit` 统一结算并同步联机金币。
 2. **乌托邦（`Utopia`）**：
-   - **仅在误入奇境/黑潭特殊地图（`BlackFlowSpireGenerationOptions.IsPortalMap == true`）随机刷新**；普通楼层不会随机刷乌托邦（但可通过 `bfs_topia utopia <id>` 手动挂载调试）。
+   - **仅在误入奇境/黑潭特殊地图（`BlackFlowSpireGenerationOptions.IsPortalMap == true`）随机刷新**；普通楼层不会随机刷乌托邦（但可通过 `blackflowspire_topia utopia <id>` 手动挂载调试）。
    - 随机池通过 `IsEligibleForRandomPool(bool isMultiplayer)` 过滤（例如 `Utopia04` 在单人模式下自动排除）。
    - 覆盖当前层所有节点；战后牌库锁定（如 `Utopia08`）记录在 `BlackFlowSpireExplorationProgress.UtopiaLockedDeckIndexes`，随换层自动清空，并在中途增删牌库时通过 `UpdateLockedDeckIndexes` 保持索引同步。
 3. **动态覆盖**：`BlackFlowSpireTopiaRegistry` 支持通过 `Register`/`Unregister` 注册等级级或系列级覆盖效果，派发优先级为 **具体等级覆盖 > 系列覆盖 > 内置子类行为**。
@@ -157,5 +157,5 @@
 
 1. **C# 编译**：按 `README.md` 配置好 `dll/` 后运行 `dotnet build BlackFlowSpire.csproj -c ExportRelease -r win-x64`，确认 0 错误。
 2. **Godot PCK 导出**：用 Godot 4.5.1 .NET 打开 `project.godot`，使用 `BlackFlowSpire PCK` 预设导出 `BlackFlowSpire.pck`，确认导出过程无报错、无缺失资源或脚本错误。
-3. **游戏内联调验证**：将导出的 `BlackFlowSpire.dll`、`BlackFlowSpire.pck`、`mod_manifest.json` 放入游戏 `mods/BlackFlowSpire/` 目录，可使用内置调试命令（`bfs_collectible`、`bfs_part`、`bfs_topia`、`bfs_hope` 等）快速验证新增内容。
+3. **游戏内联调验证**：将导出的 `BlackFlowSpire.dll`、`BlackFlowSpire.pck`、`mod_manifest.json` 放入游戏 `mods/BlackFlowSpire/` 目录，可使用内置调试命令（`blackflowspire_collectible`、`blackflowspire_part`、`blackflowspire_topia`、`blackflowspire_hope` 等）快速验证新增内容。
 4. **本地化核对**：确认 `BlackFlowSpire/localization/zhs/` 与 `eng/` 下新增或修改的键名一致、JSON 格式合法。

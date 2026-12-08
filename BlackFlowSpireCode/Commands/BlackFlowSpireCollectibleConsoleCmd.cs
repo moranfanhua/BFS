@@ -7,13 +7,11 @@ using MegaCrit.Sts2.Core.Helpers;
 
 namespace BlackFlowSpire.Commands;
 
-public sealed class BlackFlowSpireCollectibleConsoleCmd : AbstractConsoleCmd
+public sealed class BlackFlowSpireCollectibleConsoleCmd : BlackFlowSpireConsoleCmd
 {
-    public override string CmdName => Entry.ModId.ToLowerInvariant() + "_collectible";
+    protected override string CommandName => "collectible";
     public override string Args => "list | give <original-id|archive-number>";
     public override string Description => "List or grant independent BlackFlow collectibles in an active forest run.";
-    public override bool IsNetworked => false;
-    public override bool DebugOnly => false;
 
     public override CmdResult Process(Player? issuingPlayer, string[] args)
     {

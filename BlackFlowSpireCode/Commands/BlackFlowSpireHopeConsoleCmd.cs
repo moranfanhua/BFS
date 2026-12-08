@@ -10,13 +10,11 @@ using MegaCrit.Sts2.Core.Saves;
 
 namespace BlackFlowSpire.Commands;
 
-public sealed class BlackFlowSpireHopeConsoleCmd : AbstractConsoleCmd
+public sealed class BlackFlowSpireHopeConsoleCmd : BlackFlowSpireConsoleCmd
 {
-    public override string CmdName => Entry.ModId.ToLowerInvariant() + "_hope";
+    protected override string CommandName => "hope";
     public override string Args => "[signed-delta]";
     public override string Description => "Read your Hope balance. The exploration leader can change their own Hope while idle.";
-    public override bool IsNetworked => false;
-    public override bool DebugOnly => false;
 
     public override CmdResult Process(Player? issuingPlayer, string[] args)
     {
