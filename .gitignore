@@ -12,4 +12,5 @@ dllsrc/
 !/README.md
 !/AGENTS.md
 !/docs/ASSETS.md
+!/docs/PROTOCOLS.md
 *.ps1
