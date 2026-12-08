@@ -2,7 +2,7 @@ using BlackFlowSpire.Integration;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using BlackFlowSpire.Map.Presentation;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Ui;

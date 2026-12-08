@@ -1,5 +1,5 @@
 using BlackFlowSpire.Integration;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using BlackFlowSpire.Map.Presentation;
 using BlackFlowSpire.Persistence;
 using Godot;

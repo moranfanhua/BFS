@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using BlackFlowSpire.Map.Exploration;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 
 namespace BlackFlowSpire.Persistence;
 

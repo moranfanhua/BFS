@@ -1,5 +1,5 @@
 using BlackFlowSpire.Map.Presentation;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using BlackFlowSpire.Integration;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Shop;
@@ -201,8 +201,8 @@ internal partial class BlackFlowSpireShopController(NMerchantRoom room) : Contro
                 entry.EnoughGold, sale);
             if (entry is BlackFlowSpireShopPartEntry partEntry)
                 goods.Button.Call("bind_part", partEntry.Part.Processed.HasValue ? "processed" : partEntry.Part.Natural.HasValue ? "natural" : "concept",
-                    partEntry.Part.Processed is { } processed ? Map.Parts.BlackFlowSpireProcessedParts.Get(processed).Uses : 0,
-                    partEntry.Part.Processed is { } maximum ? Map.Parts.BlackFlowSpireProcessedParts.Get(maximum).Uses : 0, false);
+                    partEntry.Part.Processed is { } processed ? BlackFlowSpireProcessedParts.Get(processed).Uses : 0,
+                    partEntry.Part.Processed is { } maximum ? BlackFlowSpireProcessedParts.Get(maximum).Uses : 0, false);
         }
         UpdateNavigation();
     }

@@ -5,7 +5,7 @@ using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using BlackFlowSpire.Integration;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Context;

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Shop;
 using MegaCrit.Sts2.Core.Commands;

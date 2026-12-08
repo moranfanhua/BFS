@@ -1,6 +1,6 @@
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Models;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Ui;
 using MegaCrit.Sts2.Core.Combat;

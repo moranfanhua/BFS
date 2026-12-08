@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using BlackFlowSpire.Integration;
 using BlackFlowSpire.Map.Generation;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Runs;

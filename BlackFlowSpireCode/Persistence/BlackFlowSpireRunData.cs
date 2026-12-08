@@ -1,7 +1,7 @@
 using BlackFlowSpire.Combat;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Models;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 
 namespace BlackFlowSpire.Persistence;
 

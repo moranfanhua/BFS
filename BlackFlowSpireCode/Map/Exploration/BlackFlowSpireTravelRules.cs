@@ -1,6 +1,6 @@
 using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Models;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using BlackFlowSpire.Map.Weather;
 using System.Text.Json.Serialization;
 

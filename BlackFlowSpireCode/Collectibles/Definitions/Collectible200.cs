@@ -1,6 +1,6 @@
 // 空床
 
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 
 namespace BlackFlowSpire.Collectibles.Definitions;
 

@@ -1,4 +1,4 @@
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Factories;

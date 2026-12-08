@@ -1,5 +1,5 @@
 using BlackFlowSpire.Map.Models;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 
 namespace BlackFlowSpire.Map.Exploration;
 

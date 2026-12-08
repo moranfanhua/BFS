@@ -1,5 +1,5 @@
 using BlackFlowSpire.Map.Presentation;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using BlackFlowSpire.Shop;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Merchant;

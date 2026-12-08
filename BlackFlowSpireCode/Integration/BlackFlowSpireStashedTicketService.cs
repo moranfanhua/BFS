@@ -2,7 +2,7 @@ using System.Text.Json;
 using BlackFlowSpire.Combat;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Models;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Shop;
 using BlackFlowSpire.Ui;

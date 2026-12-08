@@ -2,7 +2,7 @@ using System.Text.Json;
 using BlackFlowSpire.Integration;
 using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Generation;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Ui;
 using MegaCrit.Sts2.Core.Entities.Players;

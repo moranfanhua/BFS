@@ -1,6 +1,6 @@
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using static BlackFlowSpire.Collectibles.BlackFlowSpireCollectibleRegistry;
 
 namespace BlackFlowSpire.Collectibles;

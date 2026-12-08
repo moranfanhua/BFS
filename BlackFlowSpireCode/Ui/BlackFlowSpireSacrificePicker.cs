@@ -1,6 +1,6 @@
 using BlackFlowSpire.Integration;
 using BlackFlowSpire.Map.Exploration;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using BlackFlowSpire.Map.Presentation;
 using Godot;
 using static BlackFlowSpire.Ui.BlackFlowSpireSacrificeScreen;

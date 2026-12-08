@@ -1,5 +1,5 @@
 using BlackFlowSpire.Map.Presentation;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using BlackFlowSpire.Integration;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Ui;

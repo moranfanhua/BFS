@@ -1,5 +1,5 @@
 using BlackFlowSpire.Collectibles;
-using BlackFlowSpire.Map.Parts;
+using BlackFlowSpire.Parts;
 using BlackFlowSpire.Persistence;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
@@ -60,7 +60,7 @@ public static class BlackFlowSpireNaturalService
     internal static async Task FinishSale(RunState state, BlackFlowSpireNaturalPart part)
     {
         var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
-        if (part.Kind == BlackFlowSpireNaturalPartKind.UnfatedFruit
+        if (BlackFlowSpirePartRegistry.Get(part.Kind).RefreshesTraderOnSale
             && map.GetNode(map.PositionNodeId).Details?.VisualId != Map.Presentation.BlackFlowSpireNodeVisuals.SCRAP_SHOP
             && TraderRefreshHandler is { } refresh)
             await refresh(state);
@@ -74,13 +74,15 @@ public static class BlackFlowSpireNaturalService
         var engine = BlackFlowSpireGenerationService.GetEngine(state);
         foreach (var id in ids.Order())
         {
-            var part = engine.NaturalParts.FirstOrDefault(part => part.Id == id && part.Kind == BlackFlowSpireNaturalPartKind.LifeAndDeath);
-            var price = BlackFlowSpirePartService.GoldPerOriginium;
-            if (part == null || player.Gold < price) continue;
+            var part = engine.NaturalParts.FirstOrDefault(part => part.Id == id);
+            if (part == null) continue;
+            var behavior = BlackFlowSpirePartRegistry.Get(part.Kind);
+            var price = behavior.MovementPaymentOriginium * BlackFlowSpirePartService.GoldPerOriginium;
+            if (price <= 0 || player.Gold < price) continue;
             await PlayerCmd.LoseGold(price, player, GoldLossType.Spent);
             BlackFlowSpireTeam.RecordGold(state, -price);
             if (!replicated) RunManager.Instance.RewardSynchronizer.SyncLocalGoldLost(price);
-            BlackFlowSpireGenerationService.ModifyEngine(state, _ => part.Adjust(3));
+            BlackFlowSpireGenerationService.ModifyEngine(state, _ => part.Adjust(behavior.MovementPaymentAppraisalGain));
         }
     }
 
