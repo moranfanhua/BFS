@@ -3,7 +3,7 @@ using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
-using BlackFlowSpire.Map.Stages;
+using BlackFlowSpire.Stages;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Ui;
 using Godot;

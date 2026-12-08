@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 using BlackFlowSpire.Combat;
 using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Models;
-using BlackFlowSpire.Map.Stages;
+using BlackFlowSpire.Stages;
 using BlackFlowSpire.Persistence;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Audio.Debug;

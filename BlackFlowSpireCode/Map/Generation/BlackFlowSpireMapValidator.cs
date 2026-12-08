@@ -1,6 +1,6 @@
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Exploration;
-using BlackFlowSpire.Map.Stages;
+using BlackFlowSpire.Stages;
 
 namespace BlackFlowSpire.Map.Generation;
 

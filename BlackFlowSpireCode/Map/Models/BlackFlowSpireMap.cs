@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using BlackFlowSpire.Map.Stages;
+using BlackFlowSpire.Stages;
 using BlackFlowSpire.Map.Presentation;
 using BlackFlowSpire.Topia;
 

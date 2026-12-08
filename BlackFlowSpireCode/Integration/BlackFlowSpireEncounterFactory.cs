@@ -1,6 +1,6 @@
 using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Models;
-using BlackFlowSpire.Map.Stages;
+using BlackFlowSpire.Stages;
 using BlackFlowSpire.Persistence;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;

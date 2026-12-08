@@ -1,4 +1,4 @@
-using BlackFlowSpire.Map.Stages;
+using BlackFlowSpire.Stages;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Audio;
 using MegaCrit.Sts2.Core.Rooms;
