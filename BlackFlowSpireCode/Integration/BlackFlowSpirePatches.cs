@@ -33,28 +33,42 @@ internal static class BlackFlowSpireFixedEncounterPatch
     private static bool Prefix(RoomType roomType, AbstractModel? model, ref AbstractRoom __result)
     {
         if (!BlackFlowSpireRuntime.IsActive || model != null || roomType is not (RoomType.Monster or RoomType.Elite or RoomType.Boss)) return true;
-        var state = BlackFlowSpireRuntime.State!;
-        var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
-        var progress = BlackFlowSpireGenerationService.GetProgress(state);
-        if (progress.HuntPhase == BlackFlowSpireHuntPhase.InBattle)
+        try
         {
-            __result = new CombatRoom(BlackFlowSpireEncounterFactory.Create(state, BlackFlowSpireResidentEncounterService.CreateHunt(map)), state);
+            var state = BlackFlowSpireRuntime.State!;
+            var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
+            var progress = BlackFlowSpireGenerationService.GetProgress(state);
+            if (progress.HuntPhase == BlackFlowSpireHuntPhase.InBattle)
+            {
+                __result = new CombatRoom(BlackFlowSpireEncounterFactory.Create(state, BlackFlowSpireResidentEncounterService.CreateHunt(map)), state);
+                return false;
+            }
+            var node = map.GetNode(map.PositionNodeId);
+            if (BlackFlowSpireResidentRules.IsSpecialCombat(map, node)
+                && progress.PendingNodeId == node.Id)
+            {
+                var specialSetup = BlackFlowSpireResidentRules.CombatSetupFor(map, node)
+                    ?? throw new InvalidDataException($"The dedicated resident encounter is not configured for node {node.Id}.");
+                __result = new CombatRoom(BlackFlowSpireEncounterService.CreateEncounter(state, specialSetup), state);
+                return false;
+            }
+            if (node.Completed || node.Kind is not (BlackFlowSpireNodeKind.Combat or BlackFlowSpireNodeKind.Boss)) return true;
+            var setup = node.CombatSetup ?? throw new InvalidDataException($"Missing fixed encounter for combat node {node.Id}.");
+            __result = new CombatRoom(BlackFlowSpireEncounterService.CreateEncounter(state, setup), state);
             return false;
         }
-        var node = map.GetNode(map.PositionNodeId);
-        if (BlackFlowSpireResidentRules.IsSpecialCombat(map, node)
-            && progress.PendingNodeId == node.Id)
+        catch (InvalidDataException ex)
         {
-            var specialSetup = BlackFlowSpireResidentRules.CombatSetupFor(map, node)
-                ?? throw new InvalidDataException("The dedicated resident encounter is not configured.");
-            __result = new CombatRoom(BlackFlowSpireEncounterService.CreateEncounter(state, specialSetup), state);
-            return false;
+            BlackFlowSpireBugPopup.Report($"CreateRoom ({roomType}): {ex.Message}");
+            throw;
         }
-        if (node.Completed || node.Kind is not (BlackFlowSpireNodeKind.Combat or BlackFlowSpireNodeKind.Boss)) return true;
-        var setup = node.CombatSetup ?? throw new InvalidDataException("Missing fixed encounter for combat node.");
-        __result = new CombatRoom(BlackFlowSpireEncounterService.CreateEncounter(state, setup), state);
-        return false;
     }
+}
+
+[HarmonyPatch(typeof(NMainMenu), nameof(NMainMenu._Ready))]
+internal static class BlackFlowSpireBugPopupFlushPatch
+{
+    private static void Postfix() => Callable.From(BlackFlowSpireBugPopup.FlushPending).CallDeferred();
 }
 
 [HarmonyPatch(typeof(NMainMenu), "SingleplayerButtonPressed")]
@@ -167,32 +181,41 @@ internal static class BlackFlowSpireRestorePositionPatch
     private static bool Prefix(RunManager __instance, MapCoord coord, AbstractRoom? preFinishedRoom, bool saveGame, ref Task __result)
     {
         if (!BlackFlowSpireRuntime.IsActive) return true;
-        var state = BlackFlowSpireRuntime.State!;
-        var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
-        var progress = BlackFlowSpireGenerationService.GetProgress(state);
-        var current = map.GetNode(map.PositionNodeId);
-        if (progress.HuntPhase == BlackFlowSpireHuntPhase.InBattle) preFinishedRoom = null;
-        else if (progress.HuntPhase == BlackFlowSpireHuntPhase.Won)
+        try
         {
-            if (preFinishedRoom is not CombatRoom { IsPreFinished: true } hunt
-                || BlackFlowSpireEncounterFactory.SpecialKind(hunt.Encounter) != BlackFlowSpireSpecialEncounter.Hunt)
+            var state = BlackFlowSpireRuntime.State!;
+            var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
+            var progress = BlackFlowSpireGenerationService.GetProgress(state);
+            var current = map.GetNode(map.PositionNodeId);
+            if (progress.HuntPhase == BlackFlowSpireHuntPhase.InBattle) preFinishedRoom = null;
+            else if (progress.HuntPhase == BlackFlowSpireHuntPhase.Won)
             {
-                hunt = new CombatRoom(BlackFlowSpireEncounterFactory.Create(null, BlackFlowSpireResidentEncounterService.CreateHunt(map)), state);
-                hunt.MarkPreFinished();
-                preFinishedRoom = hunt;
+                if (preFinishedRoom is not CombatRoom { IsPreFinished: true } hunt
+                    || BlackFlowSpireEncounterFactory.SpecialKind(hunt.Encounter) != BlackFlowSpireSpecialEncounter.Hunt)
+                {
+                    hunt = new CombatRoom(BlackFlowSpireEncounterFactory.Create(null, BlackFlowSpireResidentEncounterService.CreateHunt(map)), state);
+                    hunt.MarkPreFinished();
+                    preFinishedRoom = hunt;
+                }
             }
+            else if (current.Completed || current.Content == BlackFlowSpireNodeContent.Door
+                || BlackFlowSpireWishRules.IsPending(map, progress) || BlackFlowSpireExpeditionRules.IsPending(map, progress)
+                || BlackFlowSpireEmployRules.IsPending(map, progress) || BlackFlowSpireIncidentRules.IsPending(map, progress))
+            {
+                // Finished rooms and passage choices restore directly to the map. Reuse existing
+                // history; a checkpoint made before room entry still needs its missing entry.
+                var historyCount = state.MapPointHistory.ElementAtOrDefault(state.CurrentActIndex)?.Count ?? 0;
+                preFinishedRoom = historyCount >= progress.HistoryStartIndex + progress.StepsTaken ? new MapRoom() : null;
+            }
+            __result = BlackFlowSpireRuntime.RestoreMapPoint(__instance, state, map, progress, coord, preFinishedRoom, saveGame);
+            return false;
         }
-        else if (current.Completed || current.Content == BlackFlowSpireNodeContent.Door
-            || BlackFlowSpireWishRules.IsPending(map, progress) || BlackFlowSpireExpeditionRules.IsPending(map, progress)
-            || BlackFlowSpireEmployRules.IsPending(map, progress) || BlackFlowSpireIncidentRules.IsPending(map, progress))
+        catch (InvalidDataException ex)
         {
-            // Finished rooms and passage choices restore directly to the map. Reuse existing
-            // history; a checkpoint made before room entry still needs its missing entry.
-            var historyCount = state.MapPointHistory.ElementAtOrDefault(state.CurrentActIndex)?.Count ?? 0;
-            preFinishedRoom = historyCount >= progress.HistoryStartIndex + progress.StepsTaken ? new MapRoom() : null;
+            BlackFlowSpireBugPopup.Report($"EnterMapCoordInternal ({coord}): {ex.Message}");
+            __result = Task.CompletedTask;
+            return false;
         }
-        __result = BlackFlowSpireRuntime.RestoreMapPoint(__instance, state, map, progress, coord, preFinishedRoom, saveGame);
-        return false;
     }
 }
 

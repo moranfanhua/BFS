@@ -59,5 +59,7 @@
   "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.use": "Use Ticket",
   "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.leave": "Leave",
   "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.leave_confirm": "Confirm Leave",
-  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.opened": "Opened as {Rarity}. Choose a card from the same selection."
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.opened": "Opened as {Rarity}. Choose a card from the same selection.",
+  "BLACK_FLOW_SPIRE.UI.BUG_POPUP.title": "BlackFlowSpire Error",
+  "BLACK_FLOW_SPIRE.UI.BUG_POPUP.body": "BlackFlowSpire encountered an internal error and may not be able to continue normally. Please save your log and report it to the mod author.\n\nDetails: {Detail}"
 }

@@ -59,5 +59,7 @@
   "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.use": "使用招募券",
   "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.leave": "离开",
   "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.leave_confirm": "确认离开",
-  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.opened": "已打开：{Rarity}。继续从原来的候选牌中选择一张。"
+  "BLACK_FLOW_SPIRE.UI.STASHED_TICKET.opened": "已打开：{Rarity}。继续从原来的候选牌中选择一张。",
+  "BLACK_FLOW_SPIRE.UI.BUG_POPUP.title": "黑流尖塔遇到异常",
+  "BLACK_FLOW_SPIRE.UI.BUG_POPUP.body": "黑流尖塔检测到内部错误，当前流程可能无法正常继续。请保存日志并向模组作者反馈。\n\n详情：{Detail}"
 }

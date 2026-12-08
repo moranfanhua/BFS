@@ -1,7 +1,9 @@
+using System.Reflection;
 using System.Reflection.Emit;
 using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Topia;
+using BlackFlowSpire.Ui;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -13,9 +15,14 @@ namespace BlackFlowSpire.Integration;
 [HarmonyPatch(typeof(Hook), "ModifyDamageInternal")]
 internal static class BlackFlowSpireDamageMultiplierPatch
 {
-    private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> source)
+    private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> source, MethodBase original)
     {
         var instructions = source.ToList();
+        if (!MatchesExpectedSignature(original))
+        {
+            BlackFlowSpireBugPopup.Report("Hook.ModifyDamageInternal signature changed.");
+            return instructions;
+        }
         var hasFlag = AccessTools.Method(typeof(Enum), nameof(Enum.HasFlag));
         var capCheck = new CodeMatcher(instructions).MatchStartForward(
             new CodeMatch(instruction => instruction.IsLdarg(8)),
@@ -26,7 +33,7 @@ internal static class BlackFlowSpireDamageMultiplierPatch
         if (!capCheck.IsValid || instructions.Count < 2
             || !instructions[0].IsLdarg(4) || instructions[1].opcode != OpCodes.Stloc_0)
         {
-            Entry.Logger.Warn("[BlackFlowSpire] Could not locate the damage multiplier phase. Using native damage calculation.");
+            BlackFlowSpireBugPopup.Report("Could not locate the damage multiplier phase in Hook.ModifyDamageInternal.");
             return instructions;
         }
 
@@ -42,6 +49,24 @@ internal static class BlackFlowSpireDamageMultiplierPatch
             CodeInstruction.LoadArgument(8),
             CodeInstruction.Call(typeof(BlackFlowSpireDamageMultiplierPatch), nameof(Apply)),
             new CodeInstruction(OpCodes.Stloc_0)).InstructionEnumeration();
+    }
+
+    private static bool MatchesExpectedSignature(MethodBase original)
+    {
+        if (!original.IsStatic) return false;
+        var parameters = original.GetParameters();
+        var locals = original.GetMethodBody()?.LocalVariables;
+        return parameters.Length >= 9
+            && parameters[0].ParameterType == typeof(IRunState)
+            && parameters[1].ParameterType == typeof(ICombatState)
+            && parameters[2].ParameterType == typeof(Creature)
+            && parameters[2].Name == "target"
+            && parameters[3].ParameterType == typeof(Creature)
+            && parameters[3].Name == "dealer"
+            && parameters[4].ParameterType == typeof(decimal)
+            && parameters[8].ParameterType == typeof(ModifyDamageHookType)
+            && locals is { Count: > 0 }
+            && locals[0].LocalType == typeof(decimal);
     }
 
     private static decimal Apply(IRunState runState, ICombatState? combatState, Creature? target, Creature? dealer,

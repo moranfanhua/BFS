@@ -32,8 +32,29 @@ public static class Entry
         BlackFlowSpireNaturalCardGain.Register();
         RitsuLibFramework.RegisterHealHookListener(new BlackFlowSpireCollectibleHealing());
         BlackFlowSpireMusicDirector.RegisterAssets();
-        new Harmony(ModId).PatchAll(Assembly.GetExecutingAssembly());
+        ApplyHarmonyPatches(Assembly.GetExecutingAssembly());
         Logger.Info("BlackFlowSpire ready: select the mode from the Play screen.");
         _initialized = true;
+    }
+
+    private static void ApplyHarmonyPatches(Assembly assembly)
+    {
+        var harmony = new Harmony(ModId);
+        var failed = 0;
+        foreach (var type in AccessTools.GetTypesFromAssembly(assembly))
+        {
+            try
+            {
+                harmony.CreateClassProcessor(type).Patch();
+            }
+            catch (Exception ex)
+            {
+                failed++;
+                Logger.Warn($"[BlackFlowSpire] Harmony patch {type.FullName ?? type.Name} failed: {ex}");
+            }
+        }
+
+        if (failed > 0)
+            Logger.Warn($"[BlackFlowSpire] {failed} Harmony patch class(es) failed to apply.");
     }
 }
