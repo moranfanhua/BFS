@@ -1,5 +1,6 @@
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Exploration;
+using BlackFlowSpire.Topia;
 using static BlackFlowSpire.Map.Presentation.BlackFlowSpireNodeVisuals;
 
 namespace BlackFlowSpire.Map.Presentation;
@@ -9,11 +10,14 @@ public sealed record BlackFlowSpireNodeView(string IconKey, string Type, string 
 public static class BlackFlowSpireNodePresentation
 {
     public static BlackFlowSpireNodeView Get(BlackFlowSpireNode node, bool revealAll = false, string? bossTitle = null,
-        BlackFlowSpireMap? map = null)
+        BlackFlowSpireMap? map = null) => Get(node, revealAll, bossTitle, map, showResident: true);
+
+    internal static BlackFlowSpireNodeView GetMapMarker(BlackFlowSpireNode node, string? bossTitle, BlackFlowSpireMap map) =>
+        Get(node, revealAll: false, bossTitle, map, showResident: false);
+
+    private static BlackFlowSpireNodeView Get(BlackFlowSpireNode node, bool revealAll, string? bossTitle,
+        BlackFlowSpireMap? map, bool showResident)
     {
-        if (map != null && BlackFlowSpireResidentRules.Occupant(map, node.Id) != null)
-            return new(BATTLE_SAVAGE_BUOY, TypeForIcon(BATTLE_SAVAGE_BUOY),
-                Get(node, revealAll, bossTitle).Title, false);
         BlackFlowSpireNodeView View(string key, bool masked = false)
         {
             var title = !masked && node.Details?.TitleKey is { } titleKey
@@ -22,6 +26,12 @@ public static class BlackFlowSpireNodePresentation
                 : BlackFlowSpireText.Get("MAP." + key + ".title");
             return new(key, TypeForIcon(key), title, masked);
         }
+        if (map != null && !node.Visited && !node.Completed && node.Id != map.PositionNodeId
+            && BlackFlowSpireTopiaRules.MasksNodeInfo(map, node.Id))
+            return View(node.Kind == BlackFlowSpireNodeKind.Combat ? HIDE_BATTLE : HIDE_INVISIBLE, true);
+        if (showResident && map != null && BlackFlowSpireResidentRules.Occupant(map, node.Id) != null)
+            return new(BATTLE_SAVAGE_BUOY, TypeForIcon(BATTLE_SAVAGE_BUOY),
+                Get(node, revealAll, bossTitle).Title, false);
         // Boss visibility does not depend on the saved Revealed flag.
         if (node.Kind == BlackFlowSpireNodeKind.Boss)
             return View(BATTLE_BOSS);

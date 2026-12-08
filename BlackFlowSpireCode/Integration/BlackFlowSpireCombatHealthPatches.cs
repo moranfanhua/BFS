@@ -5,6 +5,7 @@ using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Stages;
 using BlackFlowSpire.Persistence;
+using BlackFlowSpire.Topia;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Audio.Debug;
 using MegaCrit.Sts2.Core.Combat;
@@ -60,10 +61,12 @@ internal static class BlackFlowSpireCombatHealthRuntime
             inventory.Collectibles, inventory.TotalPartCount, appraisal);
         var allyLifeBonus = BlackFlowSpireCollectibleRules.AllyLifeBonus(inventory.Collectibles,
             BlackFlowSpireGenerationService.GetTargetLife(run).Shield > 0);
-        var lifeMultiplier = playerLife + allyLifeBonus;
+        var (practopia, level) = BlackFlowSpireTopiaRules.GetCurrentPractopia(BlackFlowSpireGenerationService.GetActiveMap(run));
+        var topiaLife = practopia?.GetAllyLifeMultiplier(level) ?? 1m;
+        var lifeMultiplier = (playerLife + allyLifeBonus) * topiaLife;
         RestoreCombatLife(combat);
         Battles.Remove(combat);
-        var battle = new Battle(attackMultiplier, 1m + allyLifeBonus, inventory.Collectibles);
+        var battle = new Battle(attackMultiplier, (1m + allyLifeBonus) * topiaLife, inventory.Collectibles);
         Battles.Add(combat, battle);
         try
         {

@@ -10,15 +10,15 @@ namespace BlackFlowSpire.Ui;
 
 internal static class BlackFlowSpireTopiaUi
 {
-    private const string IconDirectory = "res://BlackFlowSpire/Images/Map/Weather/Icons/";
-    private const string AreaTileDirectory = "res://BlackFlowSpire/Images/Map/Weather/AreaTiles/";
-    private const string FxDirectory = "res://BlackFlowSpire/Images/Map/Weather/Fx/";
-    private const string DisturbShaderPath = "res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_weather_disturb.gdshader";
-    private const string EyeScenePath = "res://BlackFlowSpire/Scenes/Map/BlackFlowSpireWeatherEye.tscn";
-    private const string HudScenePath = "res://BlackFlowSpire/Scenes/Map/BlackFlowSpireWeatherHud.tscn";
-    private const string ClearTipScenePath = "res://BlackFlowSpire/Scenes/Map/BlackFlowSpireWeatherClearTip.tscn";
-    private const string NodeOverlayScenePath = "res://BlackFlowSpire/Scenes/Map/BlackFlowSpireNodeWeatherOverlay.tscn";
-    private const string TransitionScenePath = "res://BlackFlowSpire/Scenes/Map/BlackFlowSpireWeatherTransition.tscn";
+    private const string IconDirectory = "res://BlackFlowSpire/Images/Map/Topia/Icons/";
+    private const string AreaTileDirectory = "res://BlackFlowSpire/Images/Map/Topia/AreaTiles/";
+    private const string FxDirectory = "res://BlackFlowSpire/Images/Map/Topia/Fx/";
+    private const string DisturbShaderPath = "res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_topia_disturb.gdshader";
+    private const string EyeScenePath = "res://BlackFlowSpire/Scenes/Map/BlackFlowSpireTopiaEye.tscn";
+    private const string HudScenePath = "res://BlackFlowSpire/Scenes/Map/BlackFlowSpireTopiaHud.tscn";
+    private const string ClearTipScenePath = "res://BlackFlowSpire/Scenes/Map/BlackFlowSpireTopiaClearTip.tscn";
+    private const string NodeOverlayScenePath = "res://BlackFlowSpire/Scenes/Map/BlackFlowSpireNodeTopiaOverlay.tscn";
+    private const string TransitionScenePath = "res://BlackFlowSpire/Scenes/Map/BlackFlowSpireTopiaTransition.tscn";
 
     private static readonly Color GoodAreaTint = new(0.45f, 0.88f, 0.78f, 0.46f);
     private static readonly Color BadAreaTint = new(0.52f, 0.09f, 0.13f, 0.56f);
@@ -113,8 +113,8 @@ internal static class BlackFlowSpireTopiaUi
         {
             ["has_practopia"] = main != null,
             ["has_utopia"] = utopia != null,
-            ["tab_practopia"] = BlackFlowSpireText.Get("WEATHER.UI.tab_practopia"),
-            ["tab_utopia"] = BlackFlowSpireText.Get("WEATHER.UI.tab_utopia"),
+            ["tab_practopia"] = BlackFlowSpireText.Get("TOPIA.UI.tab_practopia"),
+            ["tab_utopia"] = BlackFlowSpireText.Get("TOPIA.UI.tab_utopia"),
         };
 
         var topIcon = topiaIconSlot.GetNode<Control>("WeatherIconItem");
@@ -130,10 +130,10 @@ internal static class BlackFlowSpireTopiaUi
             data["is_positive"] = main.IsPositive;
             data["weather_title"] = title;
             data["weather_level"] = BlackFlowSpireText.Get(main.LevelNameKey);
-            data["weather_const"] = BlackFlowSpireText.Get("WEATHER.UI.menu_const_desc");
+            data["weather_const"] = BlackFlowSpireText.Get("TOPIA.UI.menu_const_desc");
             data["weather_effect"] = effect;
             data["weather_desc"] = BlackFlowSpireText.Get(main.DescKey);
-            data["weather_bad_hint"] = BlackFlowSpireText.Get("WEATHER.UI.menu_bad_hint");
+            data["weather_bad_hint"] = BlackFlowSpireText.Get("TOPIA.UI.menu_bad_hint");
             data["hud_title"] = title;
         }
 
@@ -144,7 +144,7 @@ internal static class BlackFlowSpireTopiaUi
             if (main == null) topIcon.Call("bind_variation", utopiaIcon);
             data["variation_icon"] = utopiaIcon;
             data["variation_title"] = utopiaTitle;
-            data["variation_const"] = BlackFlowSpireText.Get("WEATHER.UI.menu_const_desc_portal");
+            data["variation_const"] = BlackFlowSpireText.Get("TOPIA.UI.menu_const_desc_portal");
             data["variation_effect"] = BlackFlowSpireText.Get(utopia.FunctionDescKey);
             data["variation_desc"] = BlackFlowSpireText.Get(utopia.DescKey);
             if (main == null) data["hud_title"] = utopiaTitle;
@@ -166,7 +166,7 @@ internal static class BlackFlowSpireTopiaUi
         var tip = ResourceLoader.Load<PackedScene>(ClearTipScenePath).Instantiate<Control>();
         root.AddChild(tip);
         tip.Call("play_notice", LoadIcon(main?.IconId) ?? (Variant)default, LoadIcon(sub?.IconId) ?? (Variant)default,
-            BlackFlowSpireText.Get("WEATHER.UI.clear_banner"));
+            BlackFlowSpireText.Get("TOPIA.UI.clear_banner"));
     }
 
     public static Control CreateNodeDetailsOverlay(Control detailsCanvas)
@@ -198,11 +198,11 @@ internal static class BlackFlowSpireTopiaUi
             ["sub_icon"] = LoadIcon(sub?.IconId) ?? (Variant)default,
             ["title"] = FormatPractopiaTitle(main, sub),
             ["level"] = BlackFlowSpireText.Get(main.LevelNameKey),
-            ["tag"] = BlackFlowSpireText.Get("WEATHER.UI.node_const_desc"),
+            ["tag"] = BlackFlowSpireText.Get("TOPIA.UI.node_const_desc"),
             ["effect"] = FormatPractopiaEffect(main, sub, topia.TopiaStep),
-            ["remove_hint"] = BlackFlowSpireText.Get("WEATHER.UI.menu_remove_hint"),
-            ["eye_name"] = BlackFlowSpireText.Get("WEATHER.UI.node_eye_name"),
-            ["eye_hint"] = BlackFlowSpireText.Get("WEATHER.UI.node_eye_hint"),
+            ["remove_hint"] = BlackFlowSpireText.Get("TOPIA.UI.menu_remove_hint"),
+            ["eye_name"] = BlackFlowSpireText.Get("TOPIA.UI.node_eye_name"),
+            ["eye_hint"] = BlackFlowSpireText.Get("TOPIA.UI.node_eye_hint"),
         };
         overlay.Call("bind_node_weather", data);
     }
@@ -218,8 +218,8 @@ internal static class BlackFlowSpireTopiaUi
             var transition = ResourceLoader.Load<PackedScene>(TransitionScenePath).Instantiate<Control>();
             frame.AddChild(transition);
             var desc = sub == null
-                ? BlackFlowSpireText.Get("WEATHER.UI.transition_practopia", ("MainName", BlackFlowSpireText.Get(main.NameKey)))
-                : BlackFlowSpireText.Get("WEATHER.UI.transition_practopia_with_sub",
+                ? BlackFlowSpireText.Get("TOPIA.UI.transition_practopia", ("MainName", BlackFlowSpireText.Get(main.NameKey)))
+                : BlackFlowSpireText.Get("TOPIA.UI.transition_practopia_with_sub",
                     ("MainName", BlackFlowSpireText.Get(main.NameKey)), ("SubName", BlackFlowSpireText.Get(sub.NameKey)));
             transition.Call(main.IsPositive ? "play_good" : "play_bad",
                 LoadIcon(main.IconBigId) ?? (Variant)default,
@@ -235,7 +235,7 @@ internal static class BlackFlowSpireTopiaUi
             frame.AddChild(transition);
             transition.Call("play_treehole",
                 LoadIcon(utopia.IconId) ?? (Variant)default,
-                BlackFlowSpireText.Get("WEATHER.UI.transition_utopia", ("OuterName", BlackFlowSpireText.Get(utopia.OuterNameKey))));
+                BlackFlowSpireText.Get("TOPIA.UI.transition_utopia", ("OuterName", BlackFlowSpireText.Get(utopia.OuterNameKey))));
         }
     }
 
@@ -244,7 +244,7 @@ internal static class BlackFlowSpireTopiaUi
         var mainName = BlackFlowSpireText.Get(main.NameKey);
         if (sub == null) return mainName;
         var subName = BlackFlowSpireText.Get(sub.NameKey);
-        return BlackFlowSpireText.Get("WEATHER.UI.full_name_format", ("MainName", mainName), ("SubName", subName));
+        return BlackFlowSpireText.Get("TOPIA.UI.full_name_format", ("MainName", mainName), ("SubName", subName));
     }
 
     private static string FormatPractopiaEffect(BlackFlowSpirePractopiaDefinition main, BlackFlowSpireSubPractopiaDefinition? sub,
@@ -254,7 +254,7 @@ internal static class BlackFlowSpireTopiaUi
         if (sub == null) return mainEffect;
         var subName = BlackFlowSpireText.Get(sub.NameKey);
         var subEffect = BlackFlowSpireText.Get(sub.FunctionDescKey);
-        return BlackFlowSpireText.Get("WEATHER.UI.multi_effect_format",
+        return BlackFlowSpireText.Get("TOPIA.UI.multi_effect_format",
             ("MainEffect", mainEffect), ("SubName", subName), ("SubEffect", subEffect));
     }
 }

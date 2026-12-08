@@ -59,4 +59,12 @@ public sealed class BlackFlowSpireShopPartStock
         RefreshCount++;
         if (!paid) FreeRefreshCount++;
     }
+
+    internal void Refresh(bool paid, string partId)
+    {
+        RecordRefresh(paid);
+        RestockCount = 0;
+        PartId = partId;
+        Purchased = false;
+    }
 }

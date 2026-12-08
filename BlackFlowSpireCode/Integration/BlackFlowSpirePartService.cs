@@ -2,6 +2,7 @@ using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
 using BlackFlowSpire.Persistence;
+using BlackFlowSpire.Topia;
 using BlackFlowSpire.Ui;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
@@ -19,6 +20,7 @@ public static class BlackFlowSpirePartService
     public const int GoldPerOriginium = 10;
     public const int FixedSaleOriginium = 1;
     public static int FixedSaleGold => FixedSaleOriginium * GoldPerOriginium;
+    public static int SaleGold(BlackFlowSpireMap? map) => BlackFlowSpireTopiaRules.PartSaleGold(map, FixedSaleGold);
 
     public static long TotalAppraisal(BlackFlowSpireEngineInventory inventory) =>
         (long)(inventory.Parts.Count + inventory.ConceptParts.Count) * FixedSaleOriginium
@@ -43,6 +45,7 @@ public static class BlackFlowSpirePartService
     internal static async Task SettleMovementRewards(RunState state, BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
     {
         var replicated = BlackFlowSpireTeam.IsOnline;
+        var settledTransit = await BlackFlowSpireGenerationService.SettleTopiaTransit(state, progress);
         // The native room-entry checkpoint contains the pending reward. Apply
         // its Hope and clear the record together in the new room's history.
         if (BlackFlowSpireGenerationService.TakeMovementReward(state, map, progress) is not { } reward)
@@ -52,7 +55,7 @@ public static class BlackFlowSpirePartService
                 await BlackFlowSpireConceptService.SettleRewards(state, replicated);
                 await SaveManager.Instance.SaveRun(null);
             }
-            else if (await BlackFlowSpireCollectibleService.SettleGold(state, map, replicated))
+            else if (await BlackFlowSpireCollectibleService.SettleGold(state, map, replicated) || settledTransit)
                 await SaveManager.Instance.SaveRun(null);
             return;
         }
@@ -128,7 +131,7 @@ public static class BlackFlowSpirePartService
         // Every processed part sells for one ingot, regardless of remaining uses
         // or whether that kind can appear in the shop's purchase pool.
         BlackFlowSpireGenerationService.ModifyEngine(state, inventory => inventory.Discard(id));
-        var gold = FixedSaleGold;
+        var gold = SaleGold(BlackFlowSpireGenerationService.GetActiveMap(state));
         await PlayerCmd.GainGold(gold, LocalContext.GetMe(state) ?? throw new InvalidOperationException("No local player."));
         if (BlackFlowSpireTeam.InCommand(state)) BlackFlowSpireTeam.RecordGold(state, gold);
         else RunManager.Instance.RewardSynchronizer.SyncLocalObtainedGold(gold);
@@ -159,7 +162,9 @@ public static class BlackFlowSpirePartService
         // Freeze quotes and remove the whole selection before acquisition hooks
         // run. Sold concepts cannot activate mid-sale, and new rewards cannot
         // change the appraisal or accidentally join this batch.
-        var prices = naturals.Select(BlackFlowSpireNaturalService.SaleGold).Concat(fixedPriceIds.Select(_ => FixedSaleGold)).ToArray();
+        var map = BlackFlowSpireGenerationService.GetActiveMap(state);
+        var prices = naturals.Select(part => BlackFlowSpireNaturalService.SaleGold(part, map))
+            .Concat(fixedPriceIds.Select(_ => SaleGold(map))).ToArray();
         BlackFlowSpireGenerationService.ModifyEngine(state, engine =>
         {
             engine.Parts.RemoveAll(part => selected.Contains(part.Id));

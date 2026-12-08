@@ -14,7 +14,7 @@
 [ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Shop/hud/img-level-up-bd9f5637.png" id="level_arrow"]
 [ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/TopBar/zone-1.png" id="zone"]
 [ext_resource type="PackedScene" path="res://BlackFlowSpire/Scenes/Ui/BlackFlowSpireHopeBar.tscn" id="hope"]
-[ext_resource type="PackedScene" path="res://BlackFlowSpire/Scenes/Map/BlackFlowSpireWeatherIconItem.tscn" id="weather_icon"]
+[ext_resource type="PackedScene" path="res://BlackFlowSpire/Scenes/Map/BlackFlowSpireTopiaIconItem.tscn" id="weather_icon"]
 [ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Shop/hud/img-gold-back-0756fdb9.png" id="gold_background"]
 [ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Shop/currency-icon.png" id="gold_icon"]
 

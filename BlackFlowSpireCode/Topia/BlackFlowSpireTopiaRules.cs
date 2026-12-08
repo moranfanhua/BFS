@@ -2,11 +2,75 @@ using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
+using BlackFlowSpire.Parts;
 
 namespace BlackFlowSpire.Topia;
 
 public static class BlackFlowSpireTopiaRules
 {
+    private static BlackFlowSpireTopiaState? AffectedTopia(BlackFlowSpireMap? map, int nodeId) =>
+        map?.Topia is { Cleared: false } topia && topia.AffectedNodeIds.Contains(nodeId) ? topia : null;
+
+    internal static (BlackFlowSpirePractopiaBehavior? Behavior, int Level) GetPractopia(BlackFlowSpireMap? map, int nodeId)
+    {
+        if (BlackFlowSpireTopiaCatalog.FindPractopia(AffectedTopia(map, nodeId)?.PractopiaId) is not { } definition)
+            return default;
+        return (BlackFlowSpireTopiaRegistry.FindPractopiaBehavior(definition.Type), definition.Level);
+    }
+
+    internal static (BlackFlowSpirePractopiaBehavior? Behavior, int Level) GetCurrentPractopia(BlackFlowSpireMap? map) =>
+        map == null ? default : GetPractopia(map, map.PositionNodeId);
+
+    public static bool MasksNodeInfo(BlackFlowSpireMap map, int nodeId) =>
+        GetPractopia(map, nodeId).Behavior?.MasksNodeInfo == true;
+
+    internal static int PartSaleGold(BlackFlowSpireMap? map, int baseGold)
+    {
+        var (behavior, level) = GetCurrentPractopia(map);
+        return (int)Math.Floor(baseGold * (behavior?.GetPartSaleMultiplier(level) ?? 1m));
+    }
+
+    internal static int ShopSlotCount(BlackFlowSpireMap map, int nodeId, int stockCount)
+    {
+        var (behavior, level) = GetPractopia(map, nodeId);
+        return stockCount == 0 ? 0 : Math.Max(1, stockCount - (behavior?.GetShopSlotReduction(level) ?? 0));
+    }
+
+    internal static bool IsPenaltyTurn(int turnNumber, int interval) =>
+        interval > 0 && turnNumber > 0 && turnNumber % interval == 0;
+
+    internal static decimal HandDraw(BlackFlowSpireMap? map, int turnNumber, decimal drawCount)
+    {
+        var (behavior, level) = GetCurrentPractopia(map);
+        return IsPenaltyTurn(turnNumber, behavior?.GetDrawPenaltyIntervalTurns(level) ?? 0)
+            ? Math.Max(1m, drawCount - 1m) : drawCount;
+    }
+
+    internal static int EnergyLoss(BlackFlowSpireMap? map, int turnNumber, int energy)
+    {
+        var (behavior, level) = GetCurrentPractopia(map);
+        return energy > 1 && IsPenaltyTurn(turnNumber, behavior?.GetEnergyLossIntervalTurns(level) ?? 0) ? 1 : 0;
+    }
+
+    internal static int CombatStartLifeLoss(int hp, decimal fraction) =>
+        Math.Min(Math.Max(0, hp - 1), (int)Math.Floor(hp * fraction));
+
+    internal static T? ChooseSandstormAlly<T>(BlackFlowSpireMap map, int step, IReadOnlyList<T> allies) where T : class =>
+        allies.Count == 0 ? null : allies[new StableRandom(map.Seed, map.ActIndex,
+            FormattableString.Invariant($"topia-sandstorm/v1/{step}")).Next(allies.Count)];
+
+    internal static decimal SandstormAttackMultiplier<T>(T? affectedAlly, T dealer, decimal penalty) where T : class =>
+        ReferenceEquals(affectedAlly, dealer) ? 1m - penalty : 1m;
+
+    internal static BlackFlowSpireShopPartDefinition? VictoryPart(BlackFlowSpireMap map, int step)
+    {
+        var (behavior, level) = GetCurrentPractopia(map);
+        if (behavior?.GrantsRandomPartOnVictory(level) != true) return null;
+        var pool = BlackFlowSpireShopParts.All;
+        var random = new StableRandom(map.Seed, map.ActIndex, FormattableString.Invariant($"topia-victory-part/v1/{map.PositionNodeId}/{step}"));
+        return pool[random.Next(pool.Count)];
+    }
+
     private static IEnumerable<BlackFlowSpireUtopiaBehavior> ActiveUtopias(BlackFlowSpireMap map) =>
         map.Utopias.Distinct(StringComparer.Ordinal).Select(BlackFlowSpireTopiaRegistry.FindUtopiaBehavior)
             .OfType<BlackFlowSpireUtopiaBehavior>();
@@ -84,7 +148,7 @@ public static class BlackFlowSpireTopiaRules
 
     public static BlackFlowSpireTopiaPositiveKind GetNodeTopiaKind(BlackFlowSpireMap map, int nodeId)
     {
-        if (map.Topia is not { Cleared: false } topia || !topia.AffectedNodeIds.Contains(nodeId)
+        if (AffectedTopia(map, nodeId) is not { } topia
             || BlackFlowSpireTopiaCatalog.FindPractopia(topia.PractopiaId) is not { } main)
             return BlackFlowSpireTopiaPositiveKind.None;
         return main.IsPositive ? BlackFlowSpireTopiaPositiveKind.Good : BlackFlowSpireTopiaPositiveKind.Bad;
@@ -121,8 +185,12 @@ public static class BlackFlowSpireTopiaRules
 
     internal static void RecordAffectedNodeTransit(BlackFlowSpireMap map, int nodeId, BlackFlowSpireExplorationProgress? progress)
     {
-        if (GetNodeTopiaKind(map, nodeId) == BlackFlowSpireTopiaPositiveKind.None) return;
-        map.Topia!.TopiaStep++;
+        if (AffectedTopia(map, nodeId) is not { } topia) return;
+        if (progress != null && topia.SubPractopiaId is { } subId
+            && BlackFlowSpireTopiaRegistry.FindSubPractopiaBehavior(subId) is { } sub)
+            progress.PendingTopiaTransit = progress.PendingTopiaTransit.Add(sub);
+        if (BlackFlowSpireTopiaCatalog.FindPractopia(topia.PractopiaId) == null) return;
+        topia.TopiaStep++;
         BlackFlowSpireTopiaRegistry.DispatchAffectedNodePassed(map, progress, nodeId);
     }
 

@@ -1,0 +1,275 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://BlackFlowSpire/Scripts/Map/BlackFlowSpireTopiaIconItem.gd" id="script"]
+[ext_resource type="Shader" path="res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_topia_flow.gdshader" id="flow_shader"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/good_weather_color.png" id="good_color"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/weather_bg.png" id="weather_bg"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/bad_weather_bg_add.png" id="bad_add"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/weather_eye_main.png" id="eye_main"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/weather_icon_bg_portal.png" id="portal_bg"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Fx/img_uifx_common_flow_01.png" id="flow_01"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Fx/bad_weather_bubble_disturb.png" id="bubble_disturb"]
+
+[sub_resource type="CanvasItemMaterial" id="add_mat"]
+blend_mode = 1
+
+[sub_resource type="ShaderMaterial" id="bad_loop_mat"]
+shader = ExtResource("flow_shader")
+shader_parameter/flow_texture = ExtResource("flow_01")
+shader_parameter/dissolve_mask = ExtResource("bubble_disturb")
+shader_parameter/flow_speed = Vector2(0.06, -0.09)
+shader_parameter/disturb_strength = 0.028
+shader_parameter/dissolve_amount = 0.12
+shader_parameter/dissolve_softness = 0.45
+shader_parameter/edge_boost = 0.22
+
+[node name="BlackFlowSpireTopiaIconItem" type="Control"]
+custom_minimum_size = Vector2(80, 80)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 80.0
+offset_bottom = 80.0
+pivot_offset = Vector2(40, 40)
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="WeatherIcon" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -50.0
+offset_top = -50.0
+offset_right = 50.0
+offset_bottom = 50.0
+mouse_filter = 2
+
+[node name="WeatherBg" type="Control" parent="WeatherIcon"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="GoodBg" type="Control" parent="WeatherIcon/WeatherBg"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -70.4
+offset_top = -66.4
+offset_right = 70.4
+offset_bottom = 66.4
+mouse_filter = 2
+
+[node name="GoodColor" type="TextureRect" parent="WeatherIcon/WeatherBg/GoodBg"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -85.6
+offset_top = -74.2
+offset_right = 70.4
+offset_bottom = 81.8
+mouse_filter = 2
+texture = ExtResource("good_color")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BadBg" type="Control" parent="WeatherIcon/WeatherBg"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -61.0
+offset_top = -49.0
+offset_right = 61.0
+offset_bottom = 49.0
+mouse_filter = 2
+
+[node name="PanelBadCommon" type="Control" parent="WeatherIcon/WeatherBg/BadBg"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="DissolveBad" type="TextureRect" parent="WeatherIcon/WeatherBg/BadBg/PanelBadCommon"]
+material = SubResource("bad_loop_mat")
+modulate = Color(0.52, 0.13, 0.15, 0.72)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -66.0
+offset_top = -73.0
+offset_right = 76.0
+offset_bottom = 69.0
+mouse_filter = 2
+texture = ExtResource("weather_bg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Add" type="TextureRect" parent="WeatherIcon/WeatherBg/BadBg/PanelBadCommon"]
+modulate = Color(0.08, 0.06, 0.07, 0.94)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -64.0
+offset_top = -58.0
+offset_right = 54.0
+offset_bottom = 60.0
+mouse_filter = 2
+texture = ExtResource("bad_add")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PanelBadEye" type="Control" parent="WeatherIcon/WeatherBg/BadBg"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Core" type="TextureRect" parent="WeatherIcon/WeatherBg/BadBg/PanelBadEye"]
+modulate = Color(0.12, 0.06, 0.07, 0.92)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -62.0
+offset_top = -64.0
+offset_right = 58.0
+offset_bottom = 56.0
+mouse_filter = 2
+texture = ExtResource("weather_bg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Main" type="TextureRect" parent="WeatherIcon/WeatherBg/BadBg/PanelBadEye"]
+modulate = Color(1, 0.35, 0.43, 1)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -78.0
+offset_top = -62.0
+offset_right = 62.0
+offset_bottom = 72.0
+mouse_filter = 2
+texture = ExtResource("eye_main")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MainRed" type="TextureRect" parent="WeatherIcon/WeatherBg/BadBg/PanelBadEye"]
+material = SubResource("add_mat")
+modulate = Color(1, 0.57, 0.5, 0.45)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -78.0
+offset_top = -62.0
+offset_right = 62.0
+offset_bottom = 72.0
+mouse_filter = 2
+texture = ExtResource("eye_main")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MainWeatherIcon" type="TextureRect" parent="WeatherIcon"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -39.5
+offset_top = -31.2
+offset_right = 30.5
+offset_bottom = 38.8
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SubWeatherIcon" type="TextureRect" parent="WeatherIcon"]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -36.0
+offset_top = -34.0
+offset_right = 12.0
+offset_bottom = 14.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="VariationIcon" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -50.0
+offset_top = -50.0
+offset_right = 50.0
+offset_bottom = 50.0
+mouse_filter = 2
+
+[node name="PortalBg" type="TextureRect" parent="VariationIcon"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -37.0
+offset_top = -47.5
+offset_right = 37.0
+offset_bottom = 47.5
+mouse_filter = 2
+texture = ExtResource("portal_bg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Icon" type="TextureRect" parent="VariationIcon"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -28.0
+offset_top = -28.0
+offset_right = 28.0
+offset_bottom = 28.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

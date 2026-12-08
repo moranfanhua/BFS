@@ -6,6 +6,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Runs;
 using BlackFlowSpire.Persistence;
+using BlackFlowSpire.Topia;
 
 namespace BlackFlowSpire.Shop;
 
@@ -44,26 +45,38 @@ internal sealed class BlackFlowSpireShopInventory
         if (!IsSecret)
         {
             Part = BlackFlowSpireShopPartEntry.Create(inventory);
-            DrawOffers();
-            ReadCollectibles();
+            ReadTraderStock();
         }
         Subscribe();
     }
 
-    private void DrawOffers(bool refresh = false)
+    private void ReadTraderStock(bool refresh = false)
     {
         var state = (RunState)_inventory.Player.RunState;
         var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
         var progress = BlackFlowSpireGenerationService.GetProgress(state);
-        if (refresh || !progress.ShopOffers.TryGetValue(map.PositionNodeId, out var stocks))
+        var nodeId = map.PositionNodeId;
+        if (refresh || !progress.ShopOffers.TryGetValue(nodeId, out var offers))
         {
             var kinds = Enum.GetValues<BlackFlowSpireShopOfferKind>().ToList();
-            new StableRandom(map.Seed, map.ActIndex, $"trader-offers/{map.PositionNodeId}/{Part?.RefreshCount ?? 0}").Shuffle(kinds);
-            stocks = kinds.Take(2).Select(kind => new BlackFlowSpireShopOfferStock { Kind = kind }).ToList();
-            progress.ShopOffers[map.PositionNodeId] = stocks;
+            new StableRandom(map.Seed, map.ActIndex, $"trader-offers/{nodeId}/{Part?.RefreshCount ?? 0}").Shuffle(kinds);
+            offers = kinds.Take(2).Select(kind => new BlackFlowSpireShopOfferStock { Kind = kind }).ToList();
+            progress.ShopOffers[nodeId] = offers;
             BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
         }
-        Offers = stocks.Select(stock => new BlackFlowSpireShopOfferEntry(_inventory.Player, stock)).ToArray();
+        if (refresh || !progress.ShopCollectibles.TryGetValue(nodeId, out var collectibles))
+        {
+            var engine = BlackFlowSpireGenerationService.GetEngine(state);
+            collectibles = BlackFlowSpireTraderStock.RollCollectibles(map.Seed, map.ActIndex, nodeId, Part?.RefreshCount ?? 0, engine);
+            progress.ShopCollectibles[nodeId] = collectibles;
+            BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
+        }
+        // Keep the saved stock and use the same order as the goods grid.
+        var partSlots = Part == null ? 0 : 1;
+        var slots = BlackFlowSpireTopiaRules.ShopSlotCount(map, nodeId, partSlots + offers.Count + collectibles.Count) - partSlots;
+        Offers = offers.Take(slots).Select(stock => new BlackFlowSpireShopOfferEntry(_inventory.Player, stock)).ToArray();
+        Collectibles = collectibles.Take(slots - Offers.Count)
+            .Select(stock => new BlackFlowSpireShopCollectibleEntry(_inventory.Player, state, stock)).ToArray();
     }
 
     private void Subscribe()
@@ -86,30 +99,16 @@ internal sealed class BlackFlowSpireShopInventory
             var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
             var stock = BlackFlowSpireSecretShop.GetStock(state);
             var ids = BlackFlowSpireSecretShop.DrawStock(map, map.PositionNodeId, ++stock.RefreshCount);
-            for (var index = 0; index < SecretParts.Count; index++) SecretParts[index].RefreshStock(paid, ids[index]);
+            for (var index = 0; index < stock.Goods.Count; index++) stock.Goods[index].Refresh(paid, ids[index]);
+            SecretParts = BlackFlowSpireShopPartEntry.CreateSecret(_inventory);
+            BlackFlowSpireGenerationService.MarkChanged(state, map, BlackFlowSpireGenerationService.GetProgress(state));
         }
         else
         {
             Part!.RefreshStock(paid);
-            DrawOffers(refresh: true);
-            ReadCollectibles(refresh: true);
+            ReadTraderStock(refresh: true);
         }
         Subscribe();
-    }
-
-    private void ReadCollectibles(bool refresh = false)
-    {
-        var state = (RunState)_inventory.Player.RunState;
-        var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
-        var progress = BlackFlowSpireGenerationService.GetProgress(state);
-        if (refresh || !progress.ShopCollectibles.TryGetValue(map.PositionNodeId, out var stocks))
-        {
-            var engine = BlackFlowSpireGenerationService.GetEngine(state);
-            stocks = BlackFlowSpireTraderStock.RollCollectibles(map.Seed, map.ActIndex, map.PositionNodeId, Part?.RefreshCount ?? 0, engine);
-            progress.ShopCollectibles[map.PositionNodeId] = stocks;
-            BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
-        }
-        Collectibles = stocks.Select(slot => new BlackFlowSpireShopCollectibleEntry(_inventory.Player, state, slot)).ToArray();
     }
 
     internal void ReadSharedStock()
@@ -120,8 +119,7 @@ internal sealed class BlackFlowSpireShopInventory
         else
         {
             Part = BlackFlowSpireShopPartEntry.Create(_inventory);
-            DrawOffers();
-            ReadCollectibles();
+            ReadTraderStock();
         }
         Subscribe();
     }

@@ -6,7 +6,6 @@ using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
-using BlackFlowSpire.Topia;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace BlackFlowSpire.Persistence;
@@ -77,22 +76,8 @@ public static partial class BlackFlowSpireGenerationService
 
             if (choice.Destination == IncidentDestination.None || destination == null) return;
             BlackFlowSpireFog.RevealFrom(map, destination.Id, 0, data.Engine);
-            if (choice.Destination != IncidentDestination.Enter) return;
-
-            var distance = map.FindShortestPath(map.PositionNodeId, destination.Id).Count - 1;
-            map.PositionNodeId = destination.Id;
-            destination.Visited = true;
-            progress.PendingNodeId = destination.Id;
-            progress.StepsTaken++;
-            BlackFlowSpireNaturalRules.DistanceMoved(data.Engine, distance);
-            BlackFlowSpireFog.RevealNearby(map, data.Engine);
-            BlackFlowSpireTopiaRules.RecordAffectedNodeTransit(map, destination.Id, progress);
-            BlackFlowSpireResidentRules.AdvanceAfterMove(map);
-            movement = new BlackFlowSpireMoveResult(destination.Id, BlackFlowSpireTravelRules.RequiresRoom(destination, map),
-                progress.ActionPointsRemaining)
-            {
-                NaturalPaymentIds = BlackFlowSpireNaturalRules.JourneyFinished(map, data.Engine)
-            };
+            if (choice.Destination == IncidentDestination.Enter)
+                movement = BlackFlowSpireIncidentRules.EnterDestination(map, progress, destination, data.Engine);
         });
         return movement;
     }

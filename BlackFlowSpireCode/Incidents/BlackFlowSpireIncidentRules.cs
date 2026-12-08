@@ -3,6 +3,7 @@ using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
+using BlackFlowSpire.Topia;
 
 namespace BlackFlowSpire.Incidents;
 
@@ -73,6 +74,24 @@ public static class BlackFlowSpireIncidentRules
 
     public static BlackFlowSpireNode? FindDestination(BlackFlowSpireMap map, BlackFlowSpireIncidentProgress incident) =>
         BlackFlowSpireIncidentRegistry.Get(incident.EventId).FindDestination(map, incident);
+
+    internal static BlackFlowSpireMoveResult EnterDestination(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress,
+        BlackFlowSpireNode destination, BlackFlowSpireEngineInventory engine)
+    {
+        var distance = map.FindShortestPath(map.PositionNodeId, destination.Id).Count - 1;
+        map.PositionNodeId = destination.Id;
+        destination.Visited = true;
+        progress.PendingNodeId = destination.Id;
+        progress.StepsTaken++;
+        BlackFlowSpireNaturalRules.DistanceMoved(engine, distance);
+        BlackFlowSpireFog.RevealNearby(map, engine);
+        BlackFlowSpireTopiaRules.RecordAffectedNodeTransit(map, destination.Id, progress);
+        BlackFlowSpireResidentRules.AdvanceAfterMove(map);
+        return new(destination.Id, BlackFlowSpireTravelRules.RequiresRoom(destination, map), progress.ActionPointsRemaining)
+        {
+            NaturalPaymentIds = BlackFlowSpireNaturalRules.JourneyFinished(map, engine)
+        };
+    }
 
     public static void Complete(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
     {

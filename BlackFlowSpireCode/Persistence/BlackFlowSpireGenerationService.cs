@@ -9,6 +9,7 @@ using BlackFlowSpire.Parts;
 using BlackFlowSpire.Integration;
 using BlackFlowSpire.Topia;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
@@ -378,6 +379,27 @@ public static partial class BlackFlowSpireGenerationService
             progress.PendingPartReward = null;
         });
         return reward;
+    }
+
+    internal static async Task<bool> SettleTopiaTransit(RunState state, BlackFlowSpireExplorationProgress progress)
+    {
+        var transit = progress.PendingTopiaTransit;
+        if (transit == default) return false;
+        var owner = transit.OriginiumDelta < 0
+            ? BlackFlowSpireTeam.Owner(state) ?? throw new InvalidOperationException("No player owns the transit cost.")
+            : null;
+        var loss = transit.GoldLoss(owner?.Gold ?? 0, BlackFlowSpirePartService.GoldPerOriginium);
+        var goldCommand = Task.CompletedTask;
+        _slot!.Modify(state, data =>
+        {
+            // The native command updates gold and its history synchronously.
+            if (loss > 0) goldCommand = PlayerCmd.LoseGold(loss, owner!);
+            (data.TargetLife, data.TargetShield) = transit.Apply(data.TargetLife, data.TargetShield, data.Engine);
+            progress.PendingTopiaTransit = default;
+        });
+        await goldCommand;
+        if (loss > 0) BlackFlowSpireTeam.RecordGold(state, -loss, owner, lost: true);
+        return true;
     }
 
     public static void ModifyEngine(RunState state, Action<BlackFlowSpireEngineInventory> update) =>

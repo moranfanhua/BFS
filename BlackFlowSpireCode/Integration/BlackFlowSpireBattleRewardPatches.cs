@@ -5,6 +5,7 @@ using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
 using BlackFlowSpire.Stages;
 using BlackFlowSpire.Persistence;
+using BlackFlowSpire.Topia;
 using BlackFlowSpire.Ui;
 using Godot;
 using HarmonyLib;
@@ -22,6 +23,18 @@ using MegaCrit.Sts2.Core.Runs;
 using STS2RitsuLib.Combat.Rewards;
 
 namespace BlackFlowSpire.Integration;
+
+[HarmonyPatch(typeof(Hook), nameof(Hook.AfterCombatVictory))]
+internal static class BlackFlowSpirePractopiaVictoryPartPatch
+{
+    private static void Postfix(IRunState runState, CombatRoom room)
+    {
+        if (runState is RunState run && BlackFlowSpireGenerationService.GetActiveMap(run) is { } map
+            && BlackFlowSpireTopiaRules.VictoryPart(map, BlackFlowSpireGenerationService.GetProgress(run).StepsTaken) is { } part
+            && BlackFlowSpireTeam.Owner(run) is { } owner)
+            room.AddExtraReward(owner, new BlackFlowSpirePartReward(owner, part));
+    }
+}
 
 [HarmonyPatch(typeof(RewardsSet), nameof(RewardsSet.WithRewardsFromRoom))]
 internal static class BlackFlowSpireBattleRewardsPatch

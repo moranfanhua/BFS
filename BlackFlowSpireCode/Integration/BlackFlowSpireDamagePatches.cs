@@ -47,12 +47,16 @@ internal static class BlackFlowSpireDamageMultiplierPatch
     private static decimal Apply(IRunState runState, ICombatState? combatState, Creature? target, Creature? dealer,
         decimal damage, ModifyDamageHookType phases)
     {
-        if ((phases & ModifyDamageHookType.Multiplicative) == 0 || combatState == null || dealer == null
+        if ((phases & ModifyDamageHookType.Multiplicative) == 0 || combatState == null
             || runState is not RunState run || !BlackFlowSpireGenerationService.IsEnabled(run)) return damage;
+        var map = BlackFlowSpireGenerationService.GetActiveMap(run);
+        var (practopia, level) = BlackFlowSpireTopiaRules.GetCurrentPractopia(map);
+        if (target is { Side: CombatSide.Player } && practopia != null)
+            damage *= practopia.GetAllyDamageTakenMultiplier(level);
+        if (dealer == null) return damage;
         var collectibles = BlackFlowSpireCollectibleService.GetInventory(run);
         var allyAttack = BlackFlowSpireCollectibleRules.AllyAttack(collectibles);
         var allyDefense = BlackFlowSpireCollectibleRules.AllyDefense(collectibles);
-        var map = BlackFlowSpireGenerationService.GetActiveMap(run);
         if (dealer.IsPlayer)
             allyAttack *= BlackFlowSpireCombatHealthRuntime.PlayerAttack(combatState)
                 * BlackFlowSpireCombatHealthRuntime.CanineAttack(combatState, dealer);
@@ -66,6 +70,9 @@ internal static class BlackFlowSpireDamageMultiplierPatch
         }
         if (dealer.Side == CombatSide.Player)
         {
+            if (practopia != null)
+                allyAttack *= practopia.GetAllyAttackMultiplier(level) * BlackFlowSpireTopiaCombat.SandstormAttackMultiplier(
+                    combatState, dealer, practopia.GetSandstormAttackPenalty(level, run.Players.Count == 1));
             if (map is { Utopias.Count: > 0 } && target is { Side: CombatSide.Enemy })
             {
                 var frontline = combatState.Enemies.FirstOrDefault(enemy => enemy.IsAlive);
@@ -83,8 +90,11 @@ internal static class BlackFlowSpireDamageMultiplierPatch
         }
         if (dealer.Side == CombatSide.Player && dealer.Block > 0)
             allyAttack *= 1m + BlackFlowSpireCollectibleRules.BlockedAllyAttackBonus(collectibles);
-        if (dealer.Side == CombatSide.Enemy && map is { Utopias.Count: > 0 })
-            damage *= BlackFlowSpireTopiaCombat.EnemyStatMultiplier(run, map);
+        if (dealer.Side == CombatSide.Enemy)
+        {
+            if (practopia != null) damage *= practopia.GetEnemyAttackMultiplier(level);
+            if (map is { Utopias.Count: > 0 }) damage *= BlackFlowSpireTopiaCombat.EnemyStatMultiplier(run, map);
+        }
         return BlackFlowSpireGenerationService.GetDamageMultipliers(run).Apply(dealer.Side, damage, allyDefense,
             BlackFlowSpireCollectibleRules.EnemyDefense(collectibles), allyAttack);
     }

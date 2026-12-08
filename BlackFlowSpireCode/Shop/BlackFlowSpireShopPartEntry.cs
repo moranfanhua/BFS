@@ -5,6 +5,7 @@ using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
 using BlackFlowSpire.Map.Presentation;
 using BlackFlowSpire.Persistence;
+using BlackFlowSpire.Topia;
 using BlackFlowSpire.Ui;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Gold;
@@ -55,7 +56,8 @@ internal sealed class BlackFlowSpireShopPartEntry : MerchantEntry
         if (inventory.Player.RunState is not RunState state || !BlackFlowSpireSecretShop.IsCurrent(state)) return [];
         var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
         var progress = BlackFlowSpireGenerationService.GetProgress(state);
-        return BlackFlowSpireSecretShop.GetStock(state).Goods.Select((stock, slot) =>
+        var goods = BlackFlowSpireSecretShop.GetStock(state).Goods;
+        return goods.Take(BlackFlowSpireTopiaRules.ShopSlotCount(map, map.PositionNodeId, goods.Count)).Select((stock, slot) =>
             new BlackFlowSpireShopPartEntry(inventory.Player, state, map, progress, map.PositionNodeId, stock, slot)).ToArray();
     }
 
@@ -128,12 +130,9 @@ internal sealed class BlackFlowSpireShopPartEntry : MerchantEntry
     private void Persist() => BlackFlowSpireGenerationService.MarkChanged(_state, _map, _progress);
     internal Task Save() => BlackFlowSpirePartService.SaveAndRefresh(_state);
 
-    internal void RefreshStock(bool paid, string? partId = null)
+    internal void RefreshStock(bool paid)
     {
-        _stock.RecordRefresh(paid);
-        _stock.RestockCount = 0;
-        _stock.PartId = partId ?? Roll(_map, _nodeId, 0, _stock.RefreshCount).Id;
-        _stock.Purchased = false;
+        _stock.Refresh(paid, Roll(_map, _nodeId, 0, _stock.RefreshCount + 1).Id);
         CalcCost();
         Persist();
     }

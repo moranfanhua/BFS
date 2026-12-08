@@ -15,6 +15,8 @@ public sealed class BlackFlowSpireExplorationProgress
     public Dictionary<ulong, List<int>> UtopiaLockedDeckIndexes { get; set; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int PendingTopiaOriginium { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public BlackFlowSpireTopiaTransit PendingTopiaTransit { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BlackFlowSpireTopiaClearNotice? PendingTopiaClear { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

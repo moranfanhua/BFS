@@ -1,6 +1,8 @@
+using System.Runtime.CompilerServices;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Persistence;
 using BlackFlowSpire.Topia;
+using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
@@ -10,6 +12,8 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Utils.HarmonyIl;
@@ -18,8 +22,69 @@ namespace BlackFlowSpire.Integration;
 
 internal static class BlackFlowSpireTopiaCombat
 {
+    private sealed class StartEffects(Creature? sandstormAlly, bool hidesAllyVisuals)
+    {
+        public Creature? SandstormAlly { get; } = sandstormAlly;
+        public bool HidesAllyVisuals { get; } = hidesAllyVisuals;
+        public HashSet<NCreatureVisuals> HiddenVisuals { get; } = [];
+    }
+
+    private static readonly ConditionalWeakTable<ICombatState, StartEffects> Started = new();
+
     internal static BlackFlowSpireMap? ActiveMap(ICombatState? combat) =>
         BlackFlowSpireGenerationService.GetActiveMap(combat?.RunState as RunState);
+
+    internal static async Task BeginPractopia(ICombatState combat, BlackFlowSpireMap map, RunState run,
+        BlackFlowSpirePractopiaBehavior behavior, int level)
+    {
+        var fraction = behavior.GetCombatStartAllyLifeLossFraction(level);
+        var sandstorm = behavior.GetSandstormAttackPenalty(level, run.Players.Count == 1);
+        if (Started.TryGetValue(combat, out _) || (fraction == 0m && sandstorm == 0m && !behavior.HidesAllyVisualsInCombat)) return;
+        var allies = combat.Allies.ToArray();
+        var sandstormAlly = sandstorm > 0m
+            ? BlackFlowSpireTopiaRules.ChooseSandstormAlly(map, BlackFlowSpireGenerationService.GetProgress(run).StepsTaken, allies)
+            : null;
+        Started.Add(combat, new(sandstormAlly, behavior.HidesAllyVisualsInCombat));
+        try
+        {
+            var context = new ThrowingPlayerChoiceContext();
+            foreach (var ally in allies)
+            {
+                HideAllyVisual(combat, ally);
+                if (fraction > 0m && ally.IsAlive && BlackFlowSpireTopiaRules.CombatStartLifeLoss(ally.CurrentHp, fraction) is > 0 and var loss)
+                    await CreatureCmd.Damage(context, ally, loss, ValueProp.Unblockable | ValueProp.Unpowered,
+                        dealer: null, cardSource: null, cardPlay: null);
+            }
+        }
+        catch
+        {
+            EndPractopia(combat);
+            throw;
+        }
+    }
+
+    internal static decimal SandstormAttackMultiplier(ICombatState combat, Creature dealer, decimal penalty) =>
+        Started.TryGetValue(combat, out var effects)
+            ? BlackFlowSpireTopiaRules.SandstormAttackMultiplier(effects.SandstormAlly, dealer, penalty) : 1m;
+
+    internal static void HideAllyVisual(ICombatState combat, Creature ally)
+    {
+        if (ally.Side == CombatSide.Player && Started.TryGetValue(combat, out var effects) && effects.HidesAllyVisuals
+            && BlackFlowSpireTopiaRules.GetCurrentPractopia(ActiveMap(combat)).Behavior?.HidesAllyVisualsInCombat == true
+            && NCombatRoom.Instance?.GetCreatureNode(ally)?.Visuals is { Visible: true } visuals)
+        {
+            effects.HiddenVisuals.Add(visuals);
+            visuals.Hide();
+        }
+    }
+
+    internal static void EndPractopia(ICombatState? combat)
+    {
+        if (combat == null || !Started.TryGetValue(combat, out var effects)) return;
+        foreach (var visuals in effects.HiddenVisuals)
+            if (GodotObject.IsInstanceValid(visuals)) visuals.Show();
+        Started.Remove(combat);
+    }
 
     internal static int SkillDiscount(ICombatState? combat, CardModel card) =>
         card.Type == CardType.Skill && ActiveMap(combat) is { Utopias.Count: > 0 } map
@@ -45,6 +110,74 @@ internal static class BlackFlowSpireTopiaCombat
         if (BlackFlowSpireTopiaRules.UpdateLockedDeckIndexes(progress, owner.NetId, index, removed))
             BlackFlowSpireGenerationService.MarkChanged(run, map, progress);
     }
+}
+
+[HarmonyPatch(typeof(Hook), nameof(Hook.BeforeCombatStart))]
+internal static class BlackFlowSpirePractopiaCombatStartPatch
+{
+    private static void Postfix(IRunState runState, ICombatState? combatState, ref Task __result)
+    {
+        if (runState is not RunState run || combatState == null
+            || BlackFlowSpireTopiaCombat.ActiveMap(combatState) is not { } map) return;
+        var (behavior, level) = BlackFlowSpireTopiaRules.GetCurrentPractopia(map);
+        if (behavior != null)
+            __result = HarmonyAsyncTaskBridge.After(__result, () => BlackFlowSpireTopiaCombat.BeginPractopia(combatState, map, run, behavior, level));
+    }
+}
+
+[HarmonyPatch(typeof(Hook), nameof(Hook.ModifyHandDraw))]
+internal static class BlackFlowSpirePractopiaDrawPatch
+{
+    private static void Postfix(ICombatState combatState, Player player, ref decimal __result)
+    {
+        if (combatState.CurrentSide == CombatSide.Player && player.PlayerCombatState is { } turn)
+            __result = BlackFlowSpireTopiaRules.HandDraw(BlackFlowSpireTopiaCombat.ActiveMap(combatState), turn.TurnNumber, __result);
+    }
+}
+
+[HarmonyPatch(typeof(Hook), nameof(Hook.AfterEnergyReset))]
+internal static class BlackFlowSpirePractopiaEnergyPatch
+{
+    private static void Postfix(ICombatState combatState, Player player, ref Task __result)
+    {
+        if (combatState.CurrentSide != CombatSide.Player || BlackFlowSpireTopiaCombat.ActiveMap(combatState) is not { } map) return;
+        var (behavior, level) = BlackFlowSpireTopiaRules.GetCurrentPractopia(map);
+        if (player.PlayerCombatState is not { } turn
+            || !BlackFlowSpireTopiaRules.IsPenaltyTurn(turn.TurnNumber, behavior?.GetEnergyLossIntervalTurns(level) ?? 0)) return;
+        __result = HarmonyAsyncTaskBridge.After(__result, () =>
+        {
+            var loss = BlackFlowSpireTopiaRules.EnergyLoss(map, turn.TurnNumber, turn.Energy);
+            return loss > 0 ? PlayerCmd.LoseEnergy(loss, player) : Task.CompletedTask;
+        });
+    }
+}
+
+[HarmonyPatch(typeof(Hook), nameof(Hook.AfterCreatureAddedToCombat))]
+internal static class BlackFlowSpirePractopiaSummonVisualPatch
+{
+    private static void Postfix(ICombatState combatState, Creature creature) =>
+        BlackFlowSpireTopiaCombat.HideAllyVisual(combatState, creature);
+}
+
+[HarmonyPatch(typeof(Hook), nameof(Hook.AfterCombatEnd))]
+internal static class BlackFlowSpirePractopiaCombatEndPatch
+{
+    private static void Prefix(ICombatState? combatState) => BlackFlowSpireTopiaCombat.EndPractopia(combatState);
+}
+
+[HarmonyPatch(typeof(CombatManager), "ProcessPendingLoss")]
+internal static class BlackFlowSpirePractopiaDefeatPatch
+{
+    private static void Prefix(CombatManager __instance, object __0)
+    {
+        if (__instance.IsAboutToLose) BlackFlowSpireTopiaCombat.EndPractopia(BlackFlowSpireNativeTurnAccess.State(__0));
+    }
+}
+
+[HarmonyPatch(typeof(CombatManager), nameof(CombatManager.Reset))]
+internal static class BlackFlowSpirePractopiaCombatResetPatch
+{
+    private static void Prefix(CombatManager __instance) => BlackFlowSpireTopiaCombat.EndPractopia(__instance.DebugOnlyGetState());
 }
 
 [HarmonyPatch(typeof(Hook), nameof(Hook.ModifyEnergyCostInCombat))]

@@ -45,7 +45,7 @@ public static class BlackFlowSpireConceptService
         var state = RequireState();
         if (state.CurrentRoom is not MerchantRoom) throw new InvalidOperationException("Concept parts can only be sold at a trader.");
         BlackFlowSpireGenerationService.ModifyEngine(state, engine => engine.DiscardConcept(id));
-        var gold = BlackFlowSpirePartService.FixedSaleGold;
+        var gold = BlackFlowSpirePartService.SaleGold(BlackFlowSpireGenerationService.GetActiveMap(state));
         await PlayerCmd.GainGold(gold, LocalContext.GetMe(state) ?? throw new InvalidOperationException("No local player."));
         if (BlackFlowSpireTeam.InCommand(state)) BlackFlowSpireTeam.RecordGold(state, gold);
         else RunManager.Instance.RewardSynchronizer.SyncLocalObtainedGold(gold);

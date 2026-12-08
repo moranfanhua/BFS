@@ -41,7 +41,7 @@ public static class BlackFlowSpireNodeInfoPresentation
             BlackFlowSpireNodeVisuals.BATTLE_SAVAGE_BUOY => BlackFlowSpireText.Get("MAP.BATTLE_SAVAGE_BUOY.rules"),
             _ => ""
         };
-        if (occupied && node.Content == BlackFlowSpireNodeContent.Light)
+        if (!view.IsMasked && occupied && node.Content == BlackFlowSpireNodeContent.Light)
             rules += "\n" + BlackFlowSpireText.Get("MAP.LIGHT.occupied_effect", ("ArrivalRadius", BlackFlowSpireVantageRules.ArrivalRadius(map)));
         var canEnter = BlackFlowSpireResidentRules.CanEnter(map, node);
         if (!view.IsMasked && !canEnter)

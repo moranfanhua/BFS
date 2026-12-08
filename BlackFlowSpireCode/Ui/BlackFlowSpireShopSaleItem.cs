@@ -19,13 +19,15 @@ internal sealed record BlackFlowSpireShopSaleItem(int Id, string Title, string D
     public static IReadOnlyList<BlackFlowSpireShopSaleItem> Get(RunState state)
     {
         var engine = BlackFlowSpireGenerationService.GetEngine(state);
+        var map = BlackFlowSpireGenerationService.GetActiveMap(state);
+        var fixedPrice = BlackFlowSpirePartService.SaleGold(map);
         return engine.Parts.Select(part => new BlackFlowSpireShopSaleItem(part.Id, BlackFlowSpirePartsUi.Title(part.Kind),
                 BlackFlowSpirePartsUi.Description(part.Kind), BlackFlowSpireShopParts.IconId(part.Kind), "processed",
-                BlackFlowSpirePartService.FixedSaleGold, part.RemainingUses, BlackFlowSpireProcessedParts.Get(part.Kind).Uses, engine.LoadedPartId == part.Id))
+                fixedPrice, part.RemainingUses, BlackFlowSpireProcessedParts.Get(part.Kind).Uses, engine.LoadedPartId == part.Id))
             .Concat(engine.NaturalParts.Select(part => new BlackFlowSpireShopSaleItem(part.Id, BlackFlowSpirePartsUi.NaturalTitle(part.Kind),
-                BlackFlowSpirePartsUi.NaturalDescription(part.Kind), BlackFlowSpireShopParts.IconId(part.Kind), "natural", BlackFlowSpireNaturalService.SaleGold(part))))
+                BlackFlowSpirePartsUi.NaturalDescription(part.Kind), BlackFlowSpireShopParts.IconId(part.Kind), "natural", BlackFlowSpireNaturalService.SaleGold(part, map))))
             .Concat(engine.ConceptParts.Select(part => new BlackFlowSpireShopSaleItem(part.Id, BlackFlowSpirePartsUi.ConceptTitle(part.Kind),
-                BlackFlowSpirePartsUi.ConceptDescription(part.Kind), BlackFlowSpireShopParts.IconId(part.Kind), "concept", BlackFlowSpirePartService.FixedSaleGold,
+                BlackFlowSpirePartsUi.ConceptDescription(part.Kind), BlackFlowSpireShopParts.IconId(part.Kind), "concept", fixedPrice,
                 Activations: part.RemainingActivations)))
             .OrderBy(part => part.Id).ToArray();
     }

@@ -1,0 +1,147 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Font" path="res://BlackFlowSpire/Fonts/Title.tres" id="bf_font_Title"]
+[ext_resource type="Script" path="res://BlackFlowSpire/Scripts/Map/BlackFlowSpireTopiaClearTip.gd" id="script"]
+[ext_resource type="Shader" path="res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_topia_flow.gdshader" id="flow_shader"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/bkg_tip.png" id="bkg_tip"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/bkg_tip_dissolve.png" id="bkg_dissolve"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/weather_bg.png" id="weather_bg"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Fx/img_uifx_common_flow_01.png" id="flow_01"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Fx/uifx_dissolve_1.png" id="dissolve_1"]
+
+[sub_resource type="ShaderMaterial" id="clear_line_mat"]
+shader = ExtResource("flow_shader")
+shader_parameter/flow_texture = ExtResource("flow_01")
+shader_parameter/dissolve_mask = ExtResource("dissolve_1")
+shader_parameter/flow_speed = Vector2(0.18, 0.0)
+shader_parameter/disturb_strength = 0.015
+shader_parameter/dissolve_amount = 0.16
+shader_parameter/dissolve_softness = 0.4
+shader_parameter/edge_boost = 0.18
+
+[node name="BlackFlowSpireTopiaClearTip" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="Canvas" type="Control" parent="."]
+layout_mode = 0
+offset_right = 1422.22
+offset_bottom = 800.0
+mouse_filter = 2
+
+[node name="Banner" type="Control" parent="Canvas"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 138.0
+offset_right = 300.0
+offset_bottom = 238.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="ImgBkg" type="TextureRect" parent="Canvas/Banner"]
+modulate = Color(0.91, 0.91, 0.91, 1)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -217.5
+offset_top = -65.5
+offset_right = 217.5
+offset_bottom = 65.5
+mouse_filter = 2
+texture = ExtResource("bkg_tip")
+expand_mode = 1
+
+[node name="Line" type="TextureRect" parent="Canvas/Banner"]
+material = SubResource("clear_line_mat")
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -208.4
+offset_top = -65.5
+offset_right = 226.6
+offset_bottom = 65.5
+mouse_filter = 2
+texture = ExtResource("bkg_dissolve")
+expand_mode = 1
+
+[node name="IconBg" type="TextureRect" parent="Canvas/Banner"]
+modulate = Color(0.18, 0.06, 0.07, 0.94)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -250.4
+offset_top = -75.7
+offset_right = -106.4
+offset_bottom = 68.3
+mouse_filter = 2
+texture = ExtResource("weather_bg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MainIcon" type="TextureRect" parent="Canvas/Banner"]
+modulate = Color(1, 1, 1, 1)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -224.0
+offset_top = -34.1
+offset_right = -151.0
+offset_bottom = 38.9
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SubIcon" type="TextureRect" parent="Canvas/Banner"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -167.1
+offset_top = 20.2
+offset_right = -135.1
+offset_bottom = 52.2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextInfo" type="RichTextLabel" parent="Canvas/Banner"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -114.2
+offset_top = -14.0
+offset_right = 166.7
+offset_bottom = 26.0
+theme_override_colors/default_color = Color(0.05, 0.05, 0.05, 1)
+theme_override_fonts/normal_font = ExtResource("bf_font_Title")
+theme_override_font_sizes/normal_font_size = 19
+bbcode_enabled = true
+fit_content = true
+scroll_active = false

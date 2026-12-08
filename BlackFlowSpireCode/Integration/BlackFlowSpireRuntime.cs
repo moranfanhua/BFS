@@ -291,7 +291,7 @@ public static partial class BlackFlowSpireRuntime
             Task Enter() => manager.EnterMapPointInternal(progress.StepsTaken, state.Map.GetPoint(coordinate)!.PointType, preFinishedRoom, saveGame);
             var engine = BlackFlowSpireGenerationService.GetEngine(state);
             if (!saveGame && BlackFlowSpireTeam.IsOnline && !BlackFlowSpireTeam.InCommand(state) &&
-                (progress.PendingPartReward != null || progress.PendingTopiaOriginium > 0
+                (progress.PendingPartReward != null || progress.PendingTopiaOriginium > 0 || progress.PendingTopiaTransit != default
                     || engine.PendingConceptRewards.Count != 0 || engine.Collectibles.PendingGold > 0))
                 await BlackFlowSpireTeam.RestorePendingRoom(state, Enter);
             else
@@ -403,7 +403,7 @@ public static partial class BlackFlowSpireRuntime
                 if (history != null) progress.HistoryIndexes[node.Id] = history.Count - 1;
                 BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
             }
-            await BlackFlowSpireCollectibleService.SettleGold(state, map, replicated: BlackFlowSpireTeam.IsOnline);
+            await BlackFlowSpirePartService.SettleMovementRewards(state, map, progress);
             await SaveManager.Instance.SaveRun(null);
             Entry.Logger.Info($"[BlackFlowSpire] Passage resolved: teleport={usePassage}, position={result.NodeId}, AP={result.ActionPointsRemaining}");
         }

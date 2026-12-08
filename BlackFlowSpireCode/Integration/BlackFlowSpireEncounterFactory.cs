@@ -2,6 +2,7 @@ using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Stages;
 using BlackFlowSpire.Persistence;
+using BlackFlowSpire.Topia;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -141,8 +142,10 @@ internal static class BlackFlowSpireEncounterFactory
             var collectibles = BlackFlowSpireCollectibleService.GetInventory(run);
             var multiplier = BlackFlowSpireCollectibleRules.EnemyLife(collectibles, run.CurrentActIndex)
                 * BlackFlowSpireCollectibleRules.SpecialEnemyLifeMultiplier(collectibles, SpecialKind(combat.Encounter));
-            if (BlackFlowSpireGenerationService.GetActiveMap(run) is { Utopias.Count: > 0 } map)
-                multiplier *= BlackFlowSpireTopiaCombat.EnemyStatMultiplier(run, map);
+            var map = BlackFlowSpireGenerationService.GetActiveMap(run);
+            var (practopia, level) = BlackFlowSpireTopiaRules.GetCurrentPractopia(map);
+            if (practopia != null) multiplier *= practopia.GetEnemyLifeMultiplier(level);
+            if (map is { Utopias.Count: > 0 }) multiplier *= BlackFlowSpireTopiaCombat.EnemyStatMultiplier(run, map);
             if (multiplier != 1m)
             {
                 hp = Math.Max(1, (int)decimal.Round(hp * multiplier, 0, MidpointRounding.AwayFromZero));

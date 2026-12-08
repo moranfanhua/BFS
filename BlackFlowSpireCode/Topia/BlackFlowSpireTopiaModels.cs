@@ -1,3 +1,5 @@
+using BlackFlowSpire.Parts;
+
 namespace BlackFlowSpire.Topia;
 
 public enum BlackFlowSpireTopiaPositiveKind { None, Good, Bad }
@@ -24,5 +26,22 @@ public sealed class BlackFlowSpireTopiaState
 }
 
 public sealed record BlackFlowSpireTopiaClearNotice(string PractopiaId, string? SubPractopiaId);
+
+public readonly record struct BlackFlowSpireTopiaTransit(int OriginiumDelta, int ShieldDelta, int LifeDelta, int NaturalAppraisalDelta)
+{
+    internal BlackFlowSpireTopiaTransit Add(BlackFlowSpireSubPractopiaBehavior sub) =>
+        new(OriginiumDelta + sub.TransitOriginiumDelta, ShieldDelta + sub.TransitShieldDelta,
+            LifeDelta + sub.TransitLifeDelta, NaturalAppraisalDelta + sub.TransitNaturalAppraisalDelta);
+
+    internal int GoldLoss(int gold, int goldPerOriginium) =>
+        (int)Math.Clamp(-(long)OriginiumDelta * goldPerOriginium, 0, gold);
+
+    internal (int Life, int Shield) Apply(int life, int shield, BlackFlowSpireEngineInventory inventory)
+    {
+        if (NaturalAppraisalDelta != 0)
+            foreach (var part in inventory.NaturalParts) part.Adjust(NaturalAppraisalDelta);
+        return (LifeDelta == 0 ? life : Math.Max(1, life + LifeDelta), Math.Max(0, shield + ShieldDelta));
+    }
+}
 
 public readonly record struct BlackFlowSpireTopiaAreaTile(int GridX, int GridY, int Mask);

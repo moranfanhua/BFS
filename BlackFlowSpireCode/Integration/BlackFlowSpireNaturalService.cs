@@ -1,6 +1,8 @@
 using BlackFlowSpire.Collectibles;
+using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Parts;
 using BlackFlowSpire.Persistence;
+using BlackFlowSpire.Topia;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Gold;
@@ -36,7 +38,8 @@ public static class BlackFlowSpireNaturalService
         await BlackFlowSpirePartService.SaveAndRefresh(state);
     }
 
-    public static int SaleGold(BlackFlowSpireNaturalPart part) => checked(part.Appraisal * BlackFlowSpirePartService.GoldPerOriginium);
+    public static int SaleGold(BlackFlowSpireNaturalPart part, BlackFlowSpireMap? map = null) =>
+        BlackFlowSpireTopiaRules.PartSaleGold(map, checked(part.Appraisal * BlackFlowSpirePartService.GoldPerOriginium));
 
     public static async Task Sell(int id)
     {
@@ -44,7 +47,7 @@ public static class BlackFlowSpireNaturalService
         if (state.CurrentRoom is not MerchantRoom) throw new InvalidOperationException("Natural parts can only be sold at a trader.");
         var part = BlackFlowSpireGenerationService.GetEngine(state).NaturalParts.FirstOrDefault(part => part.Id == id)
             ?? throw new ArgumentException("Unknown natural part.", nameof(id));
-        var gold = SaleGold(part);
+        var gold = SaleGold(part, BlackFlowSpireGenerationService.GetActiveMap(state));
         BlackFlowSpireGenerationService.ModifyEngine(state, engine => engine.DiscardNatural(id));
         BlackFlowSpireConceptService.NaturalSold(state, part.Appraisal);
         if (gold > 0)

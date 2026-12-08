@@ -7,10 +7,14 @@ public abstract class BlackFlowSpireSubPractopiaBehavior : BlackFlowSpireTopiaBe
     public virtual string Type => Id;
     public virtual string IconId => Id;
     public virtual bool IsPositive => false;
+    public virtual int TransitOriginiumDelta => 0;
+    public virtual int TransitShieldDelta => 0;
+    public virtual int TransitLifeDelta => 0;
+    public virtual int TransitNaturalAppraisalDelta => 0;
 
     public BlackFlowSpireSubPractopiaDefinition ToDefinition()
     {
-        var key = $"WEATHER.SUB.{Id}";
+        var key = $"TOPIA.SUB.{Id}";
         return new(Id, Type, IconId, IsPositive, $"{key}.name", $"{key}.function_desc", $"{key}.desc");
     }
 }

@@ -170,7 +170,7 @@ public static class BlackFlowSpireMapUi
 
         foreach (var node in map.Nodes)
         {
-            var view = BlackFlowSpireNodePresentation.Get(node, bossTitle: bossTitle);
+            var view = BlackFlowSpireNodePresentation.GetMapMarker(node, bossTitle, map);
             var occupied = BlackFlowSpireResidentRules.Occupant(map, node.Id) != null;
             var isCurrent = node.Id == map.PositionNodeId;
             var enabled = IsReachable(node, routes);

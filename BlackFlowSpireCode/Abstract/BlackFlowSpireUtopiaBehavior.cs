@@ -22,7 +22,7 @@ public abstract class BlackFlowSpireUtopiaBehavior : BlackFlowSpireTopiaBehavior
 
     public BlackFlowSpireUtopiaDefinition ToDefinition()
     {
-        var key = $"WEATHER.VARIATION.{Id}";
+        var key = $"TOPIA.VARIATION.{Id}";
         return new(Id, Category, IconId, $"{key}.outer_name", $"{key}.inner_name", $"{key}.function_desc", $"{key}.desc");
     }
 }
