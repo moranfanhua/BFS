@@ -10,16 +10,13 @@ BlackFlowSpire（黑流尖塔）是《杀戮尖塔 2》的 Mod，将《明日方
 
 ## 项目结构
 
-| 路径 | 用途 |
-| --- | --- |
-| `project.godot`、`BlackFlowSpire.csproj`、`BlackFlowSpire.sln` | Godot 工程、C# 主项目和解决方案。 |
-| `BlackFlowSpireCode/` | Mod 的 C# 源码。`Entry.cs` 是入口；`Abstract/` 存放全部可扩展玩法域的抽象基类；五大玩法域独立位于顶层并采用反射自动注册：`Collectibles/`（藏品）、`Parts/`（零件）、`Topia/`（实托邦与乌托邦）、`Incidents/`（不期而遇事件）、`Stages/`（关卡）；`Map/` 负责地图生成、探索规则、表现与序列化；`Combat/`、`Shop/`、`Persistence/`、`Integration/`、`Ui/`、`Audio/`、`Commands/` 分别负责战斗、商店、存档、原版对接、UI、音频和调试命令。 |
-| `BlackFlowSpire/` | Mod 的 Godot 资源。`Scenes/` 存放 `.tscn` 场景，`Scripts/`、`Shaders/`、`Materials/`、`Animations/` 支撑界面表现，`Images/`、`Fonts/`、`Audio/` 存放素材，`Data/` 和 `localization/` 存放数据与中英文案。 |
-| `artifacts/arknights-blackflow/` | 《明日方舟》黑流树海的本地解包参考，按功能归档原贴图、预制体、动画和已有的反编译记录。 |
-| `dllsrc/sts2/`、`dllsrc/`、`dll/` | `dllsrc/sts2/` 是《杀戮尖塔 2》的反编译源码；`dllsrc/` 也保存框架参考源码，`dll/` 存放本地编译依赖。 |
-| `tests/BlackFlowSpire.Tests/`、`tools/` | 本地测试，以及资源核对、地图生成与预览、音频和打包工具。 |
-| `build.ps1`、`install-local.ps1` | 本地构建和安装入口。Mod 包输出到 `artifacts/mods/BlackFlowSpire/`。 |
-| `README.md`、`docs/PROTOCOLS.md`、`docs/ASSETS.md`、`docs/local/` | 安装和构建说明、各玩法模块扩展协议、素材索引、本地开发与解包记录。 |
+| 路径 | 来源 | 用途 |
+| --- | --- | --- |
+| `project.godot`、`BlackFlowSpire.csproj`、`BlackFlowSpire.sln` | 公开仓库 | Godot 工程、C# 主项目和解决方案。 |
+| `BlackFlowSpireCode/` | 公开仓库 | Mod 的 C# 源码。`Entry.cs` 是入口；`Abstract/` 存放全部可扩展玩法域的抽象基类；五大玩法域独立位于顶层并采用反射自动注册：`Collectibles/`（藏品）、`Parts/`（零件）、`Topia/`（实托邦与乌托邦）、`Incidents/`（不期而遇事件）、`Stages/`（关卡）；`Map/` 负责地图生成、探索规则、表现与序列化；`Combat/`、`Shop/`、`Persistence/`、`Integration/`、`Ui/`、`Audio/`、`Commands/` 分别负责战斗、商店、存档、原版对接、UI、音频和调试命令。 |
+| `BlackFlowSpire/` | 公开仓库 | Mod 的 Godot 资源。`Scenes/` 存放 `.tscn` 场景，`Scripts/`、`Shaders/`、`Materials/`、`Animations/` 支撑界面表现，`Images/`、`Fonts/`、`Audio/` 存放素材，`Data/` 和 `localization/` 存放数据与中英文案。 |
+| `README.md`、`docs/PROTOCOLS.md`、`docs/ASSETS.md` | 公开仓库 | 安装和构建说明、各玩法模块扩展协议、素材索引。 |
+| `dll/`、`dllsrc/` | 开发者本地准备 | `dll/` 存放构建必需的游戏 DLL 与 RitsuLib 依赖（按 `README.md` 准备）；`dllsrc/` 为可选的反编译与框架参考源码。 |
 
 ## 项目约定
 

@@ -36,7 +36,7 @@
 - **抽象基类**：`BlackFlowSpireCode/Abstract/BlackFlowSpireCollectibleBehavior.cs`
 - **注册表与规则**：`BlackFlowSpireCode/Collectibles/BlackFlowSpireCollectibleRegistry.cs`、`BlackFlowSpireCollectibleRules.cs`
 - **数据表**：`BlackFlowSpire/Data/collectibles.json`、`BlackFlowSpire/localization/{zhs,eng}/collectibles.json`
-- **调试命令**：`blackflowspire_collectible`
+- **调试命令**：`blackflowspire_collectible`（示例：`blackflowspire_collectible list`、`blackflowspire_collectible give 1`）
 
 ### 新增或修改藏品步骤
 
@@ -61,7 +61,7 @@
   - 自然零件：`BlackFlowSpireNaturalPartBehavior`
   - 概念零件：`BlackFlowSpireConceptPartBehavior`
 - **注册表与目录**：`BlackFlowSpireCode/Parts/BlackFlowSpirePartRegistry.cs`（`BlackFlowSpireProcessedParts`、`BlackFlowSpireNaturalParts`、`BlackFlowSpireConceptParts`、`BlackFlowSpireShopParts` 全部由注册表派生，单一数据源）
-- **调试命令**：`blackflowspire_part`
+- **调试命令**：`blackflowspire_part`（示例：`blackflowspire_part list`、`blackflowspire_part give <kind>`）
 
 ### 三类零件的扩展契约
 
@@ -75,7 +75,8 @@
 3. **概念零件（`Parts/Definitions/Concept/`）**：
    - 在 `BlackFlowSpireConceptPartKind` 声明枚举项，继承 `BlackFlowSpireConceptPartBehavior`。
    - 指定 `Kind`、`IconId`、`Trigger`、`PurchaseOriginium`，按需重写 `Activations`（`null` 表示无限次）、`AttackSpeed`、`VictoryRelics`、`Relics`、`RareRelics`、`Shield`、`ProcessedParts`、`RevealAll`，或自定义 `MatchesArrival`、`MatchesNaturalSale`、`ApplyEffects`。
-4. **约束**：每个枚举值必须有且仅有一个对应子类，`IconId` 全局唯一，否则注册表初始化会直接报错。
+4. **资源与本地化**：新增零件还需将图标放入 `BlackFlowSpire/Images/Parts/<IconId>.png`，并在 `BlackFlowSpire/localization/{zhs,eng}/parts.json` 添加对应的名称和说明文案。
+5. **约束**：每个枚举值必须有且仅有一个对应子类，`IconId` 全局唯一，否则注册表初始化会直接报错。
 
 ---
 
@@ -88,7 +89,7 @@
   - 乌托邦：`BlackFlowSpireUtopiaBehavior`
 - **注册表、规则与钩子**：`BlackFlowSpireTopiaRegistry.cs`、`BlackFlowSpireTopiaCatalog.cs`、`BlackFlowSpireTopiaRules.cs`、`Integration/BlackFlowSpireTopiaPatches.cs`
 - **资源与本地化**：`BlackFlowSpire/Images/Map/Topia/`、`BlackFlowSpire/Scenes/Map/BlackFlowSpire*Topia*.tscn`、`BlackFlowSpire/Scripts/Map/BlackFlowSpire*Topia*.gd`、`BlackFlowSpire/Shaders/Map/BlackFlowSpire_topia_*.gdshader`、`BlackFlowSpire/localization/{zhs,eng}/topia.json`（键前缀 `BLACK_FLOW_SPIRE.TOPIA.*`）
-- **调试命令**：`blackflowspire_topia`
+- **调试命令**：`blackflowspire_topia`（示例：`blackflowspire_topia`、`blackflowspire_topia utopia utopia_01`）
 
 ### 生效范围与刷新约束
 
@@ -100,7 +101,7 @@
    - **仅在误入奇境/黑潭特殊地图（`BlackFlowSpireGenerationOptions.IsPortalMap == true`）随机刷新**；普通楼层不会随机刷乌托邦（但可通过 `blackflowspire_topia utopia <id>` 手动挂载调试）。
    - 随机池通过 `IsEligibleForRandomPool(bool isMultiplayer)` 过滤（例如 `Utopia04` 在单人模式下自动排除）。
    - 覆盖当前层所有节点；战后牌库锁定（如 `Utopia08`）记录在 `BlackFlowSpireExplorationProgress.UtopiaLockedDeckIndexes`，随换层自动清空，并在中途增删牌库时通过 `UpdateLockedDeckIndexes` 保持索引同步。
-3. **动态覆盖**：`BlackFlowSpireTopiaRegistry` 支持通过 `Register`/`Unregister` 注册等级级或系列级覆盖效果，派发优先级为 **具体等级覆盖 > 系列覆盖 > 内置子类行为**。
+3. **动态覆盖范围**：`BlackFlowSpireTopiaRegistry` 支持通过 `Register`/`Unregister` 注册等级级或系列级覆盖效果，派发优先级为 **具体等级覆盖 > 系列覆盖 > 内置子类行为**。**注意**：该动态覆盖机制仅作用于生命周期回调（`IBlackFlowSpireTopiaEffect`：`OnFloorEntered`、`OnAffectedNodePassed`、`OnNodeCompleted`、`OnTopiaCleared`）；攻防/生命倍率、零件售价倍率、商店槽位缩减等数值规则直接读取内置子类行为，不会被 `Register` 替换。
 
 ---
 
@@ -136,6 +137,7 @@
 
 1. 在 `BlackFlowSpireCode/Stages/Definitions/` 新建 `<Name>Stage.cs`（命名空间 `BlackFlowSpire.Stages.Definitions`），继承 `BlackFlowSpirePairedStageDefinition`（普通/紧急成对关卡）或 `BlackFlowSpireBossStageDefinition`（Boss 关卡）。
 2. 填写唯一的家族 `Id`、所属 `Region` 以及各 `BlackFlowSpireStageVersionDefinition`（唯一 `Id`、`SourceEncounterId`、本地化键、血量/攻击曲线 `Balance`、`MonsterRules` 等）。
+   - **Boss 匹配约束**：新增 Boss 关卡时，`SourceEncounterId` 必须唯一匹配游戏实际选中的 Boss 遭遇 ID；复用已有 Boss 的 `SourceEncounterId` 会导致地图生成阶段找不到唯一关卡。
 3. `BlackFlowSpireStageRegistry` 会自动发现当前程序集内所有非抽象关卡子类并校验家族 `Id` 与版本 `Id` 唯一性，无需手动维护列表。
 4. 外部扩展或测试程序集仍可通过 `BlackFlowSpireStageCatalog.Register(...)` 在初始化阶段显式注册额外关卡。
 
@@ -157,5 +159,10 @@
 
 1. **C# 编译**：按 `README.md` 配置好 `dll/` 后运行 `dotnet build BlackFlowSpire.csproj -c ExportRelease -r win-x64`，确认 0 错误。
 2. **Godot PCK 导出**：用 Godot 4.5.1 .NET 打开 `project.godot`，使用 `BlackFlowSpire PCK` 预设导出 `BlackFlowSpire.pck`，确认导出过程无报错、无缺失资源或脚本错误。
-3. **游戏内联调验证**：将导出的 `BlackFlowSpire.dll`、`BlackFlowSpire.pck`、`mod_manifest.json` 放入游戏 `mods/BlackFlowSpire/` 目录，可使用内置调试命令（`blackflowspire_collectible`、`blackflowspire_part`、`blackflowspire_topia`、`blackflowspire_hope` 等）快速验证新增内容。
+3. **游戏内联调验证**：将导出的 `BlackFlowSpire.dll`、`BlackFlowSpire.pck`、`mod_manifest.json` 放入游戏 `mods/BlackFlowSpire/` 目录，可使用内置调试命令快速验证新增内容（均继承 `BlackFlowSpireConsoleCmd`，统一前缀 `blackflowspire_`）：
+   - `blackflowspire_collectible list` / `blackflowspire_collectible give 1`
+   - `blackflowspire_part list` / `blackflowspire_part give <kind>`
+   - `blackflowspire_topia` / `blackflowspire_topia utopia utopia_01`
+   - `blackflowspire_hope +10`
+   - `blackflowspire_reveal` / `blackflowspire_free_move on`
 4. **本地化核对**：确认 `BlackFlowSpire/localization/zhs/` 与 `eng/` 下新增或修改的键名一致、JSON 格式合法。
