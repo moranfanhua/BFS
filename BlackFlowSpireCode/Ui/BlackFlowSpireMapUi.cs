@@ -75,7 +75,7 @@ public static class BlackFlowSpireMapUi
             var start = Position(node);
             var distance = start.DistanceTo(Position(other));
             var road = roadScene.Instantiate<Control>();
-            road.Size = new Vector2(46, Math.Max(1, distance - 56));
+            road.Size = new Vector2(46, Math.Max(1, distance));
             road.Position = (start + Position(other)) / 2 - road.Size / 2;
             road.PivotOffset = road.Size / 2;
             road.Rotation = (Position(other) - start).Angle() - Mathf.Pi / 2;

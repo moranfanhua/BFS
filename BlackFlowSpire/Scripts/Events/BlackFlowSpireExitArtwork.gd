@@ -6,6 +6,9 @@ var _time := 0.0
 var _ambient_time := 0.0
 var _materials: Array[ShaderMaterial] = []
 const DURATION := 4.65
+const LEAVE_DURATION := 0.33333334
+var _leaving := false
+var _leave_time := 0.0
 
 func _ready() -> void:
 	_data = JSON.parse_string(FileAccess.get_file_as_string("res://BlackFlowSpire/Data/Events/exit-entry.json"))
@@ -25,8 +28,28 @@ func bind_background(texture: Texture2D) -> void:
 
 func _process(delta: float) -> void:
 	_ambient_time += delta
-	seek_entry(minf(_time + delta, DURATION))
+	if _leaving:
+		_leave_time = minf(_leave_time + delta, LEAVE_DURATION)
+		seek_leave(_leave_time)
+	else:
+		seek_entry(minf(_time + delta, DURATION))
 	for material in _materials: material.set_shader_parameter("preview_time", _ambient_time)
+
+# Original rl06_choice_scene_leave root m_Alpha curve: 1.0 -> 0.0 over 0.33333334s (slope -3.0).
+func play_leave() -> void:
+	_leaving = true
+	_leave_time = 0.0
+	seek_leave(0.0)
+	set_process(true)
+
+func reset_leave() -> void:
+	_leaving = false
+	_leave_time = 0.0
+	modulate.a = 1.0
+
+func seek_leave(at: float) -> void:
+	var t := clampf(at / LEAVE_DURATION, 0.0, 1.0)
+	modulate.a = clampf(_hermite(1.0, 0.0, -3.0, -3.0, t, LEAVE_DURATION), 0.0, 1.0)
 
 func seek_entry(at: float) -> void:
 	_time = at

@@ -9,9 +9,12 @@ const CHOICE_SPACING := 20.0
 const CHOICE_SCROLL_PADDING := 30.0
 const TEXT_INTERVAL := 0.04
 const INTRO_BLOCK_TIME := 2.0
+const LEAVE_DURATION := 0.33333334
 
 var _elapsed := 0.0
 var _busy := false
+var _leaving := false
+var _leave_tween: Tween
 var _selected := -1
 var _complete_text := false
 var _choice_layout: Dictionary
@@ -59,6 +62,12 @@ func bind_story(background: Texture2D, title: String, description: String) -> vo
 	_description.text = description
 
 func configure_choices(count: int) -> void:
+	if _leaving:
+		_leaving = false
+		if _leave_tween: _leave_tween.kill()
+		$Canvas/Artwork.reset_leave()
+		$Canvas/Story.modulate.a = 1.0
+		_leave.modulate.a = 1.0
 	if _result:
 		_result = false
 		_choices.show()
@@ -142,11 +151,21 @@ func show_result(leave_tooltip: String) -> void:
 	_update_intro()
 
 func _on_leave_pressed() -> void:
+	if _leaving:
+		return
 	if _is_typing():
 		_result_elapsed = _description.get_total_character_count() * TEXT_INTERVAL
 		_description.visible_characters = -1
 		return
-	leave_pressed.emit()
+	_leaving = true
+	_update_buttons()
+	$Canvas/Artwork.play_leave()
+	if _leave_tween:
+		_leave_tween.kill()
+	_leave_tween = create_tween().set_parallel(true)
+	_leave_tween.tween_property($Canvas/Story, "modulate:a", 0.0, LEAVE_DURATION)
+	_leave_tween.tween_property(_leave, "modulate:a", 0.0, LEAVE_DURATION)
+	_leave_tween.chain().tween_callback(func(): leave_pressed.emit())
 
 func _is_typing() -> bool:
 	return _description.visible_characters >= 0 and _description.visible_characters < _description.get_total_character_count()
@@ -232,6 +251,9 @@ func _process(delta: float) -> void:
 	_update_intro()
 
 func _update_intro() -> void:
+	if _leaving:
+		_update_buttons()
+		return
 	# Native scene curves drive the artwork; the separate intro panel uses its
 	# serialized 0.6-second slide and 0.04-second typewriter settings.
 	var intro := clampf((_elapsed - 1.0) / 0.6, 0.0, 1.0)
@@ -260,8 +282,8 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 func _update_buttons() -> void:
-	_leave.disabled = _busy or _elapsed < INTRO_BLOCK_TIME
+	_leave.disabled = _busy or _leaving or _elapsed < INTRO_BLOCK_TIME
 	for i in _choices.get_child_count():
 		var option := get_choice(i)
-		option.disabled = _busy or _result or _elapsed < INTRO_BLOCK_TIME or not option.get_meta("available", true)
+		option.disabled = _busy or _leaving or _result or _elapsed < INTRO_BLOCK_TIME or not option.get_meta("available", true)
 		option.get_node("Confirm").disabled = option.disabled

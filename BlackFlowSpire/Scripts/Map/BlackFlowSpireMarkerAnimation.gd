@@ -30,6 +30,13 @@ static func apply(root: Node2D, clip: Dictionary, at: float) -> void:
 		var value: Variant = sample(track,at)
 		var attribute: String = track.attribute
 		if attribute == "m_Alpha": node.modulate.a=clampf(float(value),0.0,1.0)
+		elif attribute == "m_IsActive": node.visible=float(value)>0.5
+		elif attribute.begins_with("m_Color.") and node is CanvasItem:
+			var channel := "rgba".find(attribute.right(1))
+			if channel >= 0:
+				var c: Color = node.self_modulate
+				c[channel] = clampf(float(value),0.0,1.0)
+				node.self_modulate = c
 		elif attribute == "m_ScaleCurves": node.scale=Vector2(value.x,value.y)
 		elif attribute == "m_RotationCurves": node.rotation=-2.0*atan2(value.z,value.w)
 		elif attribute == "m_AnchoredPosition.y":

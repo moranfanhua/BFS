@@ -8,6 +8,8 @@ uniform float disturb_strength = 0.035;
 uniform float dissolve_amount = 0.18;
 uniform float dissolve_softness = 0.35;
 uniform float edge_boost = 0.25;
+uniform float intensity = 1.2;
+uniform float alpha_boost = 1.0;
 uniform bool animate = true;
 
 void fragment() {
@@ -19,7 +21,7 @@ void fragment() {
 	float mask = texture(dissolve_mask, UV + flow_speed * t * 0.5).r;
 	float fade = smoothstep(dissolve_amount, dissolve_amount + dissolve_softness, mask);
 	float edge = (1.0 - fade) * smoothstep(dissolve_amount * 0.6, dissolve_amount + 0.08, mask);
-	base.rgb += COLOR.rgb * edge * edge_boost;
-	base.a *= mix(0.65, 1.0, fade);
+	base.rgb = clamp(base.rgb * intensity + COLOR.rgb * edge * edge_boost, vec3(0.0), vec3(1.0));
+	base.a = clamp(base.a * alpha_boost * mix(0.85, 1.0, fade), 0.0, 1.0);
 	COLOR = base;
 }

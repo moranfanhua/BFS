@@ -1,12 +1,22 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://BlackFlowSpire/Scripts/Map/BlackFlowSpireMapRoad.gd" id="layout"]
 [ext_resource type="Shader" path="res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_map_road.gdshader" id="shader"]
 [ext_resource type="Shader" path="res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_map_route.gdshader" id="route_shader"]
+[ext_resource type="Shader" path="res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_map_route_weather.gdshader" id="weather_shader"]
+[ext_resource type="Shader" path="res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_map_route_weather_add.gdshader" id="weather_add_shader"]
 [ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Roads/img_uifx_basicmask_09.png" id="mask_a"]
 [ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Roads/lava_line_grow_dissolve.png" id="mask_b"]
 [ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Roads/path_find_full.png" id="route"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Roads/path_find_line.png" id="route_line"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Roads/path_find_arrow.png" id="route_arrow"]
 [ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Roads/img_uifx_basicmask_01.png" id="route_mask"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Roads/bad_weather_bubble_disturb.png" id="bad_disturb"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Roads/img_fx_flow_03.png" id="fx_flow_03"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Roads/good_weather_disturb.png" id="good_disturb"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Roads/good_weather_disturb_rotate.png" id="good_disturb_rot"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Roads/glass_disturb.png" id="glass_disturb"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Roads/img_uifx_disturb_01.png" id="uifx_disturb"]
 [ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Roads/lava_line_1.png" id="shape"]
 
 [sub_resource type="ShaderMaterial" id="road_material"]
@@ -19,6 +29,152 @@ shader_parameter/passable = true
 [sub_resource type="ShaderMaterial" id="route_material"]
 shader = ExtResource("route_shader")
 shader_parameter/dissolve_texture = ExtResource("route_mask")
+
+[sub_resource type="ShaderMaterial" id="bad_bg_mat"]
+shader = ExtResource("weather_shader")
+shader_parameter/dissolve_one_texture = ExtResource("route_mask")
+shader_parameter/dissolve_two_texture = ExtResource("bad_disturb")
+shader_parameter/distortion_texture = ExtResource("fx_flow_03")
+shader_parameter/has_dissolve_one = true
+shader_parameter/has_dissolve_two = true
+shader_parameter/has_distortion = true
+shader_parameter/distortion_signed = true
+shader_parameter/dissolve_two_st = Vector4(0.31, 1.31, 0, 0)
+shader_parameter/distortion_st = Vector4(2.31, 1, 0, 0)
+shader_parameter/dissolve_two_speed = Vector2(-0.02, -0.15)
+shader_parameter/distortion_speed = Vector2(0.21, -0.18)
+shader_parameter/distortion_strength = Vector2(-0.16, 0.08)
+shader_parameter/threshold_one = 1.0
+shader_parameter/smoothness_one = 0.54
+shader_parameter/threshold_two = 0.291
+shader_parameter/smoothness_two = 0.496
+shader_parameter/tint = Color(1, 1, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="bad_add_mat"]
+shader = ExtResource("weather_shader")
+shader_parameter/dissolve_one_texture = ExtResource("route_mask")
+shader_parameter/dissolve_two_texture = ExtResource("bad_disturb")
+shader_parameter/distortion_texture = ExtResource("bad_disturb")
+shader_parameter/has_dissolve_one = true
+shader_parameter/has_dissolve_two = true
+shader_parameter/has_distortion = true
+shader_parameter/distortion_signed = true
+shader_parameter/dissolve_two_st = Vector4(0.31, 1.31, 0, 0)
+shader_parameter/distortion_st = Vector4(0.54, 4.25, -0.58, 0)
+shader_parameter/dissolve_two_speed = Vector2(-0.02, -0.15)
+shader_parameter/distortion_speed = Vector2(-0.15, -0.5)
+shader_parameter/distortion_strength = Vector2(0.14, 0)
+shader_parameter/threshold_one = 1.0
+shader_parameter/smoothness_one = 0.54
+shader_parameter/threshold_two = 0.291
+shader_parameter/smoothness_two = 0.664
+shader_parameter/tint = Color(1, 1, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="bad_arrow_mat"]
+shader = ExtResource("weather_shader")
+shader_parameter/dissolve_one_texture = ExtResource("route_mask")
+shader_parameter/distortion_texture = ExtResource("bad_disturb")
+shader_parameter/has_dissolve_one = true
+shader_parameter/has_dissolve_two = false
+shader_parameter/has_distortion = false
+shader_parameter/threshold_one = 1.0
+shader_parameter/smoothness_one = 0.54
+shader_parameter/tint = Color(1, 1, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="bad_arrow_add_mat"]
+shader = ExtResource("weather_shader")
+shader_parameter/dissolve_one_texture = ExtResource("route_mask")
+shader_parameter/distortion_texture = ExtResource("bad_disturb")
+shader_parameter/has_dissolve_one = true
+shader_parameter/has_dissolve_two = false
+shader_parameter/has_distortion = true
+shader_parameter/distortion_signed = true
+shader_parameter/distortion_st = Vector4(1.26, 2, 0, 0)
+shader_parameter/distortion_speed = Vector2(-0.21, -0.18)
+shader_parameter/distortion_strength = Vector2(0.1, 0)
+shader_parameter/threshold_one = 1.0
+shader_parameter/smoothness_one = 0.54
+shader_parameter/tint = Color(1, 1, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="good_vert_bg_mat"]
+shader = ExtResource("weather_shader")
+shader_parameter/dissolve_one_texture = ExtResource("route_mask")
+shader_parameter/dissolve_two_texture = ExtResource("good_disturb")
+shader_parameter/distortion_texture = ExtResource("good_disturb")
+shader_parameter/has_dissolve_one = true
+shader_parameter/has_dissolve_two = true
+shader_parameter/has_distortion = true
+shader_parameter/distortion_signed = true
+shader_parameter/dissolve_two_st = Vector4(1, 0.71, 0, 0)
+shader_parameter/distortion_st = Vector4(0.3, 1, 0, 0)
+shader_parameter/dissolve_two_speed = Vector2(-0.1, 0)
+shader_parameter/distortion_speed = Vector2(-0.1, 0)
+shader_parameter/distortion_strength = Vector2(0.12, 0.02)
+shader_parameter/threshold_one = 1.0
+shader_parameter/smoothness_one = 0.447
+shader_parameter/threshold_two = 0.156
+shader_parameter/smoothness_two = 0.3
+shader_parameter/tint = Color(1, 1, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="good_vert_add_mat"]
+shader = ExtResource("weather_add_shader")
+shader_parameter/dissolve_one_texture = ExtResource("route_mask")
+shader_parameter/dissolve_two_texture = ExtResource("uifx_disturb")
+shader_parameter/distortion_texture = ExtResource("glass_disturb")
+shader_parameter/has_dissolve_one = true
+shader_parameter/has_dissolve_two = true
+shader_parameter/has_distortion = true
+shader_parameter/distortion_signed = true
+shader_parameter/dissolve_two_st = Vector4(2, 2, 0, 0)
+shader_parameter/distortion_st = Vector4(1, 1, 0, 0)
+shader_parameter/dissolve_two_speed = Vector2(-1.12, 0)
+shader_parameter/distortion_speed = Vector2(0.08, 0)
+shader_parameter/distortion_strength = Vector2(0.12, 0.02)
+shader_parameter/threshold_one = 1.0
+shader_parameter/smoothness_one = 0.447
+shader_parameter/threshold_two = 0.0
+shader_parameter/smoothness_two = 1.0
+shader_parameter/tint = Color(1, 1, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="good_hor_main_mat"]
+shader = ExtResource("weather_shader")
+shader_parameter/dissolve_one_texture = ExtResource("route_mask")
+shader_parameter/dissolve_two_texture = ExtResource("good_disturb_rot")
+shader_parameter/distortion_texture = ExtResource("good_disturb_rot")
+shader_parameter/has_dissolve_one = true
+shader_parameter/has_dissolve_two = true
+shader_parameter/has_distortion = false
+shader_parameter/distortion_signed = true
+shader_parameter/dissolve_two_st = Vector4(1, 2, 0, 0)
+shader_parameter/distortion_st = Vector4(1, 1, 0, 0)
+shader_parameter/dissolve_two_speed = Vector2(0, -0.1)
+shader_parameter/distortion_speed = Vector2(0.21, -0.05)
+shader_parameter/distortion_strength = Vector2(0, 0)
+shader_parameter/threshold_one = 1.0
+shader_parameter/smoothness_one = 0.447
+shader_parameter/threshold_two = 0.51
+shader_parameter/smoothness_two = 1.0
+shader_parameter/tint = Color(1, 1, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="good_hor_add_mat"]
+shader = ExtResource("weather_add_shader")
+shader_parameter/dissolve_one_texture = ExtResource("route_mask")
+shader_parameter/dissolve_two_texture = ExtResource("good_disturb_rot")
+shader_parameter/distortion_texture = ExtResource("good_disturb_rot")
+shader_parameter/has_dissolve_one = true
+shader_parameter/has_dissolve_two = true
+shader_parameter/has_distortion = true
+shader_parameter/distortion_signed = true
+shader_parameter/dissolve_two_st = Vector4(2, 0.8, 0, 0)
+shader_parameter/distortion_st = Vector4(2, 2, 0, 0)
+shader_parameter/dissolve_two_speed = Vector2(0, -1.12)
+shader_parameter/distortion_speed = Vector2(0.08, 0)
+shader_parameter/distortion_strength = Vector2(0.12, 0.02)
+shader_parameter/threshold_one = 1.0
+shader_parameter/smoothness_one = 0.447
+shader_parameter/threshold_two = 0.0
+shader_parameter/smoothness_two = 1.0
+shader_parameter/tint = Color(1, 1, 1, 1)
 
 [node name="BlackFlowSpireMapRoad" type="ColorRect"]
 mouse_filter = 2
@@ -40,3 +196,159 @@ mouse_filter = 2
 texture = ExtResource("route")
 expand_mode = 1
 material = SubResource("route_material")
+
+[node name="BadWeather" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Bg" type="TextureRect" parent="BadWeather"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -15.0
+offset_right = 15.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("route_line")
+expand_mode = 1
+material = SubResource("bad_bg_mat")
+
+[node name="Add" type="TextureRect" parent="BadWeather"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -11.1
+offset_right = 8.9
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("route_line")
+expand_mode = 1
+material = SubResource("bad_add_mat")
+
+[node name="Arrow" type="TextureRect" parent="BadWeather"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -15.0
+offset_right = 15.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("route_arrow")
+expand_mode = 1
+material = SubResource("bad_arrow_mat")
+
+[node name="ArrowAdd" type="TextureRect" parent="BadWeather"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -12.115
+offset_right = 9.315
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("route_arrow")
+expand_mode = 1
+material = SubResource("bad_arrow_add_mat")
+
+[node name="GoodWeatherVertical" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Bg" type="TextureRect" parent="GoodWeatherVertical"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -15.0
+offset_right = 15.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("route")
+expand_mode = 1
+material = SubResource("good_vert_bg_mat")
+
+[node name="Add" type="TextureRect" parent="GoodWeatherVertical"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -25.0
+offset_right = 25.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("route_line")
+expand_mode = 1
+material = SubResource("good_vert_add_mat")
+
+[node name="GoodWeatherHorizon" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Main" type="TextureRect" parent="GoodWeatherHorizon"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -15.0
+offset_right = 15.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("route")
+expand_mode = 1
+material = SubResource("good_hor_main_mat")
+
+[node name="Bg" type="TextureRect" parent="GoodWeatherHorizon"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_right = 30.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("route_line")
+expand_mode = 1
+material = SubResource("good_hor_main_mat")
+
+[node name="Add" type="TextureRect" parent="GoodWeatherHorizon"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -21.0
+offset_right = 19.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("route_line")
+expand_mode = 1
+material = SubResource("good_hor_add_mat")

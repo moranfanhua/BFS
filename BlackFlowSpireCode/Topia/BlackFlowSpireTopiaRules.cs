@@ -215,7 +215,12 @@ public static class BlackFlowSpireTopiaRules
         if (centers.Count == 0) throw new InvalidOperationException("No eligible node can anchor this Practopia on the current floor.");
         random.Shuffle(centers);
         if (!main.IsPositive)
-            centers = centers.OrderByDescending(node => node.Kind is BlackFlowSpireNodeKind.Combat or BlackFlowSpireNodeKind.Event).ToList();
+        {
+            var eliteCenters = centers.Where(node => node.Content == BlackFlowSpireNodeContent.EliteCombat).ToList();
+            centers = eliteCenters.Count > 0
+                ? eliteCenters
+                : centers.OrderByDescending(node => node.Kind == BlackFlowSpireNodeKind.Combat).ToList();
+        }
 
         var targetSize = 8 + random.Next(7);
         var minimumSize = Math.Min(8, map.Nodes.Count - 1);
