@@ -138,7 +138,8 @@ internal partial class BlackFlowSpireNativeHud(NGlobalUi globalUi, RunState stat
 
     private void RefreshValues()
     {
-        var region = BlackFlowSpireMapAssets.RegionNumber(_state.CurrentActIndex);
+        var map = BlackFlowSpireGenerationService.GetOrGenerate(_state);
+        var region = map.IsPortal ? 0 : BlackFlowSpireMapAssets.RegionNumber(_state.CurrentActIndex);
         var (life, maxLife, shield) = BlackFlowSpireGenerationService.GetTargetLife(_state);
         var hope = BlackFlowSpireGenerationService.GetHopeStatus(_state);
         var experience = BlackFlowSpireGenerationService.GetCommandExperience(_state);
@@ -164,8 +165,7 @@ internal partial class BlackFlowSpireNativeHud(NGlobalUi globalUi, RunState stat
             _levelArrow.Visible = hasNextLevel;
         }
         if (_shown?.Gold != gold) SetCounterText(_gold, gold, _goldFontSize);
-        var map = BlackFlowSpireGenerationService.GetOrGenerate(_state);
-        var topiaKey = $"{map.ActIndex}|{map.Topia?.PractopiaId}|{map.Topia?.SubPractopiaId}|{map.Topia?.Cleared}|{map.Topia?.TopiaStep}|{string.Join(',', map.Utopias)}";
+        var topiaKey = $"{map.ActIndex}|{map.IsPortal}|{map.Topia?.PractopiaId}|{map.Topia?.SubPractopiaId}|{map.Topia?.Cleared}|{map.Topia?.TopiaStep}|{string.Join(',', map.Utopias)}";
         if (_shownTopiaKey != topiaKey)
         {
             BlackFlowSpireTopiaUi.BindTopBarAndWindow(_topiaIconSlot, _topiaHotspot, _topiaWindow, map);

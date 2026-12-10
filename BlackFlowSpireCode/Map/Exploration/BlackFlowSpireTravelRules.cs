@@ -34,6 +34,10 @@ public sealed class BlackFlowSpireExplorationProgress
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BlackFlowSpireExpeditionReturn? ExpeditionReturn { get; set; }
     public BlackFlowSpireHuntPhase HuntPhase { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BlackFlowSpirePortalProgress? PortalProgress { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PortalStepZeroPending { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int HistoryStartIndex { get; set; }
     public Dictionary<int, int> HistoryIndexes { get; set; } = [];
@@ -88,6 +92,7 @@ public static class BlackFlowSpireTravelRules
         || node.Kind != BlackFlowSpireNodeKind.Empty && node.Content is not (BlackFlowSpireNodeContent.Light
             or BlackFlowSpireNodeContent.Final or BlackFlowSpireNodeContent.Evacuate or BlackFlowSpireNodeContent.Rest
             or BlackFlowSpireNodeContent.Sacrifice or BlackFlowSpireNodeContent.Expedition or BlackFlowSpireNodeContent.Employ
+            or BlackFlowSpireNodeContent.Portal
             or BlackFlowSpireNodeContent.Event
             or BlackFlowSpireNodeContent.Reward)
             && (!node.Completed || node.Repeatable);
@@ -139,6 +144,8 @@ public static class BlackFlowSpireTravelRules
     {
         if (progress.HuntPhase != BlackFlowSpireHuntPhase.None)
             throw new InvalidOperationException("Resolve the hunt before exploring further.");
+        if (progress.PortalStepZeroPending)
+            throw new InvalidOperationException("Confirm leaving the portal before exploring further.");
         if (progress.PendingNodeId.HasValue)
             throw new InvalidOperationException("Finish the current encounter before moving.");
         if (inventory?.IsOverloaded == true) throw new InvalidOperationException("The parts inventory is overloaded.");

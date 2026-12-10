@@ -1,7 +1,8 @@
-{8108344d-857c-4984-b6e5-5074558d072d} event:/BlackFlowSpire/battle_one
-{b86c60dc-37af-4c8f-b3bc-2bba36447ec9} event:/BlackFlowSpire/battle_two
-{36e2c930-f942-48dc-87be-3378f289506e} event:/BlackFlowSpire/boss
-{b3b53f5e-e92f-4879-8c6b-e57a30d01dbc} event:/BlackFlowSpire/map_high
-{2530aadc-be11-4ebd-8413-b5c149813ea2} event:/BlackFlowSpire/map_low
-{bf57d88f-2189-4bac-b493-896c5ba6f7f0} event:/BlackFlowSpire/special_trader
-{dd69897a-ef94-4668-ae2c-5bd1f10e10b2} event:/BlackFlowSpire/trader
+{79212180-06ec-4ac8-a930-21256ccc2958} event:/BlackFlowSpire/battle_one
+{dbf5f64d-64ca-46dc-a9f8-d3c16501b66f} event:/BlackFlowSpire/battle_two
+{0d8dfe18-6322-40e9-b616-607fa40258ea} event:/BlackFlowSpire/boss
+{9a99c6b0-ef63-4708-833a-5250291c8258} event:/BlackFlowSpire/map_high
+{034c4ca0-bb82-4708-bb7d-37e195cc45be} event:/BlackFlowSpire/map_low
+{78bfce47-ef42-4240-afcd-497745907e72} event:/BlackFlowSpire/map_secret
+{006417d0-2fce-4278-b6d9-04cdfb5ced93} event:/BlackFlowSpire/special_trader
+{6ee827c3-e80c-4ecb-af69-429ea5043b08} event:/BlackFlowSpire/trader

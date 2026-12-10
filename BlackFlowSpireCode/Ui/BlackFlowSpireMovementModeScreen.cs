@@ -42,7 +42,7 @@ internal partial class BlackFlowSpireMovementModeScreen(RunState state, NMapScre
         ReferenceEquals(BlackFlowSpireRuntime.State, state) && BlackFlowSpireRuntime.CanContinueRun
         && screen.IsOpen && !BlackFlowSpireMapUi.IsInspection(screen) && !BlackFlowSpireRuntime.IsTraveling
         && !CombatManager.Instance.IsInProgress && BlackFlowSpireTeam.CanOperate
-        && BlackFlowSpireGenerationService.GetProgress(state) is { PendingNodeId: null, HuntPhase: BlackFlowSpireHuntPhase.None };
+        && BlackFlowSpireGenerationService.GetProgress(state) is { PendingNodeId: null, HuntPhase: BlackFlowSpireHuntPhase.None, PortalStepZeroPending: false };
 
     internal static void Dismiss(NMapScreen screen)
     {
@@ -68,10 +68,14 @@ internal partial class BlackFlowSpireMovementModeScreen(RunState state, NMapScre
         Confirm.GetNode<Button>("Card/Accept").Pressed += () => Close(exhaust: true);
         var inventory = Inventory;
         _selected = inventory.LoadedPartId ?? Walk;
+        var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
         var progress = BlackFlowSpireGenerationService.GetProgress(state);
         _view.Call("bind_header", BlackFlowSpireText.Get("UI.MOVEMENT.title"), BlackFlowSpireText.Get("UI.AP.caption"),
-            progress.ActionPointsRemaining, BlackFlowSpireText.Get("UI.MOVEMENT.warning"), BlackFlowSpireText.Get("UI.MOVEMENT.exhaust"),
-            BlackFlowSpireText.Get("UI.MOVEMENT.confirm"), BlackFlowSpireText.Get("UI.MOVEMENT.cancel"));
+            progress.ActionPointsRemaining,
+            BlackFlowSpireText.Get(map.IsPortal ? "UI.MOVEMENT.portal_warning" : "UI.MOVEMENT.warning"),
+            BlackFlowSpireText.Get("UI.MOVEMENT.exhaust"),
+            BlackFlowSpireText.Get(map.IsPortal ? "UI.MOVEMENT.portal_confirm" : "UI.MOVEMENT.confirm"),
+            BlackFlowSpireText.Get("UI.MOVEMENT.cancel"));
 
         AddMode(Walk, BlackFlowSpireText.Get("UI.PARTS.walk"), BlackFlowSpireText.Get("UI.MOVEMENT.walk_description"), "", 0, 0);
         foreach (var part in inventory.Parts.Where(part => part.RemainingUses > 0))
@@ -118,9 +122,15 @@ internal partial class BlackFlowSpireMovementModeScreen(RunState state, NMapScre
         Panel.GetNode<ScrollContainer>("Rows").CallDeferred("ensure_control_visible", _rows[_selected]);
     }
 
-    private bool CanExhaust() => CanOpen(state, _screen) && BlackFlowSpireTeam.CanTravel(state)
-        && BlackFlowSpireHuntRules.CanExhaust(BlackFlowSpireGenerationService.GetOrGenerate(state),
-            BlackFlowSpireGenerationService.GetProgress(state), Inventory);
+    private bool CanExhaust()
+    {
+        if (!CanOpen(state, _screen) || !BlackFlowSpireTeam.CanTravel(state)) return false;
+        var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
+        var progress = BlackFlowSpireGenerationService.GetProgress(state);
+        return map.IsPortal
+            ? BlackFlowSpirePortalRules.CanExhaust(map, progress, Inventory)
+            : BlackFlowSpireHuntRules.CanExhaust(map, progress, Inventory);
+    }
 
     private void OpenConfirmation()
     {

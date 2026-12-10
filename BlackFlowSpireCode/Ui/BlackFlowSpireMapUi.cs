@@ -39,7 +39,8 @@ public static class BlackFlowSpireMapUi
         var canLead = !inspection && BlackFlowSpireTeam.CanOperate;
         if ((!canLead || BlackFlowSpireTeam.IsGuest) && !inspection && MegaCrit.Sts2.Core.Nodes.CommonUi.NModalContainer.Instance is { } modals
             && modals.OpenModal is BlackFlowSpireRestScreen or BlackFlowSpireFloorExitScreen or BlackFlowSpireWishScreen
-                or BlackFlowSpireSacrificeScreen or BlackFlowSpirePassageNotice or BlackFlowSpireHuntNotice) modals.Clear();
+                or BlackFlowSpireSacrificeScreen or BlackFlowSpirePassageNotice or BlackFlowSpireHuntNotice
+                or BlackFlowSpirePortalScreen or BlackFlowSpirePortalStepZeroNotice) modals.Clear();
         var cameraKey = map.Seed + "|" + map.ActIndex;
         var cameraState = new Godot.Collections.Dictionary();
         if (screen.GetNodeOrNull<Control>("BlackFlowSpireMap") is { } old)
@@ -53,7 +54,7 @@ public static class BlackFlowSpireMapUi
         screen.AddChild(root);
         root.SetMeta("BlackFlowSpire_camera_map", cameraKey);
         root.SetMeta(InspectionMeta, inspection);
-        root.GetNode<TextureRect>("Background").Texture = BlackFlowSpireMapAssets.Background(map.ActIndex);
+        root.GetNode<TextureRect>("Background").Texture = BlackFlowSpireMapAssets.Background(map);
 
         var field = ResourceLoader.Load<PackedScene>("res://BlackFlowSpire/Scenes/Map/BlackFlowSpireMapViewport.tscn").Instantiate<Control>();
         root.AddChild(field);
@@ -114,7 +115,7 @@ public static class BlackFlowSpireMapUi
 
         void SelectNode(int id)
         {
-            if (BlackFlowSpireRuntime.IsTraveling || !inspection && progress.HuntPhase != BlackFlowSpireHuntPhase.None) return;
+            if (BlackFlowSpireRuntime.IsTraveling || !inspection && (progress.HuntPhase != BlackFlowSpireHuntPhase.None || progress.PortalStepZeroPending)) return;
             selectedNodeId = id;
             var info = BlackFlowSpireNodeInfoPresentation.Get(map, progress, id, !canLead, BlackFlowSpireRuntime.IsTraveling, bossTitle, engine);
             selectionMarker.Call("select_node", Position(map.GetNode(id)), info.View.IconKey == BlackFlowSpireNodeVisuals.EMPTY);
@@ -137,7 +138,7 @@ public static class BlackFlowSpireMapUi
 
         bool IsReachable(BlackFlowSpireNode node, IReadOnlyDictionary<int, BlackFlowSpireTravelRoute> availableRoutes) =>
             canLead && !BlackFlowSpireRuntime.IsTraveling && !progress.PendingNodeId.HasValue
-            && progress.HuntPhase == BlackFlowSpireHuntPhase.None
+            && progress.HuntPhase == BlackFlowSpireHuntPhase.None && !progress.PortalStepZeroPending
             && availableRoutes.TryGetValue(node.Id, out var route)
             && progress.ActionPointsRemaining >= route.ActionPointCost && BlackFlowSpireResidentRules.CanEnter(map, node);
 
@@ -261,7 +262,8 @@ public static class BlackFlowSpireMapUi
             BlackFlowSpireEnemyIntelModal.Open(setup);
         });
         field.Connect("background_clicked", Callable.From(ClearSelection));
-        if (inspection || canLead && !BlackFlowSpireTeam.IsGuest && progress.ActionPointsRemaining < map.Options.MoveCost && progress.HuntPhase == BlackFlowSpireHuntPhase.None)
+        if (inspection || canLead && !BlackFlowSpireTeam.IsGuest && progress.ActionPointsRemaining < map.Options.MoveCost
+            && progress.HuntPhase == BlackFlowSpireHuntPhase.None && !progress.PortalStepZeroPending)
         {
             var action = new Button { Text = BlackFlowSpireText.Get(inspection ? "UI.ACTION.return" : "UI.ACTION.end") };
             BlackFlowSpireMapAssets.ClearButtonStyle(action);
@@ -285,12 +287,23 @@ public static class BlackFlowSpireMapUi
         DefaultFocus ??= buttons[map.PositionNodeId];
         field.Call("configure_camera", worldSize, cameraState);
         if (focusCurrent) field.CallDeferred("ensure_node_visible", Position(map.GetNode(map.PositionNodeId)));
-        field.Call("set_interaction_enabled", !BlackFlowSpireRuntime.IsTraveling && progress.HuntPhase == BlackFlowSpireHuntPhase.None);
+        field.Call("set_interaction_enabled", !BlackFlowSpireRuntime.IsTraveling && progress.HuntPhase == BlackFlowSpireHuntPhase.None && !progress.PortalStepZeroPending);
         if (restoreSelection.HasValue && buttons.ContainsKey(restoreSelection.Value)) SelectNode(restoreSelection.Value);
         if (canLead && progress.HuntPhase != BlackFlowSpireHuntPhase.None)
         {
             DefaultFocus = null;
             BlackFlowSpireHuntUi.Show(root, screen, state);
+        }
+        else if (canLead && BlackFlowSpirePortalRules.IsStepZeroPending(map, progress))
+        {
+            DefaultFocus = null;
+            BlackFlowSpirePortalUi.ShowStepZero(root, screen, state);
+        }
+        else if (canLead && BlackFlowSpirePortalRules.IsPending(map, progress))
+        {
+            DefaultFocus = null;
+            field.Call("set_interaction_enabled", false);
+            root.AddChild(new BlackFlowSpirePortalUi(state, screen) { Name = "BlackFlowSpirePortal" });
         }
         else if (canLead && BlackFlowSpirePassageRules.IsPending(map, progress))
         {

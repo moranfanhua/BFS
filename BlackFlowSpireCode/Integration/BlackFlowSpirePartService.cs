@@ -98,7 +98,10 @@ public static class BlackFlowSpirePartService
             || NMapScreen.Instance is not { IsOpen: true } screen || BlackFlowSpireMapUi.IsInspection(screen)) return;
         var map = BlackFlowSpireGenerationService.GetOrGenerate(state);
         var progress = BlackFlowSpireGenerationService.GetProgress(state);
-        if (!BlackFlowSpireHuntRules.TryExhaust(map, progress, BlackFlowSpireGenerationService.GetEngine(state))) return;
+        var exhausted = map.IsPortal
+            ? BlackFlowSpirePortalRules.TryExhaust(map, progress, BlackFlowSpireGenerationService.GetEngine(state))
+            : BlackFlowSpireHuntRules.TryExhaust(map, progress, BlackFlowSpireGenerationService.GetEngine(state));
+        if (!exhausted) return;
         if (BlackFlowSpireTeam.IsHost) BlackFlowSpireGenerationService.TeamData(state).Turn.EnteredNode = true;
         BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
         await SaveAndRefresh(state);

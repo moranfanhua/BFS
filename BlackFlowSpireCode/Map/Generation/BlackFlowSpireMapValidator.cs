@@ -32,16 +32,24 @@ public static class BlackFlowSpireMapValidator
             || start.Kind != BlackFlowSpireNodeKind.Empty || start.Content != BlackFlowSpireNodeContent.Empty)
             throw new InvalidDataException("Starting node must be an empty node at the center.");
         var exitCount = map.Nodes.Count(n => n.Kind is BlackFlowSpireNodeKind.Boss or BlackFlowSpireNodeKind.Exit);
-        var hasExit = exitCount == 1 && (boss.Kind == BlackFlowSpireNodeKind.Boss && boss.Content == BlackFlowSpireNodeContent.Boss
-            || boss.Kind == BlackFlowSpireNodeKind.Exit && boss.Content == BlackFlowSpireNodeContent.Final);
-        var consumedBoss = boss.Kind == BlackFlowSpireNodeKind.Empty && boss.Content == BlackFlowSpireNodeContent.Empty
-            && boss.Completed && exitCount == 0;
-        if ((!hasExit && !consumedBoss) || boss.Neighbors.Count != 1
-            || (boss.X != 0 && boss.Y != 0 && boss.X != map.Options.Width - 1 && boss.Y != map.Options.Height - 1))
-            throw new InvalidDataException("The exit must be a single terminal Boss, Final or consumed empty node at the boundary.");
-        var bossDistance = Math.Abs(boss.X - start.X) + Math.Abs(boss.Y - start.Y);
-        if (bossDistance < map.Options.MinimumBossDistance)
-            throw new InvalidDataException("Boss is too close to the center.");
+        if (map.IsPortal)
+        {
+            if (exitCount != 0 || map.BossNodeId != map.StartNodeId)
+                throw new InvalidDataException("A portal map must not contain a Boss or floor exit.");
+        }
+        else
+        {
+            var hasExit = exitCount == 1 && (boss.Kind == BlackFlowSpireNodeKind.Boss && boss.Content == BlackFlowSpireNodeContent.Boss
+                || boss.Kind == BlackFlowSpireNodeKind.Exit && boss.Content == BlackFlowSpireNodeContent.Final);
+            var consumedBoss = boss.Kind == BlackFlowSpireNodeKind.Empty && boss.Content == BlackFlowSpireNodeContent.Empty
+                && boss.Completed && exitCount == 0;
+            if ((!hasExit && !consumedBoss) || boss.Neighbors.Count != 1
+                || (boss.X != 0 && boss.Y != 0 && boss.X != map.Options.Width - 1 && boss.Y != map.Options.Height - 1))
+                throw new InvalidDataException("The exit must be a single terminal Boss, Final or consumed empty node at the boundary.");
+            var bossDistance = Math.Abs(boss.X - start.X) + Math.Abs(boss.Y - start.Y);
+            if (bossDistance < map.Options.MinimumBossDistance)
+                throw new InvalidDataException("Boss is too close to the center.");
+        }
         foreach (var node in map.Nodes)
         {
             if (node.X < 0 || node.X >= map.Options.Width || node.Y < 0 || node.Y >= map.Options.Height
@@ -55,12 +63,15 @@ public static class BlackFlowSpireMapValidator
                 BlackFlowSpireNodeKind.Event => node.Content is BlackFlowSpireNodeContent.Event or BlackFlowSpireNodeContent.Reward
                     or BlackFlowSpireNodeContent.Shop or BlackFlowSpireNodeContent.Door or BlackFlowSpireNodeContent.Light
                     or BlackFlowSpireNodeContent.Evacuate or BlackFlowSpireNodeContent.Rest or BlackFlowSpireNodeContent.Sacrifice
-                    or BlackFlowSpireNodeContent.Expedition or BlackFlowSpireNodeContent.Employ,
+                    or BlackFlowSpireNodeContent.Expedition or BlackFlowSpireNodeContent.Employ or BlackFlowSpireNodeContent.Portal,
                 BlackFlowSpireNodeKind.Boss => node.Content == BlackFlowSpireNodeContent.Boss,
                 BlackFlowSpireNodeKind.Exit => node.Content == BlackFlowSpireNodeContent.Final,
                 _ => false
             };
             if (!contentMatches) throw new InvalidDataException("Node content does not match its category.");
+            if (map.IsPortal && node.Content is BlackFlowSpireNodeContent.Portal or BlackFlowSpireNodeContent.Final
+                or BlackFlowSpireNodeContent.Evacuate or BlackFlowSpireNodeContent.Boss)
+                throw new InvalidDataException("A portal map cannot contain portal entrances, bosses or floor exits.");
             if (node.Content is BlackFlowSpireNodeContent.Final or BlackFlowSpireNodeContent.Evacuate
                 && !BlackFlowSpireFloorExitRules.IsExitFloor(map.ActIndex))
                 throw new InvalidDataException("Only floors one and three may contain floor-exit choices.");
@@ -138,8 +149,11 @@ public static class BlackFlowSpireMapValidator
                 if (reached.Add(neighbor)) pending.Enqueue(neighbor);
         if (reached.Count != map.Nodes.Count)
             throw new InvalidDataException("Map contains disconnected nodes.");
-        var steps = map.FindShortestPath(start.Id, boss.Id).Count - 1;
-        if (steps < 1 || (long)steps * map.Options.MoveCost > map.Options.InitialActionPoints)
-            throw new InvalidDataException("Boss is not reachable within the initial action-point budget.");
+        if (!map.IsPortal)
+        {
+            var steps = map.FindShortestPath(start.Id, boss.Id).Count - 1;
+            if (steps < 1 || (long)steps * map.Options.MoveCost > map.Options.InitialActionPoints)
+                throw new InvalidDataException("Boss is not reachable within the initial action-point budget.");
+        }
     }
 }

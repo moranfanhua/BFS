@@ -34,6 +34,10 @@ internal static class BlackFlowSpireMapAssets
     public static Texture2D Background(int actIndex) => Texture(
         $"res://BlackFlowSpire/Images/Map/Backgrounds/rogue_6_map_{RegionNumber(actIndex)}.png");
 
+    public static Texture2D Background(BlackFlowSpireMap map) => map.IsPortal
+        ? Texture("res://BlackFlowSpire/Images/Map/Backgrounds/rogue_6_map_0.png")
+        : Background(map.ActIndex);
+
     public static Control Focus(float size, Color tint, float strength = 1)
     {
         var material = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>("res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_map_focus.gdshader") };

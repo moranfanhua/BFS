@@ -27,6 +27,7 @@ public sealed record BlackFlowSpireGenerationOptions
     public int SacrificeChancePercent { get; init; } = 100;
     public int ExpeditionChancePercent { get; init; } = 100;
     public int EmployChancePercent { get; init; } = 30;
+    public int PortalChancePercent { get; init; } = 100;
     public bool AssignTopia { get; init; } = true;
     public int PractopiaChancePercent { get; init; } = 35;
     public int SubPractopiaChancePercent { get; init; } = 65;
@@ -73,6 +74,8 @@ public sealed record BlackFlowSpireGenerationOptions
             throw new ArgumentOutOfRangeException(nameof(ExpeditionChancePercent));
         if (EmployChancePercent is < 0 or > 100)
             throw new ArgumentOutOfRangeException(nameof(EmployChancePercent));
+        if (PortalChancePercent is < 0 or > 100)
+            throw new ArgumentOutOfRangeException(nameof(PortalChancePercent));
         if (PractopiaChancePercent is < 0 or > 100)
             throw new ArgumentOutOfRangeException(nameof(PractopiaChancePercent));
         if (SubPractopiaChancePercent is < 0 or > 100)

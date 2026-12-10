@@ -13,7 +13,7 @@ public static class BlackFlowSpireHuntRules
         && animateOut && !isTraveling && canContinueRun;
 
     public static bool WouldTriggerAfterMove(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress, BlackFlowSpireTravelRoute route) =>
-        progress.HuntPhase == BlackFlowSpireHuntPhase.None && !progress.PendingNodeId.HasValue
+        !map.IsPortal && progress.HuntPhase == BlackFlowSpireHuntPhase.None && !progress.PendingNodeId.HasValue
         && route.ActionPointCost > 0
         && progress.ActionPointsRemaining - route.ActionPointCost
             + route.ArrivalActionPointGain
@@ -22,6 +22,7 @@ public static class BlackFlowSpireHuntRules
 
     private static bool CanBegin(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress, BlackFlowSpireEngineInventory? inventory)
     {
+        if (map.IsPortal) return false;
         var current = map.GetNode(map.PositionNodeId);
         return inventory?.IsOverloaded != true && progress.HuntPhase == BlackFlowSpireHuntPhase.None
             && !progress.PendingNodeId.HasValue && current.Completed && current.Kind is not (BlackFlowSpireNodeKind.Boss or BlackFlowSpireNodeKind.Exit);

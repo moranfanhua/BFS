@@ -20,13 +20,18 @@ internal partial class BlackFlowSpireZoneEntryUi : CanvasLayer
     private Viewport? _viewport;
     private bool _closing;
 
-    public static void TryShow(int actIndex, bool playTransitionSound = false)
+    public static void TryShow(int actIndex, bool playTransitionSound = false) =>
+        TryShowFloor(actIndex + 1, actIndex, null, playTransitionSound);
+
+    public static void TryShowPortal(BlackFlowSpireMap portalMap, bool playTransitionSound = false) =>
+        TryShowFloor(0, portalMap.ActIndex, portalMap, playTransitionSound);
+
+    private static void TryShowFloor(int floor, int actIndex, BlackFlowSpireMap? explicitMap, bool playTransitionSound)
     {
         if (NRun.Instance is not { } run || !run.IsInsideTree()) return;
         BlackFlowSpireZoneEntryUi? overlay = null;
         try
         {
-            var floor = actIndex + 1;
             var scenePath = $"res://BlackFlowSpire/Scenes/Map/ZoneEntry/ZoneEntry{floor:00}.tscn";
             var scene = ResourceLoader.Load<PackedScene>(scenePath)
                 ?? throw new InvalidOperationException("Zone entry scene unavailable: " + scenePath);
@@ -36,9 +41,9 @@ internal partial class BlackFlowSpireZoneEntryUi : CanvasLayer
                 _art = scene.Instantiate<Control>()
             };
             run.GetNodeOrNull<BlackFlowSpireZoneEntryUi>("BlackFlowSpireZoneEntry")?.Free();
-            var map = BlackFlowSpireRuntime.State is { } state && state.CurrentActIndex == actIndex
+            var map = explicitMap ?? (BlackFlowSpireRuntime.State is { } state && state.CurrentActIndex == actIndex
                 ? BlackFlowSpireGenerationService.GetOrGenerate(state)
-                : null;
+                : null);
             overlay.ShowOver(run, floor, map);
             if (playTransitionSound) overlay.PlayTransitionSound();
             Entry.Logger.Info($"[BlackFlowSpire] Zone entry: floor={floor}");
@@ -46,7 +51,7 @@ internal partial class BlackFlowSpireZoneEntryUi : CanvasLayer
         catch (Exception error)
         {
             overlay?.Free();
-            Entry.Logger.Error($"[BlackFlowSpire] Zone entry unavailable for floor {actIndex + 1}: {error}");
+            Entry.Logger.Error($"[BlackFlowSpire] Zone entry unavailable for floor {floor}: {error}");
         }
     }
 

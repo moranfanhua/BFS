@@ -23,7 +23,7 @@ using STS2RitsuLib.RunData;
 
 namespace BlackFlowSpire.Integration;
 
-internal enum BlackFlowSpireTeamAction { Move, Passage, FloorExit, Hunt, ShopOffer, HuntBattle, Rest, Sacrifice, SacrificeItem, Wish, Expedition, ResumeExit, RestoreRoom, ShopPart, ShopCollectible, ShopRefresh, SellParts, Equip, Discard, Exhaust, Cultivate, Harvest, LeaveNode, ClaimOffer, OpenStashedTicket, RedeemStashedTicket, EmployHire, EmployRefresh, EmployLeave, Incident, NativeActAdvance }
+internal enum BlackFlowSpireTeamAction { Move, Passage, FloorExit, Hunt, ShopOffer, HuntBattle, Rest, Sacrifice, SacrificeItem, Wish, Expedition, ResumeExit, RestoreRoom, ShopPart, ShopCollectible, ShopRefresh, SellParts, Equip, Discard, Exhaust, Cultivate, Harvest, LeaveNode, ClaimOffer, OpenStashedTicket, RedeemStashedTicket, EmployHire, EmployRefresh, EmployLeave, Incident, NativeActAdvance, Portal, PortalStepZero }
 
 internal sealed record BlackFlowSpireRoomKey(int Act, int? Column, int? Row, int Visits, int History, RoomType? Room, int? RoomId)
 {
@@ -364,6 +364,8 @@ internal static partial class BlackFlowSpireTeam
                 case BlackFlowSpireTeamAction.SacrificeItem: await BlackFlowSpireRuntime.ResolveSacrificeCore(command.Argument, exchange: true); break;
                 case BlackFlowSpireTeamAction.Wish: await BlackFlowSpireRuntime.ResolveWishCore(command.Argument); break;
                 case BlackFlowSpireTeamAction.Incident: success = await BlackFlowSpireRuntime.ResolveIncidentCore(command.Argument); break;
+                case BlackFlowSpireTeamAction.Portal: await BlackFlowSpireRuntime.ResolvePortalCore(command.Argument); break;
+                case BlackFlowSpireTeamAction.PortalStepZero: await BlackFlowSpireRuntime.ConfirmPortalStepZeroCore(); break;
                 case BlackFlowSpireTeamAction.Expedition: await BlackFlowSpireRuntime.ResolveExpeditionCore(command.Argument); break;
                 case BlackFlowSpireTeamAction.EmployHire:
                 case BlackFlowSpireTeamAction.EmployRefresh:

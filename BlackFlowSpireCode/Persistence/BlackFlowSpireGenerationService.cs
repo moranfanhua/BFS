@@ -33,9 +33,22 @@ public static partial class BlackFlowSpireGenerationService
     public static bool IsEnabled(RunState? state) => state != null && _slot != null
         && _slot.TryGet(state, out var data) && data.Enabled;
 
-    internal static BlackFlowSpireMap? GetActiveMap(RunState? state) =>
+    internal static BlackFlowSpireMap? GetActiveMap(RunState? state)
+    {
+        if (state == null || _slot == null || !_slot.TryGet(state, out var data) || !data.Enabled) return null;
+        return data.ActivePortal is { } portal && portal.SourceActIndex == state.CurrentActIndex
+            ? portal.Map
+            : data.Maps.GetValueOrDefault(state.CurrentActIndex);
+    }
+
+    internal static bool IsInPortal(RunState? state) =>
         state != null && _slot != null && _slot.TryGet(state, out var data) && data.Enabled
-            ? data.Maps.GetValueOrDefault(state.CurrentActIndex) : null;
+        && data.ActivePortal is { } portal && portal.SourceActIndex == state.CurrentActIndex;
+
+    internal static BlackFlowSpirePortalSession? GetActivePortal(RunState? state) =>
+        state != null && _slot != null && _slot.TryGet(state, out var data) && data.Enabled
+        && data.ActivePortal is { } portal && portal.SourceActIndex == state.CurrentActIndex
+            ? portal : null;
 
     public static void Enable(RunState state) => _slot!.Modify(state, data => data.Enabled = true);
     internal static BlackFlowSpireRunData TeamData(RunState state) => _slot!.Get(state);
@@ -89,11 +102,19 @@ public static partial class BlackFlowSpireGenerationService
             || !authoritative.Maps.TryGetValue(act, out var map) || map.ActIndex != act || !authoritative.Progress.ContainsKey(act))
             throw new InvalidDataException("Invalid authoritative forest floor.");
         BlackFlowSpireMapValidator.Validate(map);
+        var activeMap = map;
+        if (authoritative.ActivePortal is { } portal)
+        {
+            if (portal.SourceActIndex != act)
+                throw new InvalidDataException("Invalid authoritative portal floor.");
+            BlackFlowSpireMapValidator.Validate(portal.Map);
+            activeMap = portal.Map;
+        }
         var saved = _slot!.Get(state);
         authoritative.KeepOtherFloors(saved, act);
         _slot.Set(state, authoritative);
-        if (state.Map is BlackFlowSpireActMap adapter && adapter.Rebind(map)) return;
-        state.Map = new BlackFlowSpireActMap(map);
+        if (state.Map is BlackFlowSpireActMap adapter && adapter.Rebind(activeMap)) return;
+        state.Map = new BlackFlowSpireActMap(activeMap);
     }
 
     public static int GetHope(RunState state) => GetHopeStatus(state).Balance;
@@ -407,11 +428,15 @@ public static partial class BlackFlowSpireGenerationService
 
     internal static void QueueTopiaGold(RunState state)
     {
-        if (!_slot!.Get(state).Progress.Values.Any(progress => progress.PendingTopiaOriginium > 0)) return;
+        var saved = _slot!.Get(state);
+        if (!saved.Progress.Values.Any(progress => progress.PendingTopiaOriginium > 0)
+            && !(saved.ActivePortal?.Progress.PendingTopiaOriginium > 0)) return;
         _slot.Modify(state, data =>
         {
             foreach (var progress in data.Progress.Values.Where(progress => progress.PendingTopiaOriginium > 0))
                 BlackFlowSpireTopiaRules.QueueCompletionGold(progress, data.Engine.Collectibles, BlackFlowSpirePartService.GoldPerOriginium);
+            if (data.ActivePortal is { Progress.PendingTopiaOriginium: > 0 } portal)
+                BlackFlowSpireTopiaRules.QueueCompletionGold(portal.Progress, data.Engine.Collectibles, BlackFlowSpirePartService.GoldPerOriginium);
         });
     }
 
@@ -419,6 +444,8 @@ public static partial class BlackFlowSpireGenerationService
     {
         var map = GetOrGenerate(state);
         var data = _slot!.Get(state);
+        if (data.ActivePortal is { } portal && portal.SourceActIndex == state.CurrentActIndex)
+            return portal.Progress;
         if (!data.Progress.TryGetValue(state.CurrentActIndex, out var progress))
         {
             progress = BlackFlowSpireTravelRules.CreateProgress(map);
@@ -431,9 +458,51 @@ public static partial class BlackFlowSpireGenerationService
     {
         _slot!.Modify(state, data =>
         {
+            if (map.IsPortal && data.ActivePortal is { } portal && portal.SourceActIndex == state.CurrentActIndex)
+            {
+                portal.Map = map;
+                portal.Progress = progress;
+                return;
+            }
             data.Maps[state.CurrentActIndex] = map;
             data.Progress[state.CurrentActIndex] = progress;
         });
+    }
+
+    internal static bool PreparePortal(RunState state, BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
+    {
+        if (BlackFlowSpireTeam.IsGuest || !BlackFlowSpirePortalRules.IsPending(map, progress)) return false;
+        var changed = BlackFlowSpirePortalRules.Prepare(map, progress, GetEngine(state));
+        if (changed) MarkChanged(state, map, progress);
+        return changed;
+    }
+
+    internal static void EnterPortal(RunState state, BlackFlowSpireMap mainMap, BlackFlowSpireExplorationProgress mainProgress,
+        BlackFlowSpirePortalSession session)
+    {
+        BlackFlowSpireEncounterService.Populate(state, session.Map);
+        var engine = GetEngine(state);
+        BlackFlowSpireNaturalRules.NodesRevealed(engine,
+            session.Map.Nodes.Count(node => node.Revealed && node.Kind != BlackFlowSpireNodeKind.Empty));
+        BlackFlowSpireCollectibleRules.RevealMap(session.Map, engine);
+        _slot!.Modify(state, data =>
+        {
+            data.Maps[state.CurrentActIndex] = mainMap;
+            data.Progress[state.CurrentActIndex] = mainProgress;
+            data.ActivePortal = session;
+        });
+    }
+
+    internal static (BlackFlowSpireMap MainMap, BlackFlowSpireExplorationProgress MainProgress, int SourceNodeId)? ExitPortal(RunState state)
+    {
+        var act = state.CurrentActIndex;
+        var data = _slot!.Get(state);
+        if (data.ActivePortal is not { } portal || portal.SourceActIndex != act) return null;
+        var sourceNodeId = portal.SourceNodeId;
+        var mainMap = data.Maps[act];
+        var mainProgress = data.Progress[act];
+        _slot.Modify(state, saved => saved.ActivePortal = null);
+        return (mainMap, mainProgress, sourceNodeId);
     }
 
     public static BlackFlowSpireMap GetOrGenerate(RunState runState, BlackFlowSpireGenerationOptions? options = null)
@@ -443,6 +512,19 @@ public static partial class BlackFlowSpireGenerationService
         {
             if (saved.SchemaVersion != BlackFlowSpireRunData.CurrentSchemaVersion)
                 throw new InvalidDataException("Unsupported BlackFlowSpire run-data version.");
+            if (saved.ActivePortal is { } portal && portal.SourceActIndex == runState.CurrentActIndex)
+            {
+                BlackFlowSpireMapValidator.Validate(portal.Map);
+                if (BlackFlowSpireTeam.IsGuest) return portal.Map;
+                var portalRevealed = BlackFlowSpireFog.RevealNearby(portal.Map, saved.Engine).Count > 0;
+                portalRevealed |= BlackFlowSpireCollectibleRules.RevealMap(portal.Map, saved.Engine);
+                if (portalRevealed)
+                    slot.Modify(runState, data =>
+                    {
+                        if (data.ActivePortal != null) data.ActivePortal.Map = portal.Map;
+                    });
+                return portal.Map;
+            }
             if (saved.Maps.TryGetValue(runState.CurrentActIndex, out var existing))
             {
                 BlackFlowSpireMapValidator.Validate(existing);

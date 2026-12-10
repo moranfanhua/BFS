@@ -180,6 +180,7 @@ internal partial class BlackFlowSpireMusicDirector(NRunMusicController owner, Ru
                 return "special_trader";
             if (state.CurrentRoom is MerchantRoom) return "trader";
         }
+        if (BlackFlowSpireGenerationService.IsInPortal(state)) return "map_secret";
         return state.CurrentActIndex < 2 ? "map_low" : "map_high";
     }
 

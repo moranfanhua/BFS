@@ -11,6 +11,7 @@ public sealed class BlackFlowSpireActMap : ActMap
     private readonly Dictionary<MapCoord, BlackFlowSpireNode> _nodeData = [];
     private readonly string _seed;
     private readonly int _act;
+    private readonly bool _isPortal;
     public override MapPoint BossMapPoint { get; }
     public override MapPoint StartingMapPoint { get; }
     protected override MapPoint?[,] Grid { get; }
@@ -19,6 +20,7 @@ public sealed class BlackFlowSpireActMap : ActMap
     {
         _seed = snapshot.Seed;
         _act = snapshot.ActIndex;
+        _isPortal = snapshot.IsPortal;
         BlackFlowSpireMapValidator.Validate(snapshot);
         Grid = new MapPoint?[snapshot.Options.Width, snapshot.Options.Height];
         var points = new Dictionary<int, MapPoint>();
@@ -47,7 +49,7 @@ public sealed class BlackFlowSpireActMap : ActMap
 
     internal bool Rebind(BlackFlowSpireMap snapshot)
     {
-        if (_act != snapshot.ActIndex || _seed != snapshot.Seed || snapshot.Nodes.Count != _nodeData.Count) return false;
+        if (_act != snapshot.ActIndex || _seed != snapshot.Seed || _isPortal != snapshot.IsPortal || snapshot.Nodes.Count != _nodeData.Count) return false;
         foreach (var node in snapshot.Nodes)
             _nodeData[new MapCoord(node.X, node.Y)] = node;
         RefreshPointTypes();
@@ -77,7 +79,7 @@ public sealed class BlackFlowSpireActMap : ActMap
         BlackFlowSpireNodeContent.Final => MapPointType.Unassigned,
         BlackFlowSpireNodeContent.Evacuate => MapPointType.Unassigned,
         BlackFlowSpireNodeContent.Rest or BlackFlowSpireNodeContent.Sacrifice or BlackFlowSpireNodeContent.Expedition
-            or BlackFlowSpireNodeContent.Employ => MapPointType.Unassigned,
+            or BlackFlowSpireNodeContent.Employ or BlackFlowSpireNodeContent.Portal => MapPointType.Unassigned,
         _ => throw new InvalidDataException("Unknown node content.")
     };
 
@@ -97,7 +99,7 @@ public sealed class BlackFlowSpireActMap : ActMap
         BlackFlowSpireNodeContent.Final => null,
         BlackFlowSpireNodeContent.Evacuate => null,
         BlackFlowSpireNodeContent.Rest or BlackFlowSpireNodeContent.Sacrifice or BlackFlowSpireNodeContent.Expedition
-            or BlackFlowSpireNodeContent.Employ => null,
+            or BlackFlowSpireNodeContent.Employ or BlackFlowSpireNodeContent.Portal => null,
         _ => throw new InvalidDataException("Unknown node content.")
     };
 }

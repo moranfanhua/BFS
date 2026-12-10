@@ -31,12 +31,14 @@ public sealed partial class BlackFlowSpireRunData
     public HashSet<string> SeenIncidents { get; set; } = new(StringComparer.Ordinal);
     public BlackFlowSpireEngineInventory Engine { get; set; } = new();
     public BlackFlowSpireFloorTransition? PendingFloorTransition { get; set; }
+    public BlackFlowSpirePortalSession? ActivePortal { get; set; }
 
     internal BlackFlowSpireRunData ActiveFloor(int act)
     {
         var copy = (BlackFlowSpireRunData)MemberwiseClone();
         copy.Maps = new() { [act] = Maps[act] };
         copy.Progress = new() { [act] = Progress[act] };
+        copy.ActivePortal = ActivePortal?.SourceActIndex == act ? ActivePortal : null;
         return copy;
     }
 

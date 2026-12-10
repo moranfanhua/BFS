@@ -90,7 +90,8 @@ public static partial class BlackFlowSpireRuntime
             && !BlackFlowSpirePassageRules.IsPending(map, progress) && !BlackFlowSpireFloorExitRules.IsPending(map, progress)
             && !BlackFlowSpireRestRules.IsPending(map, progress) && !BlackFlowSpireSacrificeRules.IsPending(map, progress)
             && !BlackFlowSpireWishRules.IsPending(map, progress) && !BlackFlowSpireExpeditionRules.IsPending(map, progress)
-            && !BlackFlowSpireEmployRules.IsPending(map, progress) && !BlackFlowSpireIncidentRules.IsPending(map, progress))
+            && !BlackFlowSpireEmployRules.IsPending(map, progress) && !BlackFlowSpireIncidentRules.IsPending(map, progress)
+            && !BlackFlowSpirePortalRules.IsPending(map, progress))
         {
             BlackFlowSpireTravelRules.CompleteEncounter(map, progress);
             ((BlackFlowSpireActMap)state.Map).RefreshPointTypes();
@@ -99,14 +100,18 @@ public static partial class BlackFlowSpireRuntime
             Entry.Logger.Info($"[BlackFlowSpire] Completed node {map.PositionNodeId}");
         }
         var huntStarted = !BlackFlowSpireTeam.IsGuest && !inspection && !CombatManager.Instance.IsInProgress
-            && BlackFlowSpireHuntRules.TryBegin(map, progress, BlackFlowSpireGenerationService.GetEngine(state));
+            && (BlackFlowSpireHuntRules.TryBegin(map, progress, BlackFlowSpireGenerationService.GetEngine(state))
+                || BlackFlowSpirePortalRules.TryBeginStepZero(map, progress, BlackFlowSpireGenerationService.GetEngine(state)));
         if (huntStarted)
         {
             BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
-            Entry.Logger.Info("[BlackFlowSpire] Hunt queued after the current node settled at zero AP.");
+            Entry.Logger.Info(map.IsPortal
+                ? "[BlackFlowSpire] Portal step-zero notice queued at zero AP."
+                : "[BlackFlowSpire] Hunt queued after the current node settled at zero AP.");
         }
         var stockedEmploy = !inspection && PrepareEmployStock(state, map, progress);
         var preparedIncident = !inspection && BlackFlowSpireGenerationService.PrepareIncident(state, map, progress);
+        var preparedPortal = !inspection && BlackFlowSpireGenerationService.PreparePortal(state, map, progress);
         if (stockedEmploy) BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
         if (!inspection) BlackFlowSpireTeam.UpdateTurn(state, progress);
         foreach (var child in screen.GetChildren().OfType<Control>()) child.Hide();
@@ -127,7 +132,7 @@ public static partial class BlackFlowSpireRuntime
         if (!BlackFlowSpireTeam.IsGuest && !inspection && !CombatManager.Instance.IsInProgress
             && (progress.PendingTopiaOriginium > 0 || BlackFlowSpireCollectibleService.GetInventory(state).PendingGold > 0))
             TaskHelper.RunSafely(SettleTopiaCompletion(state, map));
-        else if (completedNow || huntStarted || stockedEmploy || preparedIncident || progress.StepsTaken == 0 && state.CurrentRoom is MapRoom)
+        else if (completedNow || huntStarted || stockedEmploy || preparedIncident || preparedPortal || progress.StepsTaken == 0 && state.CurrentRoom is MapRoom)
             TaskHelper.RunSafely(SaveManager.Instance.SaveRun(null));
     }
 
@@ -143,6 +148,8 @@ public static partial class BlackFlowSpireRuntime
         if (!screen.IsOpen || (animateOut && IsTraveling && CanContinueRun)) return;
         if (IsActive && BlackFlowSpireHuntRules.BlocksMapClose(BlackFlowSpireGenerationService.GetProgress(State!).HuntPhase,
                 animateOut, IsTraveling, CanContinueRun)) return;
+        if (IsActive && BlackFlowSpirePortalRules.BlocksMapClose(BlackFlowSpireGenerationService.GetOrGenerate(State!),
+                BlackFlowSpireGenerationService.GetProgress(State!), animateOut, IsTraveling, CanContinueRun)) return;
         if (IsActive && animateOut && !IsTraveling && CanContinueRun
             && BlackFlowSpirePassageRules.IsPending(BlackFlowSpireGenerationService.GetOrGenerate(State!),
                 BlackFlowSpireGenerationService.GetProgress(State!))) return;
@@ -167,6 +174,9 @@ public static partial class BlackFlowSpireRuntime
         if (IsActive && animateOut && !IsTraveling && CanContinueRun
             && BlackFlowSpireIncidentRules.IsPending(BlackFlowSpireGenerationService.GetOrGenerate(State!),
                 BlackFlowSpireGenerationService.GetProgress(State!))) return;
+        if (IsActive && animateOut && !IsTraveling && CanContinueRun
+            && BlackFlowSpirePortalRules.IsPending(BlackFlowSpireGenerationService.GetOrGenerate(State!),
+                BlackFlowSpireGenerationService.GetProgress(State!))) return;
         if (IsActive && !IsTraveling && !BlackFlowSpireMapUi.IsInspection(screen)) BlackFlowSpireTeam.ReportReady(State!, false);
         SetMapFlag(screen, "IsOpen", false);
         screen.Hide();
@@ -179,6 +189,8 @@ public static partial class BlackFlowSpireRuntime
         BlackFlowSpireExpeditionUi.Dismiss(screen);
         BlackFlowSpireEmployUi.Dismiss(screen);
         BlackFlowSpireIncidentUi.Dismiss(screen);
+        BlackFlowSpirePortalUi.Dismiss(screen);
+        BlackFlowSpirePortalUi.DismissStepZero(screen);
         BlackFlowSpireMovementModeScreen.Dismiss(screen);
         BlackFlowSpirePartsUi.DismissBox();
         if (RunManager.Instance.IsSingleplayerOrFakeMultiplayer) CombatManager.Instance.Unpause();
@@ -242,6 +254,7 @@ public static partial class BlackFlowSpireRuntime
                     {
                         PrepareEmployStock(state, map, progress);
                         BlackFlowSpireGenerationService.PrepareIncident(state, map, progress);
+                        BlackFlowSpireGenerationService.PreparePortal(state, map, progress);
                     }
                     BlackFlowSpireEncounterService.PopulateRefreshed(state, map, progress);
                 }
@@ -431,7 +444,8 @@ public static partial class BlackFlowSpireRuntime
             OpenMap(screen, false, focusCurrent);
             return;
         }
-        if (!BlackFlowSpireTeam.IsGuest && BlackFlowSpireHuntRules.TryBegin(map, progress, BlackFlowSpireGenerationService.GetEngine(state)))
+        if (!BlackFlowSpireTeam.IsGuest && (BlackFlowSpireHuntRules.TryBegin(map, progress, BlackFlowSpireGenerationService.GetEngine(state))
+            || BlackFlowSpirePortalRules.TryBeginStepZero(map, progress, BlackFlowSpireGenerationService.GetEngine(state))))
         {
             BlackFlowSpireGenerationService.MarkChanged(state, map, progress);
             await SaveManager.Instance.SaveRun(null);

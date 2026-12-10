@@ -1,3 +1,4 @@
+using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Stages;
 
@@ -14,19 +15,21 @@ public static class BlackFlowSpireStageAssignments
         var boss = BlackFlowSpireStageCatalog.FindBossByEncounter(bossEncounterId);
         if (boss is not { IsBoss: true }) throw new ArgumentException("The selected boss has no dedicated stage.", nameof(bossEncounterId));
         var random = new StableRandom(map.Seed, map.ActIndex, "stage-assignments/v1");
-        return Build(map.Nodes, pool, boss, random);
+        return Build(map.Nodes, pool, boss, random, uniformStage: BlackFlowSpirePortalRules.UsesUniformCombatStage(map));
     }
 
     internal static IReadOnlyDictionary<int, BlackFlowSpireStageAssignment> BuildRefreshed(BlackFlowSpireMap map, string region,
         StableRandom random) =>
         Build(map.Nodes.Where(node => node.Content is BlackFlowSpireNodeContent.NormalCombat or BlackFlowSpireNodeContent.EliteCombat
                 && node.CombatSetup == null),
-            BlackFlowSpireStageCatalog.ForRegion(region), boss: null, random);
+            BlackFlowSpireStageCatalog.ForRegion(region), boss: null, random, uniformStage: false);
 
     private static IReadOnlyDictionary<int, BlackFlowSpireStageAssignment> Build(IEnumerable<BlackFlowSpireNode> nodes,
-        IReadOnlyList<BlackFlowSpireStageDefinition> pool, BlackFlowSpireStageDefinition? boss, StableRandom random)
+        IReadOnlyList<BlackFlowSpireStageDefinition> pool, BlackFlowSpireStageDefinition? boss, StableRandom random,
+        bool uniformStage)
     {
         var bags = new Dictionary<BlackFlowSpireBattleVariant, Queue<BlackFlowSpireStageDefinition>>();
+        var sharedStage = uniformStage ? pool[random.Next(pool.Count)] : null;
         var result = new Dictionary<int, BlackFlowSpireStageAssignment>();
         foreach (var node in nodes.Where(node => node.Content is BlackFlowSpireNodeContent.NormalCombat
                      or BlackFlowSpireNodeContent.EliteCombat or BlackFlowSpireNodeContent.Boss).OrderBy(node => node.Id))
@@ -41,6 +44,8 @@ public static class BlackFlowSpireStageAssignments
             BlackFlowSpireStageDefinition definition;
             if (variant == BlackFlowSpireBattleVariant.Boss)
                 definition = boss ?? throw new InvalidDataException("A boss node requires a dedicated stage.");
+            else if (sharedStage != null)
+                definition = sharedStage;
             else
             {
                 if (!bags.TryGetValue(variant, out var bag) || bag.Count == 0)

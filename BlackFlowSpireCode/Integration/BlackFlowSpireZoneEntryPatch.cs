@@ -108,6 +108,11 @@ internal static class BlackFlowSpireZoneEntryLoadPatch
         // owns the destination intro, so avoid replaying the departed floor.
         if (!BlackFlowSpireRuntime.IsTraveling && ReferenceEquals(BlackFlowSpireRuntime.State, state)
             && state.CurrentActIndex == savedActIndex)
-            BlackFlowSpireZoneEntryUi.TryShow(savedActIndex);
+        {
+            if (BlackFlowSpireGenerationService.GetActivePortal(state) is { } portal)
+                BlackFlowSpireZoneEntryUi.TryShowPortal(portal.Map);
+            else
+                BlackFlowSpireZoneEntryUi.TryShow(savedActIndex);
+        }
     }
 }

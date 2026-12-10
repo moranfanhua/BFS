@@ -9,7 +9,7 @@ namespace BlackFlowSpire.Map.Models;
 public enum BlackFlowSpireNodeKind { Empty, Combat, Event, Boss, Exit }
 
 [JsonConverter(typeof(JsonStringEnumConverter<BlackFlowSpireNodeContent>))]
-public enum BlackFlowSpireNodeContent { Empty, NormalCombat, EliteCombat, Event, Reward, Shop, Boss, Door, BattleSavage, Light, Final, Evacuate, Rest, Sacrifice, Expedition, Employ }
+public enum BlackFlowSpireNodeContent { Empty, NormalCombat, EliteCombat, Event, Reward, Shop, Boss, Door, BattleSavage, Light, Final, Evacuate, Rest, Sacrifice, Expedition, Employ, Portal }
 
 // Edges are saved as IDs rather than object references, including when the graph has cycles.
 public sealed class BlackFlowSpireNode
@@ -92,6 +92,10 @@ public sealed class BlackFlowSpireMap
     public int GeneratorVersion { get; set; } = 1;
     public string Seed { get; set; } = "";
     public int ActIndex { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsPortal { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PortalZoneId { get; set; }
     public BlackFlowSpireGenerationOptions Options { get; set; } = new();
     public int StartNodeId { get; set; }
     // Native ActMap calls its terminal point BossMapPoint even on a noncombat exit floor.

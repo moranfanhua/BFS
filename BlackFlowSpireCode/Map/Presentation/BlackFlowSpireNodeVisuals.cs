@@ -67,8 +67,8 @@ public static class BlackFlowSpireNodeVisuals
         new(BATTLE_SAVAGE_BUOY, "icon_savage_buoy_focus_view_node", "purple", HasEnemyIntel: true,
             AlwaysVisible: true, FocusIcon: "icon_savage_buoy_focus_view_node", HintImage: "bg_hint_battle_savage_buoy"),
         new(REST, "icon_rest", "cyan"),
-        // Reserved nodes: title and artwork only; type/description are deliberately blank.
-        new(PORTAL, "icon_portal", "yellow", HintImage: "bg_hint_portal"),
+        // Native focus_view binds bg_hint_portal to DOOR (0x400000); PORTAL (0x2000) has no normal hint strip.
+        new(PORTAL, "icon_portal", "yellow"),
         new(EMPLOY, "icon_employ", "yellow")
     ]);
 

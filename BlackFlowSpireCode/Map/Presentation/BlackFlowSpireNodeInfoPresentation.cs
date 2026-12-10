@@ -65,7 +65,7 @@ public static class BlackFlowSpireNodeInfoPresentation
                 + BlackFlowSpireVantageRules.ArrivalActionPointGain(map, nodeId)));
         var canMove = !inspection && !isTraveling && !progress.PendingNodeId.HasValue && !isCurrent && canEnter
             && inventory?.IsOverloaded != true
-            && progress.HuntPhase == BlackFlowSpireHuntPhase.None
+            && progress.HuntPhase == BlackFlowSpireHuntPhase.None && !progress.PortalStepZeroPending
             && route != null && progress.ActionPointsRemaining >= route.ActionPointCost;
         return new(view, status, description, routeText, movementText, canMove, route)
         {
