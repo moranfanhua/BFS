@@ -213,7 +213,7 @@ public static class BlackFlowSpireTravelRules
         requiresRoom || BlackFlowSpireFloorExitRules.IsChoice(map, node) || BlackFlowSpireRestRules.IsChoice(map, node)
         || BlackFlowSpireSacrificeRules.IsChoice(map, node) || BlackFlowSpireWishRules.IsChoice(map, node)
         || BlackFlowSpireExpeditionRules.IsChoice(map, node) || BlackFlowSpireEmployRules.IsChoice(map, node)
-        || BlackFlowSpireIncidentRules.IsChoice(map, node);
+        || BlackFlowSpireIncidentRules.IsChoice(map, node) || BlackFlowSpirePortalRules.IsChoice(map, node);
 
     public static bool CompleteEncounter(BlackFlowSpireMap map, BlackFlowSpireExplorationProgress progress)
     {
