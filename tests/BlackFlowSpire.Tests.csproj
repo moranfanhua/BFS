@@ -11,9 +11,10 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../BlackFlowSpireCode/Abstract/**/*.cs"
-             Exclude="../BlackFlowSpireCode/Abstract/BlackFlowSpireConsoleCmd.cs"
+             Exclude="../BlackFlowSpireCode/Abstract/BlackFlowSpireConsoleCmd.cs;../BlackFlowSpireCode/Abstract/BlackFlowSpireEnemyModel.cs"
              Link="Abstract/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../BlackFlowSpireCode/Collectibles/**/*.cs" Link="Collectibles/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../BlackFlowSpireCode/Combat/BlackFlowSpireEnemyTargeting.cs" Link="Combat/BlackFlowSpireEnemyTargeting.cs" />
     <Compile Include="../BlackFlowSpireCode/Incidents/**/*.cs" Link="Incidents/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../BlackFlowSpireCode/Map/**/*.cs" Link="Map/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../BlackFlowSpireCode/Parts/**/*.cs" Link="Parts/%(RecursiveDir)%(Filename)%(Extension)" />

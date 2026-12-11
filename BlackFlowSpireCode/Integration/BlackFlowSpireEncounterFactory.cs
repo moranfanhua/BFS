@@ -34,6 +34,11 @@ internal static class BlackFlowSpireEncounterFactory
         var desired = version.BuildFormation(Array.AsReadOnly(original), seed)?.ToArray()
             ?? throw new InvalidDataException("Stage code returned a null enemy formation.");
         version.ValidateFormation(desired);
+        frozen.Waves = version.BuildWaves(seed)?.ToList()
+            ?? throw new InvalidDataException("Stage code returned null reinforcement waves.");
+        frozen.Validate();
+        frozen.Waves = frozen.Waves.Select(wave => wave.Copy()).ToList();
+        ValidateWaves(encounter, frozen);
         frozen.UsesCustomFormation = !original.SequenceEqual(desired);
         // Resolve added monsters now, while generating the map rather than when
         // the player eventually enters the node.
@@ -63,6 +68,7 @@ internal static class BlackFlowSpireEncounterFactory
             if (snapshot.SourceEncounterId != setup.EncounterId)
                 throw new InvalidDataException("Saved stage does not match its source encounter.");
             if (snapshot.UseGenericEnemyLayout) BlackFlowSpireStageGenericLayoutPatch.EnsurePatched(encounter.GetType());
+            ValidateWaves(encounter, snapshot);
         }
         if (setup.Stage != null || setup.Special != BlackFlowSpireSpecialEncounter.None)
             Context.Set(encounter, Copy(setup));
@@ -77,6 +83,23 @@ internal static class BlackFlowSpireEncounterFactory
                 throw new InvalidDataException("The native encounter no longer matches the saved enemy formation.");
             if (setup.Stage is { } stage)
                 BlackFlowSpireStageCatalog.Get(stage.StageId).GetVersion(stage.Variant).ValidateFormation(actual);
+        }
+    }
+
+    private static void ValidateWaves(EncounterModel encounter, BlackFlowSpireStageSnapshot stage)
+    {
+        if (stage.Waves.Count == 0) return;
+        var usesSlots = !stage.UseGenericEnemyLayout && encounter.HasScene;
+        foreach (var wave in stage.Waves)
+        {
+            if (usesSlots && wave.Enemies.Count > encounter.Slots.Count)
+                throw new InvalidDataException($"A wave in {stage.VersionId} exceeds the number of encounter slots.");
+            foreach (var enemy in wave.Enemies)
+            {
+                if (enemy.Slot != null && (!usesSlots || !encounter.Slots.Contains(enemy.Slot, StringComparer.Ordinal)))
+                    throw new InvalidDataException($"Invalid reinforcement slot '{enemy.Slot}' in {stage.VersionId}.");
+                _ = ModelDb.GetById<MonsterModel>(ModelId.Deserialize(enemy.MonsterId));
+            }
         }
     }
 

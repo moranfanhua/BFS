@@ -20,6 +20,9 @@ public abstract class BlackFlowSpireStageVersionDefinition
     public virtual IReadOnlyList<BlackFlowSpireEnemySlot> BuildFormation(
         IReadOnlyList<BlackFlowSpireEnemySlot> nativeFormation, ulong seed) => nativeFormation;
 
+    // Resolve any random choices here so the actual waves travel with the node snapshot.
+    public virtual IReadOnlyList<BlackFlowSpireBattleWave> BuildWaves(ulong seed) => [];
+
     public virtual void ValidateFormation(IReadOnlyList<BlackFlowSpireEnemySlot> enemies)
     {
         if (enemies.Count == 0 || enemies.Any(enemy => string.IsNullOrWhiteSpace(enemy.MonsterId)))

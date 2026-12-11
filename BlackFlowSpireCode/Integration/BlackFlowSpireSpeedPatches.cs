@@ -12,7 +12,8 @@ internal static class BlackFlowSpireNativeTurnAccess
     private static readonly MethodInfo StateGetter = AccessTools.PropertyGetter(TurnStateType, "State");
     private static readonly MethodInfo TokenGetter = AccessTools.PropertyGetter(TurnStateType, "Ct");
     public static CombatState State(object turn) => (CombatState)StateGetter.Invoke(turn, null)!;
-    public static bool IsCanceled(object turn) => ((CancellationToken)TokenGetter.Invoke(turn, null)!).IsCancellationRequested;
+    public static CancellationToken Token(object turn) => (CancellationToken)TokenGetter.Invoke(turn, null)!;
+    public static bool IsCanceled(object turn) => Token(turn).IsCancellationRequested;
 }
 
 [HarmonyPatch(typeof(CombatManager), "SwitchSides")]

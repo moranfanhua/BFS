@@ -141,6 +141,19 @@
 3. `BlackFlowSpireStageRegistry` 会自动发现当前程序集内所有非抽象关卡子类并校验家族 `Id` 与版本 `Id` 唯一性，无需手动维护列表。
 4. 外部扩展或测试程序集仍可通过 `BlackFlowSpireStageCatalog.Register(...)` 在初始化阶段显式注册额外关卡。
 
+### 增援波次
+
+- 关卡版本可以重写 `BuildWaves(seed)`，按出场顺序返回 `BlackFlowSpireBattleWave`。开场阵容仍由 `BuildFormation` 决定。随机编成在生图时用传入的种子确定，最终波次随关卡快照保存和同步。
+- 波次默认在清空主要敌人后进入。定时增援设置 `EarliestRound` 和 `WaitForClear: false`。Boss 转阶段等事件可以配置 `Signal`，由敌人在同步的战斗逻辑里调用 `SignalBattleWave`。如果为同一波填写多个条件，需同时满足。后续波次依照声明顺序执行。
+- 通用布局的增援槽位填写 `null`，尖塔复用原生排布。专用布局可以写明遭遇槽位，或填写 `null` 让系统按槽位表顺序找空位。当前没有足够的空位时，整波等待下一次战斗检查。
+
+### 敌人定义（`Enemies`）
+
+- 在 `BlackFlowSpireCode/Enemies/Definitions/` 为每种敌人建立一个具体类，继承 [`BlackFlowSpireEnemyModel`](../BlackFlowSpireCode/Abstract/BlackFlowSpireEnemyModel.cs)，提供公开无参构造并标注 `[RegisterMonster]`。RitsuLib 在启动时自动注册到尖塔 `ModelDb`。
+- `SourceEnemyId` 记录黑流树海敌人表的原始 ID。关卡编成使用 `ModelDb.GetId<TMonster>()` 取得尖塔模型 ID。
+- 子类实现 `MinInitialHp`、`MaxInitialHp` 和 `GenerateMoveStateMachine()`，需要自定义形象时通过 `AssetProfile` 指定场景。尖塔会在预加载时构建行动状态机来读取意图，构建时应允许战斗尚未开始。关卡负责出场时机和本关数值覆盖。
+- 单目标招式通过 `SingleTargetAttack(moveId, damage, rule, hits)` 创建 `MoveState`。规则可以锁定随机或当前生命最低的玩家，也可以允许召唤物成为目标。显示意图时绑定的目标会用于所有攻击段数，目标失效时这次攻击落空。联机随机以战斗种子和双方共用的 `CombatId` 为依据。
+
 ---
 
 ## 6. 联机、UI 与验证清单
