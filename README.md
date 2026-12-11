@@ -6,9 +6,9 @@
 
 > 本项目尚处于早期开发阶段。可从 [GitHub Releases](https://github.com/moranfanhua/BFS/releases) 下载已发布的安装包，或按下方「构建」步骤本地产出 `artifacts/mods/BlackFlowSpire/`。
 >
-> **版本要求**：`mod_manifest.json` 声明的最低游戏版本与默认编译目标均为《杀戮尖塔 2》`0.114.0`（实际已验证游戏版本：`0.114.0`）。
+> **版本要求**：最低游戏版本和默认编译目标均为《杀戮尖塔 2》公开测试分支的 `0.115.0`。
 
-1. 前往 [RitsuLib Releases](https://github.com/BAKAOLC/STS2-RitsuLib/releases) 下载包含多版本支持的 `STS2-RitsuLib.<version>.variant-pack.zip`（最低 `0.6.16`），解压放入游戏的 `mods/STS2-RitsuLib/` 并启用。
+1. 前往 [RitsuLib Releases](https://github.com/BAKAOLC/STS2-RitsuLib/releases) 下载包含多版本支持的 `STS2-RitsuLib.<version>.variant-pack.zip`（最低 `0.6.18`），解压放入游戏的 `mods/STS2-RitsuLib/` 并启用。RitsuLib `0.6.18` 在游戏 `0.115.0` 上会自动选用包内的 `0.114.0` 变体。
 2. 将构建好的 `BlackFlowSpire/` 放入游戏的 `mods/`，确认 `mods/BlackFlowSpire/` 内包含 `BlackFlowSpire.dll`、`BlackFlowSpire.pck` 和 `mod_manifest.json`，然后启用黑流尖塔。
 3. 单人游戏在模式选择页选「黑流尖塔」（有未完成对局时需先结束该局或切换存档）；联机由房主在选角界面打开「黑流尖塔（联机）」。
 

@@ -141,11 +141,12 @@ internal static class BlackFlowSpireSharedEventVotePatch
 
     internal static void Resolve(EventSynchronizer synchronizer, uint index)
     {
-        if (index > int.MaxValue || synchronizer.Events.Count == 0
-            || synchronizer.Events.Any(e => e.IsFinished || index >= e.CurrentOptions.Count)) return;
+        var events = synchronizer.Events;
+        if (index > int.MaxValue || !events.Any()
+            || events.Any(e => e.IsFinished || index >= e.CurrentOptions.Count)) return;
         var state = BlackFlowSpireRuntime.State!;
         var owner = BlackFlowSpireGenerationService.TeamData(state).Turn.PlayerId;
-        var choice = synchronizer.Events.FirstOrDefault(e => e.Owner?.NetId == owner)?.CurrentOptions[(int)index];
+        var choice = events.FirstOrDefault(e => e.Owner?.NetId == owner)?.CurrentOptions[(int)index];
         if (choice == null || choice.IsLocked) return;
         var votes = Votes(synchronizer);
         for (var slot = 0; slot < votes.Count; slot++) votes[slot] = index;

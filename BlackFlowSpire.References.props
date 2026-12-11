@@ -1,12 +1,14 @@
 <Project>
   <PropertyGroup>
     <BlackFlowSpireDependencyRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', 'dll'))</BlackFlowSpireDependencyRoot>
+    <BlackFlowSpireGameReferenceVersion Condition="'$(BlackFlowSpireGameReferenceVersion)' == ''">0.115.0</BlackFlowSpireGameReferenceVersion>
+    <!-- RitsuLib 0.6.18 selects its 0.114.0 variant on game version 0.115.0. -->
     <RitsuLibReferenceTarget Condition="'$(RitsuLibReferenceTarget)' == ''">0.114.0</RitsuLibReferenceTarget>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(BlackFlowSpireUseNuGetReferences)' == 'true'">
-    <PackageReference Include="lamali.StS2.RefLib" Version="[$(RitsuLibReferenceTarget)]" IncludeAssets="compile" PrivateAssets="all" />
-    <PackageReference Include="STS2.RitsuLib" Version="[0.6.16]" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="lamali.StS2.RefLib" Version="[$(BlackFlowSpireGameReferenceVersion)]" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="STS2.RitsuLib" Version="[0.6.18]" IncludeAssets="compile" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(BlackFlowSpireUseNuGetReferences)' != 'true'">
