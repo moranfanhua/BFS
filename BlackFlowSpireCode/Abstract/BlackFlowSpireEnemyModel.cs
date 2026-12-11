@@ -1,5 +1,6 @@
 using BlackFlowSpire.Combat;
 using BlackFlowSpire.Integration;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using STS2RitsuLib.Scaffolding.Content;
@@ -20,4 +21,23 @@ public abstract class BlackFlowSpireEnemyModel : ModMonsterTemplate
 
     /// <summary>Releases waves waiting for this event at the next native combat checkpoint.</summary>
     protected void SignalBattleWave(string signal) => BlackFlowSpireBattleWaves.Signal(CombatState, signal);
+
+    protected MonsterMoveStateMachine ChangeAttackAtRound(MoveState opening, MoveState finisher, int round)
+    {
+        var phase = new ConditionalBranchState("ROUND_PHASE");
+        phase.AddState(finisher, () => CombatState.RoundNumber >= round);
+        phase.AddState(opening, () => true);
+        opening.FollowUpState = phase;
+        finisher.FollowUpState = finisher;
+        return new MonsterMoveStateMachine([phase, opening, finisher], phase);
+    }
+
+    protected Task UpdateRoundAttack(ICombatState combat, int round, string openingId, string finisherId)
+    {
+        // A stun can restore the previous move directly, bypassing the phase branch.
+        if (combat.RoundNumber >= round && Creature.IsAlive && NextMove.Id == openingId
+            && MoveStateMachine?.States.GetValueOrDefault(finisherId) is MoveState finisher)
+            SetMoveImmediate(finisher, forceTransition: true);
+        return Task.CompletedTask;
+    }
 }
