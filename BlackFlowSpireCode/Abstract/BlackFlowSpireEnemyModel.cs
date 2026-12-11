@@ -14,15 +14,20 @@ public abstract class BlackFlowSpireEnemyModel : ModMonsterTemplate
     public abstract string SourceEnemyId { get; }
 
     /// <summary>Creates an attack that announces and keeps one target for all its hits.</summary>
-    protected MoveState SingleTargetAttack(string moveId, Func<decimal> damage,
+    protected internal MoveState SingleTargetAttack(string moveId, Func<decimal> damage,
         BlackFlowSpireEnemyTargetRule rule = BlackFlowSpireEnemyTargetRule.RandomPlayer, int hits = 1,
         Action<AttackCommand>? presentation = null) =>
         new BlackFlowSpireSingleTargetAttack(this, moveId, damage, rule, hits, presentation);
 
+    /// <summary>Locks a player and the occupied team seats immediately next to them.</summary>
+    protected internal MoveState AdjacentSplashAttack(string moveId, Func<decimal> damage, Func<decimal> splashDamage,
+        Action<AttackCommand>? presentation = null) =>
+        new BlackFlowSpireSingleTargetAttack(this, moveId, damage, BlackFlowSpireEnemyTargetRule.RandomPlayer, 1, presentation, splashDamage);
+
     /// <summary>Releases waves waiting for this event at the next native combat checkpoint.</summary>
     protected void SignalBattleWave(string signal) => BlackFlowSpireBattleWaves.Signal(CombatState, signal);
 
-    protected MonsterMoveStateMachine ChangeAttackAtRound(MoveState opening, MoveState finisher, int round)
+    protected internal MonsterMoveStateMachine ChangeAttackAtRound(MoveState opening, MoveState finisher, int round)
     {
         var phase = new ConditionalBranchState("ROUND_PHASE");
         phase.AddState(finisher, () => CombatState.RoundNumber >= round);
@@ -32,7 +37,7 @@ public abstract class BlackFlowSpireEnemyModel : ModMonsterTemplate
         return new MonsterMoveStateMachine([phase, opening, finisher], phase);
     }
 
-    protected Task UpdateRoundAttack(ICombatState combat, int round, string openingId, string finisherId)
+    protected internal Task UpdateRoundAttack(ICombatState combat, int round, string openingId, string finisherId)
     {
         // A stun can restore the previous move directly, bypassing the phase branch.
         if (combat.RoundNumber >= round && Creature.IsAlive && NextMove.Id == openingId

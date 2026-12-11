@@ -153,6 +153,9 @@
 - `SourceEnemyId` 记录黑流树海敌人表的原始 ID。关卡编成使用 `ModelDb.GetId<TMonster>()` 取得尖塔模型 ID。
 - 子类实现 `MinInitialHp`、`MaxInitialHp` 和 `GenerateMoveStateMachine()`，需要自定义形象时通过 `AssetProfile` 指定场景。尖塔会在预加载时构建行动状态机来读取意图，构建时应允许战斗尚未开始。关卡负责出场时机和本关数值覆盖。
 - 单目标招式通过 `SingleTargetAttack(moveId, damage, rule, hits)` 创建 `MoveState`。规则可以锁定随机或当前生命最低的玩家，也可以允许召唤物成为目标。显示意图时绑定的目标会用于所有攻击段数，目标失效时这次攻击落空。联机随机以战斗种子和双方共用的 `CombatId` 为依据。
+- `AdjacentSplashAttack(moveId, damage, splashDamage)` 会在生成意图时锁定一名随机玩家，以及队伍席位中紧邻左右两席的可受击玩家。队伍席位顺序由联机共同的玩家列表决定。主目标失效时整发落空，邻位空缺或失效时跳过该侧。
+- 空植体的开场编成和增援条目可选填 `DisguiseMonsterId`，取 `ModelDb.GetId<TMonster>().ToString()`。省略时伪装成 R-11。若本关随机选择伪装对象，在 `BuildFormation` 或 `BuildWaves` 中用关卡种子确定目标并写入快照。
+- 可供伪装的敌人继承 `BlackFlowSpireDisguiseTarget`，用 `BuildDisguiseMoves(actor)` 为传入的作战单位构建每场战斗独立的行动和意图。行动中的攻击、锁定和状态都归到 `actor`。空植体使用所选目标的外观，并在第一次即将损失生命时吸收该次伤害和切换到本体待机。
 
 ---
 

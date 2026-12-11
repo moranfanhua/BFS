@@ -23,4 +23,14 @@ internal static class BlackFlowSpireEnemyTargeting
         return rule is BlackFlowSpireEnemyTargetRule.LowestHealthPlayer or BlackFlowSpireEnemyTargetRule.LowestHealthAlly
             ? ordered.MinBy(candidate => candidate.Health).Id : ordered[random.Next(ordered.Length)].Id;
     }
+
+    internal static (uint? Left, uint? Right) AdjacentPlayerSeats(IReadOnlyList<uint?> seats, uint targetId)
+    {
+        for (var index = 0; index < seats.Count; index++)
+        {
+            if (seats[index] != targetId) continue;
+            return (index > 0 ? seats[index - 1] : null, index + 1 < seats.Count ? seats[index + 1] : null);
+        }
+        return (null, null);
+    }
 }

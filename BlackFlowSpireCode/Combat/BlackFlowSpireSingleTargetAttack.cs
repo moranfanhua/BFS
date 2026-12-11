@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
@@ -22,8 +23,8 @@ internal sealed class BlackFlowSpireSingleTargetAttack : MoveState
     private readonly TargetedIntent _intent;
 
     internal BlackFlowSpireSingleTargetAttack(BlackFlowSpireEnemyModel monster, string id, Func<decimal> damage,
-        BlackFlowSpireEnemyTargetRule rule, int hits, Action<AttackCommand>? presentation)
-        : this(id, new TargetedIntent(monster, id, damage, rule, hits, presentation))
+        BlackFlowSpireEnemyTargetRule rule, int hits, Action<AttackCommand>? presentation, Func<decimal>? splashDamage = null)
+        : this(id, new TargetedIntent(monster, id, damage, rule, hits, presentation, splashDamage))
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(hits);
         if (!Enum.IsDefined(rule)) throw new ArgumentOutOfRangeException(nameof(rule));
@@ -48,17 +49,20 @@ internal sealed class BlackFlowSpireSingleTargetAttack : MoveState
         private readonly string _moveId;
         private readonly BlackFlowSpireEnemyTargetRule _rule;
         private readonly Action<AttackCommand>? _presentation;
+        private readonly Func<decimal>? _splashDamage;
         private uint? _lockedId;
+        private (uint? Left, uint? Right) _lockedNeighbors;
         private bool _hasPrepared;
         private int _lockNumber;
 
         internal TargetedIntent(BlackFlowSpireEnemyModel monster, string moveId, Func<decimal> damage,
-            BlackFlowSpireEnemyTargetRule rule, int hits, Action<AttackCommand>? presentation)
+            BlackFlowSpireEnemyTargetRule rule, int hits, Action<AttackCommand>? presentation, Func<decimal>? splashDamage)
         {
             _monster = monster;
             _moveId = moveId;
             _rule = rule;
             _presentation = presentation;
+            _splashDamage = splashDamage;
             DamageCalc = damage;
             Repeats = hits;
         }
@@ -69,6 +73,7 @@ internal sealed class BlackFlowSpireSingleTargetAttack : MoveState
         {
             _hasPrepared = false;
             _lockedId = null;
+            _lockedNeighbors = default;
         }
 
         internal void Prepare()
@@ -83,10 +88,26 @@ internal sealed class BlackFlowSpireSingleTargetAttack : MoveState
             var candidates = BlackFlowSpireEnemyTargeting.IncludesSummons(_rule) ? combat.Allies : combat.PlayerCreatures;
             _lockedId = BlackFlowSpireEnemyTargeting.Select(candidates.Where(candidate => candidate.CombatId.HasValue && candidate.IsHittable)
                 .Select(candidate => (candidate.CombatId!.Value, candidate.CurrentHp)), _rule, random);
+
+            if (_splashDamage == null || _lockedId is not uint targetId) return;
+            // The local client reorders the player visuals. Run seats are shared among all peers.
+            IEnumerable<Creature> seats = combat.RunState.Players.Count > 0
+                ? combat.RunState.Players.Select(player => player.Creature)
+                : combat.PlayerCreatures.OrderBy(player => player.CombatId);
+            var seatIds = seats.Select(player => player.CombatState == combat && player.IsHittable ? player.CombatId : null).ToArray();
+            _lockedNeighbors = BlackFlowSpireEnemyTargeting.AdjacentPlayerSeats(seatIds, targetId);
         }
 
-        private Creature? Resolve(Creature owner) =>
-            owner.CombatState?.GetCreature(_lockedId) is { IsHittable: true } target ? target : null;
+        private Creature? Resolve(Creature owner) => Resolve(owner, _lockedId);
+
+        private static Creature? Resolve(Creature owner, uint? id) =>
+            owner.CombatState?.GetCreature(id) is { IsHittable: true } target ? target : null;
+
+        private IEnumerable<Creature> ResolveNeighbors(Creature owner)
+        {
+            if (Resolve(owner, _lockedNeighbors.Left) is { } left) yield return left;
+            if (Resolve(owner, _lockedNeighbors.Right) is { } right) yield return right;
+        }
 
         internal async Task Execute(IReadOnlyList<Creature> _)
         {
@@ -98,22 +119,41 @@ internal sealed class BlackFlowSpireSingleTargetAttack : MoveState
             attack.FromMonster(_monster);
             if (attack.SingleTarget != target) throw new InvalidOperationException("The targeted monster attack patch was not applied.");
             _presentation?.Invoke(attack);
-            await attack.Execute(null);
+            if (_splashDamage == null)
+            {
+                await attack.Execute(null);
+                return;
+            }
+
+            var context = new BlockingPlayerChoiceContext();
+            // Resolve and record the splash inside the primary attack so the salvo runs attack hooks once.
+            attack.BeforeDamage(async () =>
+            {
+                var targets = ResolveNeighbors(_monster.Creature).Select(neighbor => new DamageTargetData(neighbor)
+                {
+                    hitVfx = attack.HitVfx,
+                    playVfxOnCreatureCenter = true
+                }).ToArray();
+                if (targets.Length > 0)
+                    attack.AddResultsInternal(await CreatureCmd.Damage(context, targets, _splashDamage(),
+                        attack.DamageProps, _monster.Creature, null, null));
+            });
+            await attack.Execute(context);
         }
 
-        private int DamageAgainst(Creature owner, Creature target) => Math.Max(0, (int)Hook.ModifyDamage(
-            owner.CombatState!.RunState, owner.CombatState, target, owner, DamageCalc!(), ValueProp.Move,
+        private static int DamageAgainst(Creature owner, Creature target, decimal amount) => Math.Max(0, (int)Hook.ModifyDamage(
+            owner.CombatState!.RunState, owner.CombatState, target, owner, amount, ValueProp.Move,
             null, null, ModifyDamageHookType.All, CardPreviewMode.None, out _));
 
         public override int GetTotalDamage(IEnumerable<Creature> targets, Creature owner) =>
-            Resolve(owner) is { } target ? DamageAgainst(owner, target) * Repeats : 0;
+            Resolve(owner) is { } target ? DamageAgainst(owner, target, DamageCalc!()) * Repeats : 0;
 
         public override LocString GetIntentLabel(IEnumerable<Creature> targets, Creature owner)
         {
             var target = Resolve(owner);
             if (target == null) return new LocString("intents", "FORMAT_EMPTY");
             var label = new LocString("intents", Repeats == 1 ? "FORMAT_DAMAGE_SINGLE" : "FORMAT_DAMAGE_MULTI");
-            label.Add("Damage", DamageAgainst(owner, target));
+            label.Add("Damage", DamageAgainst(owner, target, DamageCalc!()));
             label.Add("Repeat", Repeats);
             return label;
         }
@@ -122,11 +162,19 @@ internal sealed class BlackFlowSpireSingleTargetAttack : MoveState
         {
             var target = Resolve(owner);
             if (target == null) return BlackFlowSpireLocalization.CreateLocString("UI.TARGETED_ATTACK.lost");
-            var description = BlackFlowSpireLocalization.CreateLocString(Repeats == 1
-                ? "UI.TARGETED_ATTACK.single" : "UI.TARGETED_ATTACK.multi");
+            var splash = _splashDamage == null ? [] : ResolveNeighbors(owner).Select(neighbor =>
+            {
+                var hit = BlackFlowSpireLocalization.CreateLocString("UI.TARGETED_ATTACK.splash_hit");
+                hit.Add("Target", neighbor.Name);
+                hit.Add("Damage", DamageAgainst(owner, neighbor, _splashDamage()));
+                return hit.GetFormattedText();
+            }).ToArray();
+            var description = BlackFlowSpireLocalization.CreateLocString(splash.Length > 0 ? "UI.TARGETED_ATTACK.splash"
+                : Repeats == 1 ? "UI.TARGETED_ATTACK.single" : "UI.TARGETED_ATTACK.multi");
             description.Add("Target", target.Name);
-            description.Add("Damage", DamageAgainst(owner, target));
+            description.Add("Damage", DamageAgainst(owner, target, DamageCalc!()));
             description.Add("Repeat", Repeats);
+            if (splash.Length > 0) description.Add("Splash", string.Join(", ", splash));
             return description;
         }
     }

@@ -3,7 +3,6 @@ using MegaCrit.Sts2.Core.Animation;
 using MegaCrit.Sts2.Core.Bindings.MegaSpine;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
-using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Monsters;
@@ -15,7 +14,7 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace BlackFlowSpire.Enemies.Definitions;
 
 [RegisterMonster]
-public sealed class R11AssaultArmor : BlackFlowSpireEnemyModel
+public sealed class R11AssaultArmor : BlackFlowSpireDisguiseTarget
 {
     private const int HeavyAttackRound = 3;
     private const int BarrageDamage = 12;
@@ -33,17 +32,15 @@ public sealed class R11AssaultArmor : BlackFlowSpireEnemyModel
 
     public override CreatureAnimator GenerateAnimator(MegaSprite controller) => ModelDb.Monster<Axebot>().GenerateAnimator(controller);
 
-    protected override MonsterMoveStateMachine GenerateMoveStateMachine()
+    protected internal override MonsterMoveStateMachine BuildDisguiseMoves(BlackFlowSpireEnemyModel actor)
     {
-        var barrage = new MoveState(BarrageId, Barrage, new SingleAttackIntent(BarrageDamage));
-        var breach = SingleTargetAttack(BreachId, () => BreachDamage, presentation: attack =>
+        var barrage = new MoveState(BarrageId, _ => DamageCmd.Attack(BarrageDamage).FromMonster(actor)
+            .WithAttackerAnim("Attack", 0.35f).WithHitFx("vfx/vfx_attack_blunt").Execute(null), new SingleAttackIntent(BarrageDamage));
+        var breach = actor.SingleTargetAttack(BreachId, () => BreachDamage, presentation: attack =>
             attack.WithAttackerAnim("uppercut", 0.8f).WithHitFx("vfx/vfx_attack_blunt"));
-        return ChangeAttackAtRound(barrage, breach, HeavyAttackRound);
+        return actor.ChangeAttackAtRound(barrage, breach, HeavyAttackRound);
     }
 
-    public override Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState) =>
-        UpdateRoundAttack(combatState, HeavyAttackRound, BarrageId, BreachId);
-
-    private Task Barrage(IReadOnlyList<Creature> _) => DamageCmd.Attack(BarrageDamage).FromMonster(this)
-        .WithAttackerAnim("Attack", 0.35f).WithHitFx("vfx/vfx_attack_blunt").Execute(null);
+    protected internal override Task UpdateDisguiseMoves(BlackFlowSpireEnemyModel actor, ICombatState combat) =>
+        actor.UpdateRoundAttack(combat, HeavyAttackRound, BarrageId, BreachId);
 }

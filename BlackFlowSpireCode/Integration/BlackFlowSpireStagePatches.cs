@@ -90,8 +90,7 @@ internal static class BlackFlowSpireStageMonsterAssetsPatch
     private static void Postfix(EncounterModel __instance, ref IEnumerable<MonsterModel> __result)
     {
         if (!BlackFlowSpireEncounterFactory.TryGet(__instance, out var setup) || !setup.Stage!.UsesCustomFormation) return;
-        __result = __result.Concat(setup.Enemies.Select(enemy =>
-                ModelDb.GetById<MonsterModel>(ModelId.Deserialize(enemy.MonsterId))))
+        __result = __result.Concat(setup.Enemies.SelectMany(BlackFlowSpireEncounterFactory.FormationAssetModels))
             .DistinctBy(monster => monster.Id).ToArray();
     }
 }

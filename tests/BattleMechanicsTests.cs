@@ -51,6 +51,25 @@ public sealed class BattleMechanicsTests
         Assert.Equal(host.ToArray(), peer.ToArray());
     }
 
+    [Fact]
+    public void DisguisesStayWithIndividualEnemiesAcrossSnapshotAndWavePlacement()
+    {
+        var map = MapFixture.Create();
+        var stage = BlackFlowSpireStageAssignments.Build(map, "OVERGROWTH", "ENCOUNTER.VANTOM_BOSS")[2].Stage;
+        var armor = new BlackFlowSpireEnemySlot("MONSTER.HOLLOW_PLANT", null, "MONSTER.R11_ASSAULT_ARMOR");
+        var hound = new BlackFlowSpireEnemySlot("MONSTER.HOLLOW_PLANT", null, "MONSTER.MILITARY_HOUND");
+        stage.Waves.Add(new([hound, armor]));
+        map.GetNode(2).CombatSetup = new()
+        {
+            EncounterId = stage.SourceEncounterId, Seed = 7, Stage = stage.Copy(), Enemies = [armor, hound]
+        };
+
+        var replay = BlackFlowSpireMapJson.Deserialize(BlackFlowSpireMapJson.Serialize(map)).GetNode(2).CombatSetup!;
+        Assert.Equal(new[] { armor, hound }, replay.Enemies);
+        var placed = Assert.Single(replay.Stage!.Waves).PlaceInSlots(["front", "rear"], []);
+        Assert.Equal(new[] { hound with { Slot = "front" }, armor with { Slot = "rear" } }, placed);
+    }
+
     [Theory]
     [InlineData(BlackFlowSpireEnemyTargetRule.RandomPlayer)]
     [InlineData(BlackFlowSpireEnemyTargetRule.LowestHealthAlly)]
@@ -69,5 +88,15 @@ public sealed class BattleMechanicsTests
     {
         Assert.Null(BlackFlowSpireEnemyTargeting.Select([(0u, 0)], BlackFlowSpireEnemyTargetRule.RandomPlayer,
             new("empty", 0, "enemies/0")));
+    }
+
+    [Fact]
+    public void SplashUsesTheAdjacentTeamSeatsWithoutWrappingOrSkippingGaps()
+    {
+        Assert.Equal(((uint?)7, (uint?)2), BlackFlowSpireEnemyTargeting.AdjacentPlayerSeats([7, 9, 2, 5], 9));
+        Assert.Equal((null, (uint?)9), BlackFlowSpireEnemyTargeting.AdjacentPlayerSeats([7, 9, 2], 7));
+        Assert.Equal(((uint?)9, null), BlackFlowSpireEnemyTargeting.AdjacentPlayerSeats([7, 9, 2], 2));
+        Assert.Equal(((uint?)7, null), BlackFlowSpireEnemyTargeting.AdjacentPlayerSeats([7, 9, null, 5], 9));
+        Assert.Equal((null, null), BlackFlowSpireEnemyTargeting.AdjacentPlayerSeats([9], 9));
     }
 }

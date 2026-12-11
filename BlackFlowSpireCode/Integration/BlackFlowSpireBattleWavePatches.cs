@@ -65,7 +65,7 @@ internal static class BlackFlowSpireBattleWaves
             while (CanSpawn() && (progress.Spawns.Count > 0 || TryQueueNextWave(combat, progress)))
             {
                 var enemy = progress.Spawns.Peek();
-                var monster = ModelDb.GetById<MonsterModel>(ModelId.Deserialize(enemy.MonsterId)).ToMutable();
+                var monster = BlackFlowSpireEncounterFactory.CreateFormationMonster(enemy);
                 // Own the entry before any native spawn hook can reenter the victory check.
                 var creature = combat.CreateCreature(monster, CombatSide.Enemy, enemy.Slot);
                 progress.Spawns.Dequeue();
@@ -135,8 +135,8 @@ internal static class BlackFlowSpireBattleWaveAssetsPatch
     {
         if (!BlackFlowSpireEncounterFactory.TryGet(__instance, out var setup) || setup.Stage!.Waves.Count == 0) return;
         __result = __result.Concat(setup.Stage.Waves.SelectMany(wave => wave.Enemies)
-            .Select(enemy => enemy.MonsterId).Distinct(StringComparer.Ordinal)
-            .SelectMany(id => ModelDb.GetById<MonsterModel>(ModelId.Deserialize(id)).AssetPaths)).Distinct(StringComparer.Ordinal);
+            .SelectMany(BlackFlowSpireEncounterFactory.FormationAssetModels).DistinctBy(monster => monster.Id)
+            .SelectMany(monster => monster.AssetPaths)).Distinct(StringComparer.Ordinal);
     }
 }
 

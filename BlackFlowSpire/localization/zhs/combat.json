@@ -1,5 +1,7 @@
 {
   "BLACK_FLOW_SPIRE.UI.TARGETED_ATTACK.single": "锁定{Target}，造成{Damage}点伤害。",
   "BLACK_FLOW_SPIRE.UI.TARGETED_ATTACK.multi": "锁定{Target}，造成{Damage}点伤害，共{Repeat}次。",
-  "BLACK_FLOW_SPIRE.UI.TARGETED_ATTACK.lost": "当前没有锁定目标，这次攻击会落空。"
+  "BLACK_FLOW_SPIRE.UI.TARGETED_ATTACK.lost": "当前没有锁定目标，这次攻击会落空。",
+  "BLACK_FLOW_SPIRE.UI.TARGETED_ATTACK.splash": "锁定{Target}，造成{Damage}点伤害，并溅射{Splash}。",
+  "BLACK_FLOW_SPIRE.UI.TARGETED_ATTACK.splash_hit": "{Target}（{Damage}点）"
 }
