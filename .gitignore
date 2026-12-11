@@ -4,7 +4,6 @@ artifacts/
 .vs/
 .godot/
 tools/
-tests/
 /docs/*
 dll/
 dllsrc/
