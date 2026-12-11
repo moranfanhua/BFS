@@ -29,6 +29,7 @@ internal sealed class BlackFlowSpireNodeDetailsPanel
     private readonly ShaderMaterial[] _effectMaterials;
     private readonly TextureRect _enemyImage;
     private readonly Control _topiaOverlay;
+    private int? _displayedNode;
 
     public Control Root { get; }
     public Button MoveButton { get; }
@@ -124,6 +125,9 @@ internal sealed class BlackFlowSpireNodeDetailsPanel
         _cost.Text = info.CanMove ? BlackFlowSpireText.Get("UI.COST.amount", ("Amount", info.Route!.ActionPointCost)) : "";
         if (map != null && nodeId.HasValue) BlackFlowSpireTopiaUi.BindNodeDetailsOverlay(_topiaOverlay, map, nodeId.Value);
         else _topiaOverlay.Call("hide_weather");
+        var playEntry = !Root.Visible || nodeId != _displayedNode;
+        _displayedNode = nodeId;
         Root.Show();
+        if (playEntry) Root.Call("play_node_details");
     }
 }

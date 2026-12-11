@@ -2,6 +2,7 @@ extends Control
 
 @export var auto_play := true
 var _data: Dictionary
+var _leave_clip: Dictionary
 var _time := 0.0
 var _ambient_time := 0.0
 var _materials: Array[ShaderMaterial] = []
@@ -12,6 +13,8 @@ var _leave_time := 0.0
 
 func _ready() -> void:
 	_data = JSON.parse_string(FileAccess.get_file_as_string("res://BlackFlowSpire/Data/Events/exit-entry.json"))
+	var clips: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://BlackFlowSpire/Data/Presentation/event-choice.json"))
+	_leave_clip = clips.rl06_choice_scene_leave
 	_collect_materials(self)
 	seek_entry(0.0 if auto_play else DURATION)
 	set_process(auto_play)
@@ -35,7 +38,6 @@ func _process(delta: float) -> void:
 		seek_entry(minf(_time + delta, DURATION))
 	for material in _materials: material.set_shader_parameter("preview_time", _ambient_time)
 
-# Original rl06_choice_scene_leave root m_Alpha curve: 1.0 -> 0.0 over 0.33333334s (slope -3.0).
 func play_leave() -> void:
 	_leaving = true
 	_leave_time = 0.0
@@ -46,28 +48,33 @@ func reset_leave() -> void:
 	_leaving = false
 	_leave_time = 0.0
 	modulate.a = 1.0
+	seek_entry(_time)
 
 func seek_leave(at: float) -> void:
-	var t := clampf(at / LEAVE_DURATION, 0.0, 1.0)
-	modulate.a = clampf(_hermite(1.0, 0.0, -3.0, -3.0, t, LEAVE_DURATION), 0.0, 1.0)
+	_apply_tracks(_leave_clip.tracks, at)
 
 func seek_entry(at: float) -> void:
 	_time = at
 	if _data.is_empty(): return
 	for material in _materials: material.set_shader_parameter("preview_time", at)
-	for track: Dictionary in _data.animation.tracks:
+	_apply_tracks(_data.animation.tracks, at)
+
+func _apply_tracks(tracks: Array, at: float) -> void:
+	for track: Dictionary in tracks:
 		var target := self if str(track.path).is_empty() else get_node_or_null(NodePath(track.path)) as Control
 		if target == null: continue
 		var value: Variant = _sample(track, at)
 		var attribute: String = track.attribute
-		var binding: Dictionary = _data.bindings[track.path]
+		var binding: Dictionary = _data.bindings.get(track.path, {})
 		if attribute == "m_ScaleCurves": target.scale = Vector2(value.x, value.y)
 		elif attribute == "m_EulerCurves": target.rotation = -deg_to_rad(float(value.z))
 		elif attribute == "m_RotationCurves": target.rotation = -2.0 * atan2(float(value.z), float(value.w))
 		elif attribute == "m_Alpha": target.modulate.a = clampf(float(value), 0.0, 1.0)
 		elif attribute == "m_IsActive": target.visible = float(value) > 0.5
-		elif attribute == "m_AnchoredPosition.x": target.position.x = binding.position[0] + float(value) - binding.anchored_position[0]
-		elif attribute == "m_AnchoredPosition.y": target.position.y = binding.position[1] - float(value) + binding.anchored_position[1]
+		elif attribute == "m_AnchoredPosition.x" and not binding.is_empty():
+			target.position.x = binding.position[0] + float(value) - binding.anchored_position[0]
+		elif attribute == "m_AnchoredPosition.y" and not binding.is_empty():
+			target.position.y = binding.position[1] - float(value) + binding.anchored_position[1]
 		elif attribute.begins_with("m_Color."):
 			var image := target.get_node_or_null("Image") as CanvasItem
 			if not image: continue

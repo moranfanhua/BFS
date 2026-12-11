@@ -2,12 +2,14 @@ using BlackFlowSpire.Integration;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Presentation;
 using BlackFlowSpire.Persistence;
+using BlackFlowSpire.Ui;
 using System.Reflection;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Nodes.Audio;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using MegaCrit.Sts2.Core.Random;
@@ -29,7 +31,9 @@ internal partial class BlackFlowSpireMusicDirector(NRunMusicController owner, Ru
     private AudioMusicHandle? _music;
     private AudioMusicHandle? _outgoing;
     private Tween? _transition;
-    private AbstractRoom? _battle;
+    private CombatRoom? _battle;
+    private CombatRoom? _combatReady;
+    private CombatRoom? _settled;
     private string? _battleTrack;
     private string? _track;
     private string? _nativeTrack;
@@ -57,9 +61,18 @@ internal partial class BlackFlowSpireMusicDirector(NRunMusicController owner, Ru
     internal static bool TryUpdate(NRunMusicController owner) =>
         owner.GetNodeOrNull<BlackFlowSpireMusicDirector>(NodeName)?.RefreshMusic() == true;
 
+    internal static void ShowSettlement(CombatRoom room)
+    {
+        var director = NRunMusicController.Instance?.GetNodeOrNull<BlackFlowSpireMusicDirector>(NodeName);
+        if (director == null) return;
+        director._settled = room;
+        director.RefreshMusic();
+    }
+
     public override void _Ready()
     {
         ActiveScreenContext.Instance.Updated += OnScreenChanged;
+        CombatManager.Instance.CombatSetUp += OnCombatSetUp;
         RefreshMusic();
     }
 
@@ -72,6 +85,14 @@ internal partial class BlackFlowSpireMusicDirector(NRunMusicController owner, Ru
     }
 
     private void OnScreenChanged() => RefreshMusic();
+
+    private void OnCombatSetUp(CombatState combat)
+    {
+        if (!ReferenceEquals(combat.RunState, state) || state.CurrentRoom is not CombatRoom room) return;
+        _combatReady = room;
+        if (ReferenceEquals(_settled, room)) _settled = null;
+        RefreshMusic();
+    }
 
     private bool RefreshMusic()
     {
@@ -97,9 +118,11 @@ internal partial class BlackFlowSpireMusicDirector(NRunMusicController owner, Ru
             _stoppedVanilla = true;
         }
         KeepNativeActAssets();
-        // Traversed nodes can briefly create native rooms while the screen is
-        // faded out. Switch once the final destination has finished entering.
-        if (BlackFlowSpireRuntime.IsTraveling) return true;
+        // Intermediate map rooms stay silent. Combat setup and settlement are
+        // presentation boundaries even when route travel is still running.
+        if (BlackFlowSpireRuntime.IsTraveling
+            && (state.CurrentRoom is not CombatRoom combat
+                || !ReferenceEquals(combat, _combatReady) && !ReferenceEquals(combat, _settled))) return true;
         var next = SelectTrack();
         if (_track == next && _music is { IsValid: true }) return true;
         var replacement = GameFmod.Playback.PlayMusic(AudioSource.Event(EventPrefix + next), new AudioPlaybackOptions
@@ -156,7 +179,9 @@ internal partial class BlackFlowSpireMusicDirector(NRunMusicController owner, Ru
     {
         var node = state.Map is BlackFlowSpireActMap map && state.CurrentMapCoord is { } position
             ? map.GetNodeData(position) : null;
-        if (CombatManager.Instance.IsInProgress && state.CurrentRoom is CombatRoom combat)
+        if (state.CurrentRoom is CombatRoom combat && !ReferenceEquals(_settled, combat)
+            && (CombatManager.Instance.IsInProgress || ReferenceEquals(_combatReady, combat))
+            && !(combat.IsPreFinished && NMapScreen.Instance is { IsOpen: true }))
         {
             if (!ReferenceEquals(_battle, combat))
             {
@@ -170,18 +195,13 @@ internal partial class BlackFlowSpireMusicDirector(NRunMusicController owner, Ru
             }
             return _battleTrack!;
         }
-        if (state.CurrentRoom is MapRoom && node?.Content == BlackFlowSpireNodeContent.Employ && !node.Completed
-            && NMapScreen.Instance is { IsOpen: true })
+        if (NMapScreen.Instance is { IsOpen: true } mapScreen && BlackFlowSpireEmployUi.IsShowing(mapScreen))
             return "special_trader";
-        if (NMapScreen.Instance is not { IsOpen: true })
-        {
-            if (state.CurrentRoom is MerchantRoom or EventRoom
-                && node?.Details?.VisualId is BlackFlowSpireNodeVisuals.SCRAP_SHOP or BlackFlowSpireNodeVisuals.EMPLOY)
-                return "special_trader";
-            if (state.CurrentRoom is MerchantRoom) return "trader";
-        }
+        if (NMapScreen.Instance is not { IsOpen: true } && NMerchantRoom.Instance is { } merchant
+            && BlackFlowSpireShopUi.Find(merchant) is { } shop && shop.IsVisibleInTree())
+            return shop.IsSecret ? "special_trader" : "trader";
         if (BlackFlowSpireGenerationService.IsInPortal(state)) return "map_secret";
-        return state.CurrentActIndex < 2 ? "map_low" : "map_high";
+        return BlackFlowSpireMapAssets.RegionNumber(state.CurrentActIndex) <= 2 ? "map_low" : "map_high";
     }
 
     private static void Release(ref AudioMusicHandle? handle)
@@ -204,6 +224,7 @@ internal partial class BlackFlowSpireMusicDirector(NRunMusicController owner, Ru
     {
         _disposed = true;
         ActiveScreenContext.Instance.Updated -= OnScreenChanged;
+        CombatManager.Instance.CombatSetUp -= OnCombatSetUp;
         Stop();
     }
 }

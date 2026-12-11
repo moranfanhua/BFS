@@ -1,3 +1,4 @@
+using BlackFlowSpire.Audio;
 using BlackFlowSpire.Integration;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Presentation;
@@ -272,20 +273,8 @@ internal partial class BlackFlowSpirePortalStepZeroNotice(RunState state, NMapSc
         {
             if (GodotObject.IsInstanceValid(view)) BlackFlowSpireLocalization.BindStaticText(view);
         });
-        PlayLeaveTreeholeSound();
+        BlackFlowSpireUiSound.Play(this, "g_ui_leavetreehole_rl6");
         Entry.Logger.Info("[BlackFlowSpire] Portal step-zero notice opened.");
-    }
-
-    private void PlayLeaveTreeholeSound()
-    {
-        const string path = "res://BlackFlowSpire/Audio/g_ui_leavetreehole_rl6.wav";
-        if (!ResourceLoader.Exists(path)) return;
-        var stream = ResourceLoader.Load<AudioStream>(path);
-        if (stream == null) return;
-        var settings = SaveManager.Instance.SettingsSave;
-        var player = new AudioStreamPlayer { Stream = stream, VolumeLinear = settings.VolumeMaster * settings.VolumeSfx };
-        AddChild(player);
-        player.Play();
     }
 
     public override void _Process(double delta)

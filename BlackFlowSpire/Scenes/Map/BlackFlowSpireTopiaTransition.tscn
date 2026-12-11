@@ -450,6 +450,18 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
+[node name="IconGlow" type="TextureRect" parent="GroupTreehole/RootIcon"]
+material = SubResource("add_mat")
+modulate = Color(0.75, 0.4, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("fx_glow")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="FxFront" type="TextureRect" parent="GroupTreehole"]
 modulate = Color(0.75, 0.4, 1, 0)
 layout_mode = 1

@@ -27,7 +27,3 @@ func set_stage(stage: int) -> void:
 
 func show_results() -> void:
 	set_stage(2)
-	var result := $Canvas/Playback/Results as Control
-	result.modulate.a = 0.0
-	var tween := create_tween()
-	tween.tween_property(result, "modulate:a", 1.0, 0.5)

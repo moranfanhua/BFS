@@ -47,8 +47,20 @@ internal sealed class BlackFlowSpireStashedTicketInventory
         if (LocalContext.GetMe(_state) is not { } player) return;
         var tickets = BlackFlowSpireStashedTicketService.For(_state, player.NetId);
         if (_shown.SequenceEqual(tickets)) return;
+        var reveal = _shown.Length == 0 && tickets.Count > 0;
         _shown = tickets.ToArray();
         RefreshText();
+        if (reveal)
+        {
+            var clip = BlackFlowSpirePresentationClip.Load("stashed-ticket", "stashed_ticket_object_show");
+            var origin = _button.Position;
+            var finalY = clip.Sample("panel_content", "m_AnchoredPosition.y", clip.Length);
+            clip.Play(_button, time =>
+            {
+                _button.Position = origin + new Vector2(0, finalY - clip.Sample("panel_content", "m_AnchoredPosition.y", time));
+                _button.Modulate = new(1, 1, 1, clip.Sample("panel_content", "m_Alpha", time));
+            });
+        }
     }
 
     internal void RefreshText()

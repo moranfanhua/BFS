@@ -89,6 +89,9 @@ internal sealed partial class BlackFlowSpireEmployUi(RunState state, Player play
     internal static Control? FocusFor(NMapScreen screen) =>
         screen.GetNodeOrNull<BlackFlowSpireEmployUi>(NodeName)?.DefaultFocus;
 
+    internal static bool IsShowing(NMapScreen screen) =>
+        screen.GetNodeOrNull<BlackFlowSpireEmployUi>(NodeName)?.IsVisibleInTree() == true;
+
     internal static void Dismiss(NMapScreen screen)
     {
         if (screen.GetNodeOrNull<BlackFlowSpireEmployUi>(NodeName) is not { } ui) return;

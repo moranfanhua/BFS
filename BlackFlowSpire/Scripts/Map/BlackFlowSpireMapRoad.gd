@@ -1,10 +1,13 @@
 extends ColorRect
 
+const Curves = preload("res://BlackFlowSpire/Scripts/Map/BlackFlowSpireMarkerAnimation.gd")
+static var _route_clip: Dictionary
 var _grow_tween: Tween
 var _route_tween: Tween
 var _selected := false
 var _weather_kind := 0
 var _active_branch: Node = null
+var _route_bottoms: Dictionary
 
 func _ready() -> void:
 	material = material.duplicate()
@@ -75,38 +78,59 @@ func set_selected(selected: bool, weather_kind: int = 0) -> void:
 				_reset_branch(other)
 		_active_branch = target
 		target.visible = true
+		_play_route_entry(target)
+		return
 
 	_route_tween = create_tween().set_parallel(true)
 	if target == $Route:
 		$Route.material.set_shader_parameter("weather_tint", Color(1.0, 1.0, 1.0, 1.0))
-		_route_tween.tween_property($Route.material, "shader_parameter/opacity", 1.0 if selected else 0.0, 0.15 if selected else 0.2)
-		_route_tween.tween_property($Route.material, "shader_parameter/threshold", 0.348 if selected else 1.0, 0.5 if selected else 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_route_tween.tween_property($Route.material, "shader_parameter/opacity", 0.0, 0.2)
+		_route_tween.tween_property($Route.material, "shader_parameter/threshold", 1.0, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	else:
-		var is_good_vert := target == $GoodWeatherVertical
 		for child in target.get_children():
 			if not (child is CanvasItem and child.material is ShaderMaterial):
 				continue
 			var mat := child.material as ShaderMaterial
-			var is_add := child.name == "Add" or child.name == "ArrowAdd" or (target == $GoodWeatherHorizon and child.name == "Bg")
-			if selected:
-				mat.set_shader_parameter("opacity", 0.0)
-				mat.set_shader_parameter("threshold_one", 1.0)
-				var opacity_delay := 0.133 if is_add else 0.0
-				var opacity_dur := 0.367 if is_add else 0.15
-				_route_tween.tween_property(mat, "shader_parameter/opacity", 1.0, opacity_dur).set_delay(opacity_delay)
-				_route_tween.tween_property(mat, "shader_parameter/threshold_one", 0.348, 0.333).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-				if is_good_vert and child.name == "Bg":
-					mat.set_shader_parameter("threshold_two", 0.156)
-					_route_tween.tween_property(mat, "shader_parameter/threshold_two", 0.621, 0.5)
-			else:
-				_route_tween.tween_property(mat, "shader_parameter/opacity", 0.0, 0.2)
-				_route_tween.tween_property(mat, "shader_parameter/threshold_one", 1.0, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		if not selected:
-			_route_tween.chain().tween_callback(func():
-				if not _selected:
-					target.visible = false
-					_active_branch = null
-			)
+			_route_tween.tween_property(mat, "shader_parameter/opacity", 0.0, 0.2)
+			_route_tween.tween_property(mat, "shader_parameter/threshold_one", 1.0, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_route_tween.chain().tween_callback(func():
+			if not _selected:
+				target.visible = false
+				_active_branch = null
+		)
+
+func _play_route_entry(target: Control) -> void:
+	if _route_clip.is_empty():
+		var clips: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://BlackFlowSpire/Data/Presentation/map.json"))
+		_route_clip = clips.grid_zone_path_finding_grow_anim
+	var paths: Dictionary
+	match target.name:
+		&"BadWeather": paths = {"bad_weather": target.get_node("Bg"), "bad_weather/add": target.get_node("Add"),
+			"bad_weather/arrow": target.get_node("Arrow"), "bad_weather/arrow/add": target.get_node("ArrowAdd")}
+		&"GoodWeatherVertical": paths = {"good_weather_vertical": target.get_node("Bg"),
+			"good_weather_vertical/add": target.get_node("Add")}
+		&"GoodWeatherHorizon": paths = {"good_weather_horizon": target.get_node("Main"),
+			"good_weather_horizon/bg": target.get_node("Bg"), "good_weather_horizon/add": target.get_node("Add")}
+		_: paths = {"normal": target}
+	for layer: Control in paths.values():
+		layer.material.set_shader_parameter("opacity", 1.0)
+		if layer != $Route: layer.material.set_shader_parameter("threshold_one", 0.348)
+		if not _route_bottoms.has(layer): _route_bottoms[layer] = layer.offset_bottom
+	var sample := func(time: float) -> void:
+		for track: Dictionary in _route_clip.tracks:
+			if not paths.has(track.path): continue
+			var layer: Control = paths[track.path]
+			var value := float(Curves.sample(track, time))
+			match track.attribute:
+				"m_Color.a": layer.material.set_shader_parameter("opacity", value)
+				"m_Color.g":
+					layer.material.set_shader_parameter("threshold" if layer == $Route else "threshold_one", value)
+				"m_Color.b": layer.material.set_shader_parameter("threshold_two", value)
+				"m_SizeDelta.y":
+					layer.offset_bottom = float(_route_bottoms[layer]) + value - float(track.keys[-1].value)
+	_route_tween = create_tween()
+	_route_tween.tween_method(sample, 0.0, _route_clip.last_key_time, _route_clip.last_key_time)
+	sample.call(0.0)
 
 func freeze_preview(time: float, selected: bool, weather_kind: int = 0) -> void:
 	if _grow_tween: _grow_tween.kill()

@@ -25,6 +25,7 @@ internal sealed class BlackFlowSpireSacrificePicker
     private readonly bool _parts;
     private readonly Button[] _items;
     private BlackFlowSpireSacrificeOffer? _selected;
+    private Tween? _selectionPlayback;
     private Control? _judge;
     private Button? _judgeBack;
 
@@ -76,6 +77,7 @@ internal sealed class BlackFlowSpireSacrificePicker
 
     private void Select(BlackFlowSpireSacrificeOffer? offer)
     {
+        var hadSelection = _selected != null;
         _selected = offer;
         foreach (var child in _detailIcon.GetChildren())
         {
@@ -84,6 +86,15 @@ internal sealed class BlackFlowSpireSacrificePicker
         }
         if (offer != null) AddIcon(_detailIcon, offer, detail: true);
         Refresh();
+        if (hadSelection == (offer != null)) return;
+        // OnValueChanged switches the item and empty CanvasGroups together.
+        var detail = new[] { _detailIcon, Node<Control>("ItemName"), Node<Control>("ItemDescription") };
+        var empty = Node<Control>(_parts ? "EmptyPart" : "EmptyRelic");
+        _selectionPlayback?.Kill();
+        _selectionPlayback = _canvas.CreateTween().SetParallel();
+        foreach (var item in detail)
+            _selectionPlayback.TweenProperty(item, "modulate:a", 1f, 0.2).From(0f);
+        if (empty.Visible) _selectionPlayback.TweenProperty(empty, "modulate:a", 1f, 0.2).From(0f);
     }
 
     internal bool Parts => _parts;

@@ -28,7 +28,7 @@ namespace BlackFlowSpire.Integration;
 
 internal static class BlackFlowSpireCombatHealthRuntime
 {
-    internal readonly record struct Settlement(int Damage, int Experience, int Hope);
+    internal readonly record struct Settlement(int Damage, int Experience, int Hope, int ShieldUsed = 0);
 
     private sealed class Battle(decimal playerAttack, decimal allyLife, BlackFlowSpireCollectibleInventory collectibles)
     {
@@ -43,6 +43,7 @@ internal static class BlackFlowSpireCombatHealthRuntime
         public bool LifeRestored { get; set; }
         public bool Settled { get; set; }
         public int Damage { get; set; }
+        public int ShieldUsed { get; set; }
         public Settlement? Result { get; set; }
         public bool SpecialVictoryRecorded { get; set; }
         public bool TargetDefeat { get; set; }
@@ -243,6 +244,7 @@ internal static class BlackFlowSpireCombatHealthRuntime
         var lifeRemaining = BlackFlowSpireGenerationService.SettleCombatHealth(run, battle.Health, maxHp);
         var shieldUsed = shield - BlackFlowSpireGenerationService.GetTargetLife(run).Shield;
         battle.Damage = life - lifeRemaining + shieldUsed;
+        battle.ShieldUsed = shieldUsed;
         battle.Settled = true;
         battle.TargetDefeat = won && lifeRemaining == 0;
         return battle.TargetDefeat;
@@ -265,11 +267,14 @@ internal static class BlackFlowSpireCombatHealthRuntime
                 _ => BlackFlowSpireBattleVariant.Normal
             });
         var reward = BlackFlowSpireGenerationService.GrantCommandExperience(run, experience);
-        battle.Result = new(battle.Damage, reward.Experience, reward.Hope);
+        battle.Result = new(battle.Damage, reward.Experience, reward.Hope, battle.ShieldUsed);
     }
 
     internal static Settlement? GetSettlement(CombatRoom room) => Battles.TryGetValue(room.CombatState, out var battle)
         ? battle.Result : RestoredResults.GetValueOrDefault(room);
+
+    internal static bool IsRestoredSettlement(CombatRoom room) =>
+        !Battles.TryGetValue(room.CombatState, out _) && RestoredResults.GetValueOrDefault(room).HasValue;
 
     internal static void RestoreSettlement(CombatRoom room, Settlement value) => RestoredResults.Add(room, value);
 

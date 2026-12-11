@@ -1,5 +1,16 @@
 # 素材来源与编辑入口
 
+## 动画与音效
+
+| 界面 | 原资源与运行入口 | Mod 实现 |
+| --- | --- | --- |
+| 跨区与理想域 | `main_transition_view` 中的 `rl6_main_trans_enter`、`rl6_main_trans_exit`。`RL06MainTransitionView._RenderBgObj` 启动区域背景，`_GenerateEntryTween` 将天气片段接在共用入场之后。 `RL06TransitionWeatherView.Render` 绑定图标和文案。 | [共用曲线](../BlackFlowSpire/Data/Presentation/zone-transition.json)、[过场顺序](../BlackFlowSpireCode/Ui/BlackFlowSpireZoneEntryUi.cs)、[好坏天气与树洞](../BlackFlowSpire/Scripts/Map/BlackFlowSpireTopiaTransition.gd)。巡游前五层共用背景、区域名和转场索引。 |
+| 战果与战利品 | `RoguelikeRewardEntryView.EffectPart` 调度 `rl_reward_state_entry`、`show`、`show2`、`show3` 及生命变化分支。`RoguelikeRewardState.OnListClick` 检查演出完成，`RoguelikeRewardListView._ApplyAnimation` 播放 `showCard` 和弹出音效。 | [原曲线](../BlackFlowSpire/Data/Presentation/battle-settlement.json)、[数值演出](../BlackFlowSpireCode/Ui/BlackFlowSpireBattleSettlementArt.cs)、[输入锁和卡片入场](../BlackFlowSpireCode/Ui/BlackFlowSpireBattleSettlementScreen.cs)。保留恢复战果时直接显示数值的入口。 |
+| 进战与战后 | 原作由关卡 BGM 与战斗结果返回地牢的流程交接；商店通过 `RoguelikeShopState._TriggerBGMSignal` 和插件选曲。 | [音乐调度](../BlackFlowSpireCode/Audio/BlackFlowSpireMusicDirector.cs) 在尖塔战斗准备完成时进入战斗曲，在终局战利品界面建立时回到地区曲。商店跟随实际界面显隐。 |
+| 地图与追猎 | `grid_zone_node_container_enter_anim`、`rl06_node_change_effect_show`、`grid_zone_path_finding_grow_anim`、`entry_node_detail_*`。移标音效来自 `RL06DungeonZoneNodeAspectBuilder.CustomRenderAspect`，追猎与离开奇境提示音来自 `RL06ResUtil.ShowStepZeroDialog`。 | [地图曲线](../BlackFlowSpire/Data/Presentation/map.json)、[节点触发](../BlackFlowSpireCode/Ui/BlackFlowSpireMapUi.cs)、[寻路高亮](../BlackFlowSpire/Scripts/Map/BlackFlowSpireMapRoad.gd)、[提示窗](../BlackFlowSpireCode/Ui/BlackFlowSpireHuntUi.cs)。`panel_leave_hole` 的四条箭头填充在[奇境画面](../BlackFlowSpire/Scripts/Map/BlackFlowSpirePortalStepZeroArtwork.gd)中播放。 |
+| 事件和商店 | `RoguelikeChoiceView._IntroCoroutine` 先等正文打字，再等待点击或超时，最后移动正文与选项。商店使用 `shop_switch`、`shop_batch_recycle_view_show`、`select_item_view_show` 和 `plant_tree_result`。 | [事件正文与选项](../BlackFlowSpire/Scripts/Events/BlackFlowSpireEventChoice.gd)、[事件退场](../BlackFlowSpire/Scripts/Events/BlackFlowSpireExitArtwork.gd)、[买卖切换](../BlackFlowSpireCode/Ui/BlackFlowSpireShopSaleUi.cs)、[批量出售](../BlackFlowSpireCode/Ui/BlackFlowSpireShopBatchSaleScreen.cs)、[培育结算](../BlackFlowSpireCode/Ui/BlackFlowSpireCultivationScreen.cs)。 |
+| 零件、藏品与留存券 | `RL06ScrapDetailDialog._GenerateNextAnim` 和 `_GeneratePrevAnim` 调度详情切换，`RL06WarehouseEyeView._GenerateChangeAnim` 播放超载恢复。底栏与弹窗使用 `relic_object_show`、`popup_gain_relic`、`popup_stash_ticket` 和 `rl6_stashed_ticket_use_exit_check`。 | [零件详情](../BlackFlowSpire/Scripts/Ui/BlackFlowSpireWarehouseDetail.gd)、[零件箱球体](../BlackFlowSpire/Scripts/Ui/BlackFlowSpireWarehouseEye.gd)、[藏品底栏与获得提示](../BlackFlowSpireCode/Ui/BlackFlowSpireCollectibleBar.cs)、[留存弹窗](../BlackFlowSpireCode/Ui/BlackFlowSpireCardPackRarityScreen.cs)、[用券](../BlackFlowSpireCode/Ui/BlackFlowSpireStashedTicketUi.cs)。 |
+
 Mod 自带素材在游戏运行时只使用 `BlackFlowSpire/` 中随 PCK 打包的资源（界面代码同时也会加载《杀戮尖塔 2》原版的 UI 场景与图集）；下表记录各界面与素材对应的原作预制体/类参考及 Mod 内的编辑入口。
 
 | 用途 | 原始资料 | Mod 中的入口 |

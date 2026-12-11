@@ -52,9 +52,21 @@ internal partial class BlackFlowSpireShopBatchSaleScreen(RunState state, Func<IR
         _layout.GetNode<Button>("Canvas/Panel/Confirm").Pressed += () => TaskHelper.RunSafely(Confirm());
         RefreshSelection();
         BlackFlowSpireLocalization.RefreshWithLocale(this, () => { BlackFlowSpireLocalization.BindStaticText(_layout); RefreshSelection(); });
+        var panel = _layout.GetNode<Control>("Canvas/Panel");
+        var goods = _layout.GetNode<Control>("Canvas/Goods");
+        var background = _layout.GetNode<Control>("Canvas/Background");
+        var origin = panel.Position;
+        var clip = BlackFlowSpirePresentationClip.Load("shop", "shop_batch_recycle_view_show");
+        clip.Play(this, time =>
+        {
+            var alpha = clip.Sample("panel_widgets", "m_Alpha", time);
+            goods.Modulate = panel.Modulate = new(1, 1, 1, alpha);
+            background.Modulate = new(1, 1, 1, clip.Sample("bkg_block", "m_Alpha", time));
+            panel.Position = origin + new Vector2(clip.Sample("panel_widgets/panel_right", "m_AnchoredPosition.x", time), 0);
+        });
     }
 
-    private void RefreshSelection()
+    private void RefreshSelection(int? added = null)
     {
         var list = _layout.GetNode<VBoxContainer>("Canvas/Panel/Scroll/Items");
         foreach (var child in list.GetChildren()) { list.RemoveChild(child); child.QueueFree(); }
@@ -69,6 +81,19 @@ internal partial class BlackFlowSpireShopBatchSaleScreen(RunState state, Func<IR
             var remove = row.GetNode<Button>("Remove");
             remove.Disabled = _busy;
             remove.Pressed += () => Toggle(part.Id);
+            if (id == added)
+            {
+                var divider = row.GetNode<Control>("Divider");
+                var glow = (Control)divider.Duplicate(0);
+                glow.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
+                row.AddChild(glow);
+                var clip = BlackFlowSpirePresentationClip.Load("shop", "select_item_view_show");
+                clip.Play(row, time =>
+                {
+                    row.Modulate = new(1, 1, 1, clip.Sample("", "m_Alpha", time));
+                    glow.Modulate = new(1, 1, 1, clip.Sample("panel_item/down_line/glow", "m_Color.a", time));
+                }).Finished += glow.QueueFree;
+            }
         }
         foreach (var pair in _tiles)
         {
@@ -87,9 +112,10 @@ internal partial class BlackFlowSpireShopBatchSaleScreen(RunState state, Func<IR
     private void Toggle(int id)
     {
         if (_busy) return;
-        if (_selected.Add(id)) _selectionOrder.Insert(0, id);
+        var added = _selected.Add(id);
+        if (added) _selectionOrder.Insert(0, id);
         else { _selected.Remove(id); _selectionOrder.Remove(id); }
-        RefreshSelection();
+        RefreshSelection(added ? id : null);
     }
 
     private async Task Confirm()

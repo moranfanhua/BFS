@@ -1,11 +1,10 @@
 using BlackFlowSpire.Integration;
+using BlackFlowSpire.Audio;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Presentation;
 using BlackFlowSpire.Persistence;
 using Godot;
-using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes;
-using MegaCrit.Sts2.Core.Saves;
 
 namespace BlackFlowSpire.Ui;
 
@@ -15,13 +14,14 @@ internal partial class BlackFlowSpireZoneEntryUi : CanvasLayer
     private Control _frame = null!;
     private ColorRect _backdrop = null!;
     private ColorRect _veil = null!;
+    private ColorRect _wipe = null!;
+    private ShaderMaterial _wipeMaterial = null!;
     private AnimationPlayer _player = null!;
-    private Tween? _reveal;
     private Viewport? _viewport;
     private bool _closing;
 
     public static void TryShow(int actIndex, bool playTransitionSound = false) =>
-        TryShowFloor(actIndex + 1, actIndex, null, playTransitionSound);
+        TryShowFloor(BlackFlowSpireMapAssets.RegionNumber(actIndex), actIndex, null, playTransitionSound);
 
     public static void TryShowPortal(BlackFlowSpireMap portalMap, bool playTransitionSound = false) =>
         TryShowFloor(0, portalMap.ActIndex, portalMap, playTransitionSound);
@@ -45,7 +45,7 @@ internal partial class BlackFlowSpireZoneEntryUi : CanvasLayer
                 ? BlackFlowSpireGenerationService.GetOrGenerate(state)
                 : null);
             overlay.ShowOver(run, floor, map);
-            if (playTransitionSound) overlay.PlayTransitionSound();
+            if (playTransitionSound) BlackFlowSpireUiSound.Play(overlay, "g_ui_crostage_rl6");
             Entry.Logger.Info($"[BlackFlowSpire] Zone entry: floor={floor}");
         }
         catch (Exception error)
@@ -53,16 +53,6 @@ internal partial class BlackFlowSpireZoneEntryUi : CanvasLayer
             overlay?.Free();
             Entry.Logger.Error($"[BlackFlowSpire] Zone entry unavailable for floor {floor}: {error}");
         }
-    }
-
-    private void PlayTransitionSound()
-    {
-        var stream = ResourceLoader.Load<AudioStream>("res://BlackFlowSpire/Audio/g_ui_crostage_rl6.wav");
-        if (stream == null) return;
-        var settings = SaveManager.Instance.SettingsSave;
-        var player = new AudioStreamPlayer { Stream = stream, VolumeLinear = settings.VolumeMaster * settings.VolumeSfx };
-        AddChild(player);
-        player.Play();
     }
 
     private void BindText(int floor)
@@ -79,14 +69,22 @@ internal partial class BlackFlowSpireZoneEntryUi : CanvasLayer
         _frame = new Control { Size = _art.Size, MouseFilter = Control.MouseFilterEnum.Ignore };
         _backdrop = new ColorRect { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore };
         _veil = new ColorRect { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _wipeMaterial = new ShaderMaterial
+        {
+            Shader = ResourceLoader.Load<Shader>("res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_zone_entry_wipe.gdshader")
+        };
+        _wipeMaterial.SetShaderParameter("wipe_mask", ResourceLoader.Load<Texture2D>(
+            "res://BlackFlowSpire/Images/Map/Topia/Transition/zone-wipe-mask.png"));
+        _wipe = new ColorRect { Material = _wipeMaterial, Size = _art.Size, PivotOffset = _art.Size / 2,
+            MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(surface);
         surface.AddChild(_backdrop);
         surface.AddChild(_frame);
         _frame.AddChild(_art);
+        _frame.AddChild(_wipe);
         surface.AddChild(_veil);
         BindText(floor);
         run.AddChild(this);
-        BlackFlowSpireTopiaUi.AttachZoneEntryTransition(_frame, map);
         foreach (var control in new Control[] { surface, _backdrop, _veil })
             control.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _viewport = GetViewport();
@@ -94,11 +92,41 @@ internal partial class BlackFlowSpireZoneEntryUi : CanvasLayer
         Resize();
 
         _player = _art.GetNode<AnimationPlayer>("AnimationPlayer");
-        _player.AnimationFinished += _ => BeginExit();
         _player.Play("enter");
         _player.Advance(0);
-        _reveal = CreateTween().SetIgnoreTimeScale();
-        _reveal.TweenProperty(_veil, "color:a", 0f, 0.33);
+        var entry = BlackFlowSpirePresentationClip.Load("zone-transition", "rl6_main_trans_enter");
+        var timeline = CreateTween().SetIgnoreTimeScale();
+        timeline.TweenMethod(Callable.From<float>(time => SampleEntry(entry, time)), 0f, (float)entry.Length, entry.Length);
+        // The shared RL06 entry runs with the area artwork. The weather sequence
+        // is appended, so it can finish even if its clip extends past the art.
+        timeline.TweenCallback(Callable.From(() =>
+        {
+            _wipe.Hide();
+            var weather = BlackFlowSpireTopiaUi.PlayZoneEntryTransition(_frame, map);
+            if (weather != null) weather.Finished += () => EndEntry(waitForArtwork: true);
+            else EndEntry(waitForArtwork: true);
+        }));
+        SampleEntry(entry, 0);
+    }
+
+    private void SampleEntry(BlackFlowSpirePresentationClip clip, float time)
+    {
+        _art.PivotOffset = _art.Size / 2;
+        _art.Scale = Vector2.One * clip.Sample("group_bg/image_bg", "m_ScaleCurves", time);
+        _art.Modulate = new Color(1, 1, 1, clip.Sample("group_content/group_basic", "m_Alpha", time));
+        _wipe.Scale = Vector2.One * clip.Sample("trans_wipe", "m_ScaleCurves", time);
+        _wipeMaterial.SetShaderParameter("progress", clip.Sample("trans_wipe", "m_Color.g", time));
+        _veil.Color = new Color(0, 0, 0, clip.Sample("trans_black", "m_Color.a", time));
+    }
+
+    private void EndEntry(bool waitForArtwork)
+    {
+        if (waitForArtwork && _player.IsPlaying())
+        {
+            _player.AnimationFinished += _ => EndEntry(waitForArtwork: false);
+            return;
+        }
+        BeginExit();
     }
 
     private void Resize()
@@ -109,26 +137,20 @@ internal partial class BlackFlowSpireZoneEntryUi : CanvasLayer
         _frame.Position = (area - _frame.Size * scale) / 2;
     }
 
-    public override void _Input(InputEvent input)
-    {
-        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }
-            || input is InputEventScreenTouch { Pressed: false }
-            || input.IsActionReleased(MegaInput.confirm) || input.IsActionReleased(MegaInput.select)
-            || input.IsActionReleased(MegaInput.cancel) || input.IsActionReleased(MegaInput.back))
-            BeginExit();
-        GetViewport().SetInputAsHandled();
-    }
+    public override void _Input(InputEvent input) => GetViewport().SetInputAsHandled();
 
     private void BeginExit()
     {
         if (_closing) return;
         _closing = true;
-        _reveal?.Kill();
-        _player.Pause();
+        var clip = BlackFlowSpirePresentationClip.Load("zone-transition", "rl6_main_trans_exit");
         var exit = CreateTween().SetIgnoreTimeScale();
-        exit.TweenProperty(_veil, "color:a", 1f, 0.18);
-        exit.TweenCallback(Callable.From(() => { _backdrop.Hide(); _art.Hide(); }));
-        exit.TweenProperty(_veil, "color:a", 0f, 0.19);
+        exit.TweenMethod(Callable.From<float>(time =>
+        {
+            _veil.Color = new Color(0, 0, 0, clip.Sample("trans_black", "m_Color.a", time));
+            var show = clip.Sample("group_bg", "m_IsActive", time) > 0.5f;
+            _backdrop.Visible = _frame.Visible = show;
+        }), 0f, (float)clip.Length, clip.Length);
         exit.TweenCallback(Callable.From(QueueFree));
     }
 

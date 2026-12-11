@@ -1,4 +1,5 @@
 using BlackFlowSpire.Map.Exploration;
+using BlackFlowSpire.Audio;
 using BlackFlowSpire.Map.Models;
 using BlackFlowSpire.Map.Presentation;
 using BlackFlowSpire.Topia;
@@ -208,9 +209,9 @@ internal static class BlackFlowSpireTopiaUi
     }
 
     // Mirrors RL06MainTransitionView.TransitionContent._LoadWeatherContent and _RenderWeatherView.
-    public static void AttachZoneEntryTransition(Control frame, BlackFlowSpireMap? map)
+    public static Tween? PlayZoneEntryTransition(Control frame, BlackFlowSpireMap? map)
     {
-        if (map == null) return;
+        if (map == null) return null;
         var main = map.Topia is { Cleared: false } w ? BlackFlowSpireTopiaCatalog.FindPractopia(w.PractopiaId) : null;
         if (main != null)
         {
@@ -221,11 +222,11 @@ internal static class BlackFlowSpireTopiaUi
                 ? BlackFlowSpireText.Get("TOPIA.UI.transition_practopia", ("MainName", BlackFlowSpireText.Get(main.NameKey)))
                 : BlackFlowSpireText.Get("TOPIA.UI.transition_practopia_with_sub",
                     ("MainName", BlackFlowSpireText.Get(main.NameKey)), ("SubName", BlackFlowSpireText.Get(sub.NameKey)));
-            transition.Call(main.IsPositive ? "play_good" : "play_bad",
+            BlackFlowSpireUiSound.Play(frame, "g_ui_weather_rl6");
+            return transition.Call(main.IsPositive ? "play_good" : "play_bad",
                 LoadIcon(main.IconBigId) ?? (Variant)default,
                 LoadIcon(sub?.IconId) ?? (Variant)default,
-                desc);
-            return;
+                desc).As<Tween>();
         }
 
         var utopia = map.Utopias.Count > 0 ? BlackFlowSpireTopiaCatalog.FindUtopia(map.Utopias[0]) : null;
@@ -233,10 +234,12 @@ internal static class BlackFlowSpireTopiaUi
         {
             var transition = ResourceLoader.Load<PackedScene>(TransitionScenePath).Instantiate<Control>();
             frame.AddChild(transition);
-            transition.Call("play_treehole",
+            BlackFlowSpireUiSound.Play(frame, "g_ui_weather_rl6");
+            return transition.Call("play_treehole",
                 LoadIcon(utopia.IconId) ?? (Variant)default,
-                BlackFlowSpireText.Get("TOPIA.UI.transition_utopia", ("OuterName", BlackFlowSpireText.Get(utopia.OuterNameKey))));
+                BlackFlowSpireText.Get("TOPIA.UI.transition_utopia", ("OuterName", BlackFlowSpireText.Get(utopia.OuterNameKey)))).As<Tween>();
         }
+        return null;
     }
 
     private static string FormatPractopiaTitle(BlackFlowSpirePractopiaDefinition main, BlackFlowSpireSubPractopiaDefinition? sub)

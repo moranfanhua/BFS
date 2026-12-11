@@ -70,6 +70,7 @@ func seek_entry(at: float) -> void:
 			var channel := "rgba".find(attribute.right(1))
 			if graphic.material is ShaderMaterial and binding.get("shader", false):
 				var control: Variant = graphic.material.get_shader_parameter("control_color")
+				if control == null: control = Color.WHITE
 				control[channel] = float(value)
 				graphic.material.set_shader_parameter("control_color", control)
 			else:

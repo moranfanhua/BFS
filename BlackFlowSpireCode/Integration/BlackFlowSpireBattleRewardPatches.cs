@@ -1,4 +1,5 @@
 using BlackFlowSpire.Combat;
+using BlackFlowSpire.Audio;
 using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Map.Generation;
 using BlackFlowSpire.Map.Models;
@@ -173,7 +174,10 @@ internal static class BlackFlowSpireBattleSettlementPatch
     private static void Postfix(NRewardsScreen __result, RewardsSet set, bool isTerminal, IRunState runState)
     {
         if (isTerminal && set.Room is CombatRoom room && runState is RunState run && BlackFlowSpireGenerationService.IsEnabled(run))
+        {
+            BlackFlowSpireMusicDirector.ShowSettlement(room);
             BlackFlowSpireBattleSettlementScreen.Attach(__result, run, room);
+        }
     }
 }
 

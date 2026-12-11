@@ -1,3 +1,4 @@
+using BlackFlowSpire.Audio;
 using BlackFlowSpire.Integration;
 using BlackFlowSpire.Map.Exploration;
 using BlackFlowSpire.Map.Presentation;
@@ -101,6 +102,7 @@ internal partial class BlackFlowSpireHuntNotice(RunState state, NMapScreen scree
             if (GodotObject.IsInstanceValid(view)) BlackFlowSpireHuntUi.Bind(view);
         });
         Entry.Logger.Info("[BlackFlowSpire] Hunt notice opened; playing the imported entry curves.");
+        BlackFlowSpireUiSound.Play(this, "g_ui_popup_hunt_rl6");
     }
 
     public override void _Process(double delta)

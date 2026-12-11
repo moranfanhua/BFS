@@ -8,8 +8,10 @@ const OPTION_SCENE := preload("res://BlackFlowSpire/Scenes/Events/BlackFlowSpire
 const CHOICE_SPACING := 20.0
 const CHOICE_SCROLL_PADDING := 30.0
 const TEXT_INTERVAL := 0.04
-const INTRO_BLOCK_TIME := 2.0
+const INTRO_WAIT_LIMIT := 2.0
+const INTRO_SLIDE_DURATION := 0.6
 const LEAVE_DURATION := 0.33333334
+const Curves = preload("res://BlackFlowSpire/Scripts/Map/BlackFlowSpireMarkerAnimation.gd")
 
 var _elapsed := 0.0
 var _busy := false
@@ -17,7 +19,11 @@ var _leaving := false
 var _leave_tween: Tween
 var _selected := -1
 var _complete_text := false
+var _first_story := false
+var _intro_ready_at := -1.0
+var _intro_slide_at := -1.0
 var _choice_layout: Dictionary
+var _expand_tracks: Dictionary
 var _result := false
 var _result_elapsed := 0.0
 var _expansion: Array[float] = []
@@ -33,6 +39,9 @@ var _choice_area_y: float
 
 func _ready() -> void:
 	_choice_layout = JSON.parse_string(FileAccess.get_file_as_string("res://BlackFlowSpire/Data/Events/exit-choice-layout.json"))
+	var clips: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://BlackFlowSpire/Data/Presentation/event-choice.json"))
+	for track: Dictionary in clips.rl06_choice_item_expand.tracks:
+		_expand_tracks[track.path + ":" + track.attribute] = track
 	_choice_area_size = _choices.size
 	_choice_area_scale = _choices.scale
 	_choice_area_y = _choices.position.y
@@ -60,6 +69,7 @@ func bind_story(background: Texture2D, title: String, description: String) -> vo
 	$Canvas/Artwork.bind_background(background)
 	$Canvas/Story/Title.text = title
 	_description.text = description
+	_first_story = true
 
 func configure_choices(count: int) -> void:
 	if _leaving:
@@ -185,12 +195,23 @@ func _select_choice(index: int) -> void:
 		var option := get_choice(i)
 		option.get_node("Confirm").visible = i == index
 		if _choice_tweens[i]: _choice_tweens[i].kill()
-		_choice_tweens[i] = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_choice_tweens[i].tween_method(_set_expansion.bind(i), _expansion[i], 1.0 if i == index else 0.0, 0.25)
+		var target := 1.0 if i == index else 0.0
+		_choice_tweens[i] = create_tween()
+		_choice_tweens[i].tween_method(_set_expansion.bind(i), _expansion[i], target, 0.25 * absf(target - _expansion[i]))
 
 func _set_expansion(value: float, index: int) -> void:
 	_expansion[index] = value
 	_layout_choices()
+	_update_buttons()
+	if value >= 1.0 and index == _selected and get_choice(index).has_focus():
+		get_choice(index).get_node("Confirm").grab_focus()
+
+func _curve_progress(key: String, amount: float) -> float:
+	var track: Dictionary = _expand_tracks[key]
+	var start := float(track.keys[0].value)
+	var end := float(track.keys[-1].value)
+	if is_equal_approx(start, end): return amount
+	return clampf(inverse_lerp(start, end, float(Curves.sample(track, amount * 0.25))), 0.0, 1.0)
 
 func _choice_rect(key: String, amount: float) -> Rect2:
 	var a: Array = _choice_layout.folded[key]
@@ -208,7 +229,7 @@ func _layout_choices() -> void:
 	var expanded: Array = _choice_layout.expanded.size
 	var height := count * float(folded[1]) + (count - 1) * CHOICE_SPACING
 	for expansion in _expansion:
-		height += expansion * (float(expanded[1]) - float(folded[1]))
+		height += _curve_progress(":m_PreferredHeight", expansion) * (float(expanded[1]) - float(folded[1]))
 	var top := (DESIGN.y / 2.0 - _choice_area_y) / _choice_area_scale.y - height / 2.0
 	if _choice_scroll.visible:
 		top = CHOICE_SCROLL_PADDING
@@ -216,15 +237,17 @@ func _layout_choices() -> void:
 	for i in count:
 		var option := get_choice(i)
 		var amount := _expansion[i]
-		var dimensions := Vector2(lerpf(folded[0], expanded[0], amount), lerpf(folded[1], expanded[1], amount))
+		var width := _curve_progress(":m_PreferredWidth", amount)
+		var height_progress := _curve_progress(":m_PreferredHeight", amount)
+		var dimensions := Vector2(lerpf(folded[0], expanded[0], width), lerpf(folded[1], expanded[1], height_progress))
 		option.size = dimensions
 		option.position = Vector2(_choices.size.x - dimensions.x, top)
 		top += dimensions.y + CHOICE_SPACING
 		for item in [["Background", "fold"], ["ExpandedBackground", "expand"], ["Header", "header"], ["Title", "title"], ["Confirm", "confirm"]]:
 			_set_rect(option.get_node(item[0]), _choice_rect(item[1], amount))
-		option.get_node("Background").modulate.a = 1.0 - amount
-		option.get_node("ExpandedBackground").modulate.a = amount
-		option.get_node("Confirm").modulate.a = amount
+		option.get_node("Background").modulate.a = 1.0 - _curve_progress("group_bg/bg_fold:m_Color.a", amount)
+		option.get_node("ExpandedBackground").modulate.a = _curve_progress("group_bg/bg_dec_expand:m_Color.a", amount)
+		option.get_node("Confirm").modulate.a = _curve_progress("select_panel:m_Alpha", amount)
 		var glow := _choice_rect("glow", amount)
 		glow.position -= _choice_rect("confirm", amount).position
 		_set_rect(option.get_node("Confirm/Glow"), glow)
@@ -254,19 +277,22 @@ func _update_intro() -> void:
 	if _leaving:
 		_update_buttons()
 		return
-	# Native scene curves drive the artwork; the separate intro panel uses its
-	# serialized 0.6-second slide and 0.04-second typewriter settings.
-	var intro := clampf((_elapsed - 1.0) / 0.6, 0.0, 1.0)
+	# _IntroCoroutine waits for the typewriter, then for a click or the
+	# serialized timeout, before starting the cubic slide.
+	var intro := 0.0 if _intro_slide_at < 0.0 else clampf((_elapsed - _intro_slide_at) / INTRO_SLIDE_DURATION, 0.0, 1.0)
 	intro = 1.0 - pow(1.0 - intro, 3)
 	var option_panel: Control = _choice_scroll if _choice_scroll.visible else _choices
 	if not _result:
 		option_panel.position.x = DESIGN.x - _choice_area_size.x * _choice_area_scale.x + 650.0 * (1.0 - intro)
-	$Canvas/Story.modulate.a = intro
 	$Canvas/Story.position.x = 168.0 * (1.0 - intro)
 	if _result:
 		_description.visible_characters = floori(_result_elapsed / TEXT_INTERVAL)
 	else:
-		_description.visible_characters = -1 if _complete_text else maxi(0, floori((_elapsed - 1.0) / TEXT_INTERVAL))
+		_description.visible_characters = -1 if _complete_text else floori(_elapsed / TEXT_INTERVAL)
+		if _first_story and _intro_ready_at < 0.0 and not _is_typing():
+			_intro_ready_at = _elapsed
+		if _intro_ready_at >= 0.0 and _intro_slide_at < 0.0 and _elapsed - _intro_ready_at >= INTRO_WAIT_LIMIT:
+			_intro_slide_at = _elapsed
 		_layout_choices()
 	_update_buttons()
 
@@ -274,16 +300,19 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if _result:
 			return
-		if _elapsed < INTRO_BLOCK_TIME or _is_typing():
+		if _is_typing():
 			_complete_text = true
+		elif _intro_slide_at < 0.0:
+			_intro_slide_at = _elapsed
 		else:
 			_select_choice(-1)
 		_update_intro()
 		accept_event()
 
 func _update_buttons() -> void:
-	_leave.disabled = _busy or _leaving or _elapsed < INTRO_BLOCK_TIME
+	var intro_blocked := _intro_slide_at < 0.0 or _elapsed - _intro_slide_at < INTRO_SLIDE_DURATION
+	_leave.disabled = _busy or _leaving or intro_blocked
 	for i in _choices.get_child_count():
 		var option := get_choice(i)
-		option.disabled = _busy or _leaving or _result or _elapsed < INTRO_BLOCK_TIME or not option.get_meta("available", true)
-		option.get_node("Confirm").disabled = option.disabled
+		option.disabled = _busy or _leaving or _result or intro_blocked or not option.get_meta("available", true)
+		option.get_node("Confirm").disabled = option.disabled or i != _selected or _expansion[i] < 1.0

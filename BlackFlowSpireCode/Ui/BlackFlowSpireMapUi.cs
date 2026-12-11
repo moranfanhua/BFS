@@ -1,3 +1,4 @@
+using BlackFlowSpire.Audio;
 using BlackFlowSpire.Integration;
 using BlackFlowSpire.Collectibles;
 using BlackFlowSpire.Incidents;
@@ -13,6 +14,7 @@ using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using MegaCrit.Sts2.Core.Runs;
+using System.Runtime.CompilerServices;
 
 namespace BlackFlowSpire.Ui;
 
@@ -20,8 +22,46 @@ public static class BlackFlowSpireMapUi
 {
     private static readonly Color Ink = new("dce5e2");
     private const string InspectionMeta = "BlackFlowSpire_inspection";
+    private static readonly ConditionalWeakTable<RunState, MarkerPosition> MarkerPositions = new();
+
+    private sealed class MarkerPosition
+    {
+        public string? Region;
+        public int Node;
+        public Dictionary<int, string> Icons { get; } = [];
+    }
 
     public static Control? DefaultFocus { get; private set; }
+
+    private static void PlayNodeEntry(Control parent, Control glyph)
+    {
+        var clip = BlackFlowSpirePresentationClip.Load("map", "grid_zone_node_container_enter_anim");
+        glyph.PivotOffset = glyph.Size / 2;
+        clip.Play(parent, time =>
+        {
+            glyph.Scale = Vector2.One * clip.Sample("", "m_ScaleCurves", time);
+            glyph.Modulate = new(1, 1, 1, clip.Sample("", "m_Alpha", time));
+        });
+    }
+
+    private static void PlayNodeChange(Control parent, Control glyph)
+    {
+        var clip = BlackFlowSpirePresentationClip.Load("map", "rl06_node_change_effect_show");
+        var wave = BlackFlowSpireMapAssets.Focus(100, Colors.White);
+        parent.AddChild(wave);
+        glyph.PivotOffset = glyph.Size / 2;
+        wave.PivotOffset = wave.Size / 2;
+        clip.Play(parent, time =>
+        {
+            glyph.Scale = Vector2.One * clip.Sample("", "m_ScaleCurves", time);
+            glyph.Modulate = new(1, 1, 1, clip.Sample("", "m_Alpha", time));
+            const string track = "node_change_effect_holder/polar_shadow_wave";
+            wave.Scale = Vector2.One * clip.Sample(track, "m_ScaleCurves", time);
+            wave.Modulate = new(1, clip.Sample(track, "m_Color.g", time), clip.Sample(track, "m_Color.b", time),
+                clip.Sample(track, "m_Color.a", time));
+            wave.Visible = time >= 0.233f && clip.Sample("node_change_effect_holder", "m_IsActive", time) > 0.5f;
+        }).Finished += wave.QueueFree;
+    }
 
     // A completed room can remain the native CurrentRoom while exploration is
     // already open. Refreshes must preserve the mode chosen by OpenMap.
@@ -41,7 +81,10 @@ public static class BlackFlowSpireMapUi
             && modals.OpenModal is BlackFlowSpireRestScreen or BlackFlowSpireFloorExitScreen or BlackFlowSpireWishScreen
                 or BlackFlowSpireSacrificeScreen or BlackFlowSpirePassageNotice or BlackFlowSpireHuntNotice
                 or BlackFlowSpirePortalScreen or BlackFlowSpirePortalStepZeroNotice) modals.Clear();
-        var cameraKey = map.Seed + "|" + map.ActIndex;
+        var cameraKey = map.Seed + "|" + map.ActIndex + "|" + map.PortalZoneId;
+        var prior = MarkerPositions.GetOrCreateValue(state);
+        var sameRegion = prior.Region == cameraKey;
+        if (!inspection && !sameRegion) prior.Icons.Clear();
         var cameraState = new Godot.Collections.Dictionary();
         if (screen.GetNodeOrNull<Control>("BlackFlowSpireMap") is { } old)
         {
@@ -195,6 +238,13 @@ public static class BlackFlowSpireMapUi
             visual.AddChild(ring);
             var glyph = Glyph(view.IconKey, 80, screen, state);
             visual.AddChild(glyph);
+            if (!inspection)
+            {
+                if (!sameRegion) PlayNodeEntry(visual, glyph);
+                else if (prior.Icons.TryGetValue(node.Id, out var previousIcon) && previousIcon != view.IconKey)
+                    PlayNodeChange(visual, glyph);
+                prior.Icons[node.Id] = view.IconKey;
+            }
             BlackFlowSpireTopiaUi.AttachNodeMarker(visual, glyph, map, node.Id);
             if (occupied)
             {
@@ -236,6 +286,13 @@ public static class BlackFlowSpireMapUi
         var currentMarker = ResourceLoader.Load<PackedScene>("res://BlackFlowSpire/Scenes/Map/BlackFlowSpireMapCurrentMarker.tscn").Instantiate<Control>();
         currentMarker.Position = Position(map.GetNode(map.PositionNodeId));
         world.AddChild(currentMarker);
+        if (!inspection)
+        {
+            if (sameRegion && prior.Node != map.PositionNodeId)
+                BlackFlowSpireUiSound.Play(screen, "g_ui_markmove_rl6");
+            prior.Region = cameraKey;
+            prior.Node = map.PositionNodeId;
+        }
         foreach (var node in map.Nodes)
         {
             var button = buttons[node.Id];

@@ -1,6 +1,7 @@
 extends Control
 
 @export var auto_play := true
+const ArrowFill = preload("res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_portal_arrow_fill.gdshader")
 var _data: Dictionary
 var _duration := 2.6666667
 var _time := 0.0
@@ -8,6 +9,11 @@ var _time := 0.0
 func _ready() -> void:
 	_data = JSON.parse_string(FileAccess.get_file_as_string("res://BlackFlowSpire/Data/Portal/entry.json"))
 	_duration = float(_data.get("duration", 2.6666667))
+	for arrow in $root_arrow.get_children():
+		var fill := ShaderMaterial.new()
+		fill.shader = ArrowFill
+		fill.set_shader_parameter("from_top", arrow.name == &"arrow2")
+		arrow.get_node("Image").material = fill
 	seek_entry(0.0 if auto_play else _duration)
 	set_process(auto_play)
 
@@ -67,6 +73,8 @@ func seek_entry(at: float) -> void:
 		elif attribute == "m_SizeDelta.x":
 			node.size.x = maxf(0, binding["size"][0] + float(value) - binding.size_delta[0])
 			node.pivot_offset.x = node.size.x * binding.pivot[0]
+		elif attribute == "m_FillAmount":
+			node.get_node("Image").material.set_shader_parameter("amount", clampf(float(value), 0.0, 1.0))
 		elif attribute.begins_with("m_Color."):
 			var graphic := node.get_node_or_null("Image") as CanvasItem
 			if graphic == null: graphic = node.get_node_or_null("Caption") as CanvasItem
@@ -74,6 +82,7 @@ func seek_entry(at: float) -> void:
 			var channel := "rgba".find(attribute.right(1))
 			if graphic.material is ShaderMaterial and binding.get("shader", false):
 				var control: Variant = graphic.material.get_shader_parameter("control_color")
+				if control == null: control = Color.WHITE
 				control[channel] = float(value)
 				graphic.material.set_shader_parameter("control_color", control)
 			else:

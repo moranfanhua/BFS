@@ -56,10 +56,14 @@ internal partial class BlackFlowSpireShopController(NMerchantRoom room) : Contro
     private Button _refresh = null!;
     private bool _busy;
     private bool _confirmLeave;
+    private bool _shownLeaveConfirmation;
+    private Tween? _leavePlayback;
     private bool _disposed;
     private bool _sharedStockDirty;
     private Texture2D? _removalArtwork;
     private string _dialogueKey = "UI.SHOP.DIALOGUE.BUY_SELECT.NONE.00";
+
+    internal bool IsSecret => _stock.IsSecret;
 
     public Control DefaultFocus => _selling ? _saleGoods.FirstOrDefault().Button ?? _leave
         : _stock.IsSecret ? _view.GetNode<Button>("Canvas/GoodsViewport/Padding/Grid/Garden")
@@ -152,8 +156,7 @@ internal partial class BlackFlowSpireShopController(NMerchantRoom room) : Contro
         }
         BlackFlowSpireLocalization.BindStaticText(_view);
         RefreshDialogue();
-        _view.GetNode<Control>("Canvas/Leave/Image").Visible = !_confirmLeave;
-        _view.GetNode<Control>("Canvas/Leave/Confirm").Visible = _confirmLeave;
+        RefreshLeaveConfirmation();
         var waiting = WaitingForClaims;
         _leave.Disabled = _busy || !BlackFlowSpireTeam.CanOperate || waiting;
         _leave.TooltipText = waiting ? BlackFlowSpireText.Get("UI.TEAM.shop_claims") : "";
@@ -373,9 +376,30 @@ internal partial class BlackFlowSpireShopController(NMerchantRoom room) : Contro
         }
     }
 
+    private void RefreshLeaveConfirmation()
+    {
+        if (_shownLeaveConfirmation == _confirmLeave) return;
+        _shownLeaveConfirmation = _confirmLeave;
+        _leavePlayback?.Kill();
+        var normal = _leave.GetNode<Control>("Image");
+        var confirm = _leave.GetNode<Control>("Confirm");
+        if (!confirm.Visible) confirm.Modulate = new(1, 1, 1, 0);
+        normal.Show();
+        confirm.Show();
+        _leavePlayback = CreateTween().SetParallel().SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        _leavePlayback.TweenProperty(normal, "modulate:a", _confirmLeave ? 0f : 1f, 0.2);
+        _leavePlayback.TweenProperty(confirm, "modulate:a", _confirmLeave ? 1f : 0f, 0.2);
+        _leavePlayback.Finished += () =>
+        {
+            normal.Visible = !_confirmLeave;
+            confirm.Visible = _confirmLeave;
+            _leavePlayback = null;
+        };
+    }
+
     private void RequestLeave()
     {
-        if (_busy || !BlackFlowSpireTeam.CanOperate || WaitingForClaims) return;
+        if (_busy || _leavePlayback != null || !BlackFlowSpireTeam.CanOperate || WaitingForClaims) return;
         if (_confirmLeave) Leave();
         else
         {

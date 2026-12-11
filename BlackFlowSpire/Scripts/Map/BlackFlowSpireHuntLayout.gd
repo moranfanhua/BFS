@@ -9,6 +9,9 @@ var _side_info: Control
 var _side_intel: Control
 var _side_base: Dictionary
 var _text_layout_queued := false
+var _details_playback: Tween
+var _clips: Dictionary
+const Curves = preload("res://BlackFlowSpire/Scripts/Map/BlackFlowSpireMarkerAnimation.gd")
 const INFO_COLORS := {
 	"grey": Color("444444"), "cyan": Color("7ecacc"),
 	"green": Color("005c32"), "final_green": Color("698e00"),
@@ -46,11 +49,32 @@ func _ready() -> void:
 		var transition := create_tween().set_parallel(true)
 		transition.tween_property(art,"position",target_position,0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		transition.tween_property(art,"scale",target_scale,0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		for child in canvas.get_children():
-			if child == art or child.name == "Dust" or not child is CanvasItem: continue
-			var alpha: float = child.modulate.a
-			child.modulate.a = 0
-			transition.tween_property(child,"modulate:a",alpha,1.267)
+		play_node_details()
+
+func play_node_details() -> void:
+	if _details_playback: _details_playback.kill()
+	if _clips.is_empty():
+		_clips = JSON.parse_string(FileAccess.get_file_as_string("res://BlackFlowSpire/Data/Presentation/map.json"))
+	var content: Dictionary = _clips.entry_node_detail_content
+	var background: Dictionary = _clips.entry_node_detail_bg
+	var palette: Dictionary = _clips.entry_node_detail_color
+	var button := get_node_or_null("%MoveToSelectedNode") as CanvasItem
+	if not button: button = get_node_or_null("%StartHuntBattle") as CanvasItem
+	var bg := get_node_or_null("Background") as CanvasItem
+	var accents: Array[CanvasItem] = []
+	for path in ["Canvas/ThemeBloom", "Canvas/ThemeVine", "Canvas/ThemeSpots", "Canvas/Dust"]:
+		var item := get_node_or_null(path) as CanvasItem
+		if item: accents.append(item)
+	var sample := func(time: float) -> void:
+		if button:
+			button.modulate.a = float(Curves.sample(content.tracks[1], time))
+		if bg:
+			bg.modulate.a = clampf(float(Curves.sample(background.tracks[5], time)), 0.0, 1.0)
+		for index in accents.size():
+			accents[index].modulate.a = clampf(float(Curves.sample(palette.tracks[5 + index], time)), 0.0, 1.0)
+	_details_playback = create_tween()
+	_details_playback.tween_method(sample, 0.0, palette.last_key_time, palette.last_key_time)
+	sample.call(0.0)
 
 func _layout() -> void:
 	var canvas := get_node("Canvas") as Control

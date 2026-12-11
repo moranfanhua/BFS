@@ -1,4 +1,5 @@
 using System.Globalization;
+using BlackFlowSpire.Audio;
 using BlackFlowSpire.Combat;
 using BlackFlowSpire.Integration;
 using BlackFlowSpire.Map.Models;
@@ -51,6 +52,8 @@ internal sealed partial class BlackFlowSpireBattleSettlementScreen(NRewardsScree
     private Button _discardLoot = null!;
     private Tween? _confirmTween;
     private Tween? _reflowTween;
+    private Tween? _resultPlayback;
+    private Tween? _lootPlayback;
     private bool _confirmOpen;
     private NProceedButton _nativeProceed = null!;
     private bool _takingReward;
@@ -124,7 +127,7 @@ internal sealed partial class BlackFlowSpireBattleSettlementScreen(NRewardsScree
         _continue.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
         _continue.MouseDefaultCursorShape = CursorShape.Arrow;
         BlackFlowSpireLocalization.RefreshWithLocale(this, () => RefreshResult(animate: false));
-        RefreshResult(animate: true);
+        RefreshResult(animate: !BlackFlowSpireCombatHealthRuntime.IsRestoredSettlement(room));
         SyncCards();
         _nativeList.ChildOrderChanged += MarkCardsChanged;
     }
@@ -138,6 +141,7 @@ internal sealed partial class BlackFlowSpireBattleSettlementScreen(NRewardsScree
 
     private void RefreshResult(bool animate)
     {
+        _resultPlayback?.Kill();
         foreach (var child in _result.GetChildren())
         {
             _result.RemoveChild(child);
@@ -152,10 +156,17 @@ internal sealed partial class BlackFlowSpireBattleSettlementScreen(NRewardsScree
         };
         var title = BlackFlowSpireEncounterFactory.TryGet(room.Encounter, out var setup)
             ? BlackFlowSpireText.Get(setup.Stage!.TitleKey) : room.Encounter.Title.GetFormattedText();
-        BuildResult(_result, BlackFlowSpireMapAssets.Background(run.CurrentActIndex), LocalContext.GetMe(run)?.Character,
+        _resultPlayback = BuildResult(_result, BlackFlowSpireMapAssets.Background(run.CurrentActIndex), LocalContext.GetMe(run)?.Character,
             title, Text(kind), LocManager.Instance.Language == "zhs",
-            BlackFlowSpireGenerationService.GetTargetLife(run), BlackFlowSpireCommandLevel.FromExperience(BlackFlowSpireGenerationService.GetCommandExperience(run)),
+            BlackFlowSpireGenerationService.GetTargetLife(run), BlackFlowSpireGenerationService.GetCommandExperience(run),
             BlackFlowSpireGenerationService.GetHopeStatus(run), BlackFlowSpireCombatHealthRuntime.GetSettlement(room), animate);
+        _continue.Disabled = _resultPlayback != null;
+        if (_resultPlayback != null)
+            _resultPlayback.Finished += () =>
+            {
+                _continue.Disabled = false;
+                ActiveScreenContext.Instance.Update();
+            };
     }
 
     private void BuildLoot()
@@ -270,9 +281,16 @@ internal sealed partial class BlackFlowSpireBattleSettlementScreen(NRewardsScree
             var isCardReward = reward is CardReward or BlackFlowSpireBattleCardPackReward;
             if (isCardReward) AddImage(frame, "draft", 52, 52, 180, 180, true);
             else AddNativeIcon(frame, button, reward);
+            var effect = reward switch
+            {
+                BlackFlowSpireCollectibleReward collectible => collectible.EffectText,
+                RelicReward { Relic: { } relic } => relic.DynamicDescription.GetFormattedText(),
+                _ => null
+            };
+            if (effect != null) AddRewardDescription(frame, effect, 28, 311.4f, 80);
             if (isCardReward || linked)
-                Label(frame, Text(linked ? "choose_one" : "draft_detail"), 24, 298, 236, 46, 18,
-                    new("b3bbbb"), HorizontalAlignment.Center);
+                Label(frame, Text(linked ? "choose_one" : "draft_detail"), 24, effect != null ? 392 : 298,
+                    236, effect != null ? 32 : 46, 18, new("b3bbbb"), HorizontalAlignment.Center);
         }
         var claim = ActionButton(frame, Text("claim"), 41, 424, 202, 76, () => Claim(button), tint);
         claim.Disabled = _takingReward;
@@ -385,14 +403,36 @@ internal sealed partial class BlackFlowSpireBattleSettlementScreen(NRewardsScree
 
     private void OpenLoot()
     {
-        if (!ActiveScreenContext.Instance.IsCurrent(screen)) return;
+        if (_continue.Disabled || _loot.Visible || !ActiveScreenContext.Instance.IsCurrent(screen)) return;
+        if (_cardsChanged) SyncCards();
         _continue.Hide();
         _loot.Show();
+        BlackFlowSpireUiSound.Play(_loot, "b_ui_rewardappear");
+        if (_cards.Count > 0)
+        {
+            var clip = Clip("showCard");
+            void Sample(float time)
+            {
+                for (var index = 0; index < _cards.Count; index++)
+                {
+                    var card = _cards[index];
+                    card.Frame.Modulate = new(1, 1, 1, clip.Sample("", "m_Alpha", time));
+                    card.Frame.Position = new(15 + index * CardStride
+                        + clip.Sample("container", "m_AnchoredPosition.x", time), card.Frame.Position.Y);
+                }
+            }
+            _lootPlayback = _loot.CreateTween();
+            _lootPlayback.TweenMethod(Callable.From<float>(Sample), 0f, (float)clip.Length, clip.Length);
+            _lootPlayback.Finished += FinishLootEntry;
+            Sample(0);
+            RefreshButtons();
+        }
         ActiveScreenContext.Instance.Update();
     }
 
     private void CloseLoot()
     {
+        if (_lootPlayback != null) FinishLootEntry();
         SetConfirmation(false, animate: false);
         _loot.Hide();
         _continue.Show();
@@ -401,7 +441,8 @@ internal sealed partial class BlackFlowSpireBattleSettlementScreen(NRewardsScree
 
     private void Claim(NRewardButton native)
     {
-        if (_takingReward || !_loot.IsVisibleInTree() || !native.IsEnabled || !ActiveScreenContext.Instance.IsCurrent(screen)) return;
+        if (_lootPlayback != null || _takingReward || !_loot.IsVisibleInTree() || !native.IsEnabled
+            || !ActiveScreenContext.Instance.IsCurrent(screen)) return;
         SetConfirmation(false);
         if (CardFor(native) is { } frame)
             _scroll.EnsureControlVisible(frame);
@@ -425,7 +466,7 @@ internal sealed partial class BlackFlowSpireBattleSettlementScreen(NRewardsScree
 
     private void RequestProceed()
     {
-        if (_takingReward || _choice != null || !_nativeProceed.IsEnabled
+        if (_lootPlayback != null || _takingReward || _choice != null || !_nativeProceed.IsEnabled
             || !ActiveScreenContext.Instance.IsCurrent(screen)) return;
         if (screen.IsComplete) Proceed();
         else SetConfirmation(!_confirmOpen);
@@ -575,7 +616,7 @@ internal sealed partial class BlackFlowSpireBattleSettlementScreen(NRewardsScree
 
     private void RefreshButtons()
     {
-        var takingReward = _cards.Any(card => card.Native is NLinkedRewardSet group
+        var takingReward = _lootPlayback != null || _cards.Any(card => card.Native is NLinkedRewardSet group
             ? Candidates(group).Any(button => !button.IsEnabled) : !((NRewardButton)card.Native).IsEnabled);
         if (_takingReward != takingReward)
         {
@@ -587,6 +628,16 @@ internal sealed partial class BlackFlowSpireBattleSettlementScreen(NRewardsScree
         _leaveLabel.Modulate = _leave.Disabled ? new Color(1, 1, 1, 0.55f) : Colors.White;
         var label = Text(screen.IsComplete ? "proceed" : "leave");
         if (_leaveLabel.Text != label) _leaveLabel.Text = label;
+    }
+
+    private void FinishLootEntry()
+    {
+        _lootPlayback?.Kill();
+        _lootPlayback = null;
+        foreach (var card in _cards) card.Frame.Modulate = Colors.White;
+        LayoutRewardRow(animate: false);
+        RefreshButtons();
+        ActiveScreenContext.Instance.Update();
     }
 
     public override void _ExitTree()

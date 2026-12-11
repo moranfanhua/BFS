@@ -9,6 +9,7 @@ static func sample(track: Dictionary, at: float) -> Variant:
 		var a: Dictionary = keys[index]
 		var b: Dictionary = keys[index+1]
 		if at > float(b.time): continue
+		if at == float(b.time): return b.value
 		if track.attribute == "m_IsActive": return a.value
 		var duration := float(b.time)-float(a.time)
 		var ratio := (at-float(a.time))/duration
@@ -20,7 +21,11 @@ static func sample(track: Dictionary, at: float) -> Variant:
 		return hermite(a.value,b.value,a.outSlope,b.inSlope,ratio,duration)
 	return keys[-1].value
 
-static func hermite(a: float, b: float, out_slope: float, in_slope: float, ratio: float, duration: float) -> float:
+static func hermite(a: float, b: float, outgoing: Variant, incoming: Variant, ratio: float, duration: float) -> float:
+	if outgoing is String or incoming is String: return a
+	var out_slope := float(outgoing)
+	var in_slope := float(incoming)
+	if not is_finite(out_slope) or not is_finite(in_slope): return a
 	return (2*ratio*ratio*ratio-3*ratio*ratio+1)*a+(ratio*ratio*ratio-2*ratio*ratio+ratio)*duration*out_slope+(-2*ratio*ratio*ratio+3*ratio*ratio)*b+(ratio*ratio*ratio-ratio*ratio)*duration*in_slope
 
 static func apply(root: Node2D, clip: Dictionary, at: float) -> void:

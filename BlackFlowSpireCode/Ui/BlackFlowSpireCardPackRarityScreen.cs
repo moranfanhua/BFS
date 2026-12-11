@@ -130,6 +130,15 @@ internal sealed partial class BlackFlowSpireCardPackRarityScreen(Player player, 
             _stash.Position = new(DesignSize.X - 281, DesignSize.Y - 109);
             _canvas.AddChild(_stash);
             _stash.Pressed += OpenStashDialog;
+            var sheen = (Control)_stash.GetNode<Control>("Available").Duplicate(0);
+            sheen.MouseFilter = MouseFilterEnum.Ignore;
+            sheen.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
+            _stash.AddChild(sheen);
+            var loop = BlackFlowSpirePresentationClip.Load("stashed-ticket", "loop_ticket");
+            loop.Play(_stash, time =>
+            {
+                sheen.Modulate = new(1, 1, 1, loop.Sample("fx", "m_Color.a", time));
+            }).SetLoops();
         }
         void RefreshText()
         {
@@ -225,6 +234,24 @@ internal sealed partial class BlackFlowSpireCardPackRarityScreen(Player player, 
         Fade("Bird2", 0.6333, 1.3);
         Fade("Bird3", 0.3333, 1);
         Fade("Bird4", 0.8, 1.4667);
+        var clip = BlackFlowSpirePresentationClip.Load("stashed-ticket", "popup_stash_ticket");
+        var figureNumbers = new[] { 1, 2, 3, 4, 5, 6 };
+        var birdNumbers = new[] { 1, 2, 3, 4 };
+        clip.Play(dialog, time =>
+        {
+            foreach (var index in figureNumbers)
+            {
+                var figure = dialog.GetNode<Control>($"Figure{index}");
+                var red = clip.Sample($"panel_bg/group_man_front/root ({index})/body", "m_Color.r", time);
+                figure.SelfModulate = new(red, figure.SelfModulate.G, figure.SelfModulate.B, figure.SelfModulate.A);
+            }
+            foreach (var index in birdNumbers)
+            {
+                var bird = dialog.GetNode<Control>($"Bird{index}");
+                var red = clip.Sample($"panel_content/group_deco/root_bird/bird ({index})", "m_Color.r", time);
+                bird.SelfModulate = new(red, bird.SelfModulate.G, bird.SelfModulate.B, bird.SelfModulate.A);
+            }
+        });
 
         void Fade(string path, double start, double end)
         {

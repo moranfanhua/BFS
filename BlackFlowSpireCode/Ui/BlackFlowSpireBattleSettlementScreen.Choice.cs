@@ -44,19 +44,7 @@ internal sealed partial class BlackFlowSpireBattleSettlementScreen
         FitNumber(name, titleSize, 219);
         var height = entry && part == null ? 116 : !entry && part != null ? 80 : 90.2f;
         var top = entry && part == null ? 295 : !entry && part != null ? 294.7f : 287.7f;
-        var detail = new RichTextLabel
-        {
-            Position = new(18.5f, top), Size = new(228, height), BbcodeEnabled = true, Text = description,
-            HorizontalAlignment = HorizontalAlignment.Center, ScrollActive = false, MouseFilter = MouseFilterEnum.Ignore
-        };
-        detail.AddThemeFontOverride("normal_font", BlackFlowSpireMapAssets.Font);
-        detail.AddThemeColorOverride("default_color", new("919191"));
-        card.AddChild(detail);
-        for (var size = 18; size >= 1; size--)
-        {
-            detail.AddThemeFontSizeOverride("normal_font_size", size);
-            if (detail.GetContentHeight() <= height) break;
-        }
+        AddRewardDescription(card, description, 18.5f, top, height);
         var buttonY = entry && part == null ? 407 : !entry && part != null ? 405.8f : 404.9f;
         return ActionButton(card, Text(!entry && part != null ? "claim" : "choose_reward"), 32, buttonY, 201, 76,
             () => { if (group != null) OpenChoice(group); else Claim(candidate); }, tint);

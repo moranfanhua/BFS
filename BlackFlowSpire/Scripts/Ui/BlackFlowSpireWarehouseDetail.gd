@@ -2,21 +2,32 @@
 extends Control
 
 const PANEL_SIZE := Vector2(961, 574)
+const Curves = preload("res://BlackFlowSpire/Scripts/Map/BlackFlowSpireMarkerAnimation.gd")
+const INFO_NODES := ["Background", "Roots", "Light", "Plants", "Specks", "Evolve", "Dust", "CategoryDust",
+	"Icon", "Category", "CategoryIcon", "CategoryGlow", "Title", "NameBackdrop", "Description",
+	"DescriptionBackdrop", "Price", "Uses", "LeafLeft", "LeafRight"]
 var _entrance: Tween
 var _switch: Tween
 var _actions: Tween
-var _shift := 0.0
-var _zoom := 1.0
+var _clips: Dictionary
+var _info_positions: Dictionary
+var _button_positions: Dictionary
 
 func _ready() -> void:
 	resized.connect(_layout)
 	visibility_changed.connect(_reset_when_hidden)
+	_clips = JSON.parse_string(FileAccess.get_file_as_string("res://BlackFlowSpire/Data/Presentation/warehouse.json"))
+	for path in INFO_NODES:
+		var item: Variant = $Panel.get_node(path)
+		_info_positions[item] = [item.position, item.scale, item.modulate]
+	for item in [$Panel/Actions, $Panel/Previous, $Panel/Next]:
+		_button_positions[item] = item.position
 	_layout()
 
 func _layout() -> void:
 	var factor := minf(size.x / 1422.222222, size.y / 800.0)
-	$Panel.scale = Vector2.ONE * factor * _zoom
-	$Panel.position = (size - PANEL_SIZE * factor * _zoom) / 2.0 + Vector2(_shift * factor, 0)
+	$Panel.scale = Vector2.ONE * factor
+	$Panel.position = (size - PANEL_SIZE * factor) / 2.0
 	$Backdrop.position = Vector2.ZERO
 	$Backdrop.size = Vector2(size.x, maxf(1, size.y - 84 * factor))
 
@@ -37,22 +48,39 @@ func bind_part(title: String, description: String, icon: String, category: Strin
 
 func enter() -> void:
 	_restore_animation_state()
-	_entrance = create_tween().set_parallel()
-	_entrance.tween_property($Backdrop, "modulate:a", 1.0, 0.2333).from(0.0)
-	for item in [$Panel/Background, $Panel/Roots, $Panel/Light, $Panel/Plants, $Panel/Specks, $Panel/Evolve, $Panel/Dust, $Panel/CategoryDust]:
-		_entrance.tween_property(item, "self_modulate:a" if item is TextureRect else "modulate:a", 1.0, 1.2).from(0.0)
-	for item in [$Panel/Icon, $Panel/Category, $Panel/CategoryIcon, $Panel/CategoryGlow, $Panel/Title,
-			$Panel/NameBackdrop, $Panel/Description, $Panel/DescriptionBackdrop, $Panel/Price, $Panel/Uses]:
-		_entrance.tween_property(item, "self_modulate:a" if item is TextureRect else "modulate:a", 1.0, 0.6667).from(0.0)
-	_entrance.tween_property($Panel/LeafLeft, "scale", Vector2.ONE, 0.9).from(Vector2.ONE * 0.77019).set_delay(0.0667)
-	_entrance.tween_property($Panel/LeafRight, "scale", Vector2.ONE, 0.9).from(Vector2.ONE * 0.83206).set_delay(0.0667)
-	for item in [$Panel/LeafLeft, $Panel/LeafRight]:
-		_entrance.tween_property(item, "self_modulate:a", 1.0, 1.1333).from(0.0)
-	_entrance.tween_property($Panel/Actions, "position:y", 384.0, 0.6).from(431.8).set_delay(0.15)
-	_entrance.tween_property($Panel/Actions, "modulate:a", 1.0, 0.6).from(0.0).set_delay(0.15)
-	for arrow in [$Panel/Previous, $Panel/Next]:
-		_entrance.tween_property(arrow, "modulate:a", 1.0, 0.4334).from(0.0).set_delay(0.2333)
-	_entrance.tween_interval(1.5)
+	var clip: Dictionary = _clips.rl06_module_detail_in
+	var bg := "panel_info/detail_card_container/group_bg/"
+	var paths := {
+		"": [$Panel], "img_black_bkg": [$Backdrop],
+		bg + "bg": [$Panel/Background], bg + "root": [$Panel/Roots],
+		bg + "bg_show_color": [$Panel/Light], bg + "evolve": [$Panel/Evolve],
+		bg + "ui_particle": [$Panel/Dust, $Panel/CategoryDust, $Panel/Specks],
+		bg + "right_doc": [$Panel/Plants],
+		bg + "group_leaf/left": [$Panel/LeafLeft], bg + "group_leaf/right": [$Panel/LeafRight],
+		"panel_info/detail_card_container/module_detail_container":
+			[$Panel/Icon, $Panel/Category, $Panel/CategoryIcon, $Panel/CategoryGlow, $Panel/Title,
+			 $Panel/NameBackdrop, $Panel/Description, $Panel/DescriptionBackdrop, $Panel/Price, $Panel/Uses],
+		"panel_btn": [$Panel/Actions], "panel_next_btn": [$Panel/Next], "panel_prev_btn": [$Panel/Previous],
+	}
+	var bindings: Array = []
+	for track: Dictionary in clip.tracks:
+		for node: Variant in paths.get(track.path, []):
+			bindings.append([node, track, node.position, node.self_modulate])
+	_entrance = create_tween()
+	_entrance.tween_method(_sample_entrance.bind(bindings), 0.0, clip.last_key_time, clip.last_key_time)
+	_sample_entrance(0.0, bindings)
+
+func _sample_entrance(time: float, bindings: Array) -> void:
+	for binding in bindings:
+		var node: Variant = binding[0]
+		var track: Dictionary = binding[1]
+		var value: Variant = Curves.sample(track, time)
+		match track.attribute:
+			"m_ScaleCurves": node.scale = Vector2(value.x, value.y)
+			"m_Alpha": node.modulate.a = float(value)
+			"m_Color.a": node.self_modulate.a = float(binding[3].a) * float(value)
+			"m_AnchoredPosition.x": node.position.x = binding[2].x + float(value) - float(track.keys[-1].value)
+			"m_AnchoredPosition.y": node.position.y = binding[2].y - float(value) + float(track.keys[-1].value)
 
 func is_switching() -> bool:
 	return _switch != null and _switch.is_running()
@@ -60,27 +88,53 @@ func is_switching() -> bool:
 func switch_part(direction: int, update: Callable) -> void:
 	if is_switching(): return
 	_restore_animation_state()
+	var prefix := "rl06_module_detail_info_%s_" % ("next" if direction > 0 else "prev")
+	var leave: Dictionary = _clips[prefix + "hide"]
+	var enter_clip: Dictionary = _clips[prefix + "show"]
 	_switch = create_tween()
-	_switch.tween_method(_set_motion, Vector2(0, 1), Vector2(-40 * direction, 0.97), 0.25)
-	_switch.parallel().tween_property($Panel, "modulate:a", 0.0, 0.25)
+	_switch.tween_method(_sample_switch.bind(leave), 0.0, leave.last_key_time, leave.last_key_time)
 	_switch.tween_callback(update)
-	_switch.tween_method(_set_motion, Vector2(45 * direction, 0.97), Vector2(0, 1), 0.4167).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_switch.parallel().tween_property($Panel, "modulate:a", 1.0, 0.4167)
+	_switch.tween_method(_sample_switch.bind(enter_clip), 0.0, enter_clip.last_key_time, enter_clip.last_key_time)
+
+func _sample_switch(time: float, clip: Dictionary) -> void:
+	var shift := 0.0
+	var zoom := 1.0
+	var alpha := 1.0
+	for track: Dictionary in clip.tracks:
+		var value: Variant = Curves.sample(track, time)
+		match track.attribute:
+			"m_AnchoredPosition.x": shift = float(value)
+			"m_ScaleCurves": zoom = float(value.x)
+			"m_Alpha": alpha = float(value)
+	for item: Variant in _info_positions:
+		var origin: Array = _info_positions[item]
+		item.position = PANEL_SIZE / 2.0 + (Vector2(origin[0]) - PANEL_SIZE / 2.0) * zoom + Vector2(shift, 0.0)
+		item.scale = Vector2(origin[1]) * zoom
+		item.modulate.a = alpha * float(origin[2].a)
 
 func layout_actions(animate: bool) -> void:
 	var discard := $Panel/Actions/Discard as Button
 	var target := 227.0 if $Panel/Actions/Equip.visible else (PANEL_SIZE.x - discard.size.x) / 2.0
 	if _actions: _actions.kill()
 	if animate and not is_equal_approx(discard.position.x, target):
+		var equip := $Panel/Actions/Equip as Button
+		var clip: Dictionary = _clips.rl06_module_detail_use_btn_switchtween
+		var from := discard.position.x
+		var flip := equip.visible
+		var length := float(clip.last_key_time)
 		_actions = create_tween()
-		_actions.tween_property(discard, "position:x", target, 0.6667).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		_actions.tween_method(func(time: float) -> void:
+			var alpha := float(Curves.sample(clip.tracks[1], time))
+			var x := float(Curves.sample(clip.tracks[2], time))
+			var shift := clampf(inverse_lerp(128.875, 305.25, x), 0.0, 1.0)
+			discard.modulate.a = alpha
+			discard.position.x = lerpf(from, target, 1.0 - shift if flip else shift)
+			equip.modulate.a = float(Curves.sample(clip.tracks[0], time))
+		, length if flip else 0.0, 0.0 if flip else length, length)
 	else:
 		discard.position.x = target
-
-func _set_motion(value: Vector2) -> void:
-	_shift = value.x
-	_zoom = value.y
-	_layout()
+		discard.modulate.a = 1.0
+		$Panel/Actions/Equip.modulate.a = 1.0
 
 func _reset_when_hidden() -> void:
 	if not is_visible_in_tree():
@@ -90,7 +144,13 @@ func _restore_animation_state() -> void:
 	if _entrance: _entrance.kill()
 	if _switch: _switch.kill()
 	if _actions: _actions.kill()
-	_set_motion(Vector2(0, 1))
+	for item: Variant in _info_positions:
+		var origin: Array = _info_positions[item]
+		item.position = origin[0]
+		item.scale = origin[1]
+		item.modulate = origin[2]
+	for item: Control in _button_positions:
+		item.position = _button_positions[item]
 	$Backdrop.modulate.a = 1.0
 	$Panel.modulate.a = 1.0
 	for item in $Panel.get_children():

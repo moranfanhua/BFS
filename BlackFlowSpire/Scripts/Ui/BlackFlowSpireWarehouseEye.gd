@@ -2,6 +2,7 @@ extends Control
 
 const ART := "res://BlackFlowSpire/Images/Ui/Warehouse/eye-%s.png"
 const LAYERS := ["bg", "ball", "iris", "frame"]
+const Curves = preload("res://BlackFlowSpire/Scripts/Map/BlackFlowSpireMarkerAnimation.gd")
 var _phase := 0.0
 var _overloaded := false
 var _recovery: Tween
@@ -24,20 +25,37 @@ func bind_box(icon: String, overloaded: bool) -> void:
 		$AnimationPlayer.stop()
 
 func _play_recovery() -> void:
-	_recovery = create_tween().set_parallel()
+	var clips: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://BlackFlowSpire/Data/Presentation/warehouse.json"))
+	var clip: Dictionary = clips.warehouse_eye_overtonormal
 	for layer in _layers:
 		var previous := layer.duplicate() as TextureRect
 		add_child(previous)
 		move_child(previous, layer.get_index() + 1)
 		_old_layers.append(previous)
-		var is_background := layer == $Background
-		_recovery.tween_property(previous, "modulate:a", 0.0, 0.3 if is_background else 0.4833).set_delay(0.3333 if is_background else 0.3)
-		_recovery.tween_property(layer, "self_modulate:a", 1.0, 0.2333).from(0.0).set_delay(0.1)
 	$RecoveryFlash.show()
-	$RecoveryFlash.modulate = Color(0.98, 1, 0, 0)
-	_recovery.tween_property($RecoveryFlash, "modulate", Color(0.98, 0, 1, 0.85), 1.0167)
-	_recovery.chain().tween_property($RecoveryFlash, "modulate:a", 0.0, 0.5666)
-	_recovery.chain().tween_callback(_clear_previous_layers)
+	_sample_recovery(0.0, clip)
+	_recovery = create_tween()
+	_recovery.tween_method(_sample_recovery.bind(clip), 0.0, clip.last_key_time, clip.last_key_time)
+	_recovery.tween_callback(_clear_previous_layers)
+
+func _sample_recovery(time: float, clip: Dictionary) -> void:
+	var flash := Color.WHITE
+	for track: Dictionary in clip.tracks:
+		var value := float(Curves.sample(track, time))
+		match track.path:
+			"part_overflow/group_eyes":
+				for index in range(1, _old_layers.size()):
+					_old_layers[index].self_modulate.a = value
+			"part_overflow/group_bg": _old_layers[0].self_modulate.a = value
+			"part_normal/group_eyes":
+				for index in range(1, _layers.size()):
+					_layers[index].self_modulate.a = value
+			"part_normal/group_bg/dot": $Specks.self_modulate.a = value
+			"eye_change":
+				var channel := "rgba".find(track.attribute.right(1))
+				if channel >= 0: flash[channel] = value
+				elif track.attribute == "m_IsActive": $RecoveryFlash.visible = value > 0.5
+	$RecoveryFlash.modulate = flash
 
 func _clear_previous_layers() -> void:
 	for layer in _old_layers:
@@ -51,6 +69,7 @@ func _finish_recovery() -> void:
 	_clear_previous_layers()
 	for layer in _layers:
 		layer.self_modulate.a = 1.0
+	$Specks.self_modulate.a = 1.0
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree(): return

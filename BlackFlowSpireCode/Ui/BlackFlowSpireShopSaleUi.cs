@@ -14,18 +14,49 @@ namespace BlackFlowSpire.Ui;
 internal partial class BlackFlowSpireShopController
 {
     private bool _selling;
+    private Tween? _switchPlayback;
     private int _pendingNaturalRefreshes;
     private readonly List<(BlackFlowSpireShopSaleItem Item, Button Button)> _saleGoods = [];
 
     public void SetSelling(bool selling)
     {
-        if (_busy || _disposed || !BlackFlowSpireTeam.CanOperate || _selling == selling) return;
+        if (_busy || _disposed || _switchPlayback != null || !BlackFlowSpireTeam.CanOperate || _selling == selling) return;
+        var viewport = _view.GetNode<ScrollContainer>("Canvas/GoodsViewport");
+        var outgoing = (Control)viewport.Duplicate(0);
+        viewport.GetParent().AddChild(outgoing);
+        viewport.GetParent().MoveChild(outgoing, viewport.GetIndex());
+        outgoing.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled;
+        outgoing.FocusBehaviorRecursive = FocusBehaviorRecursiveEnum.Disabled;
+        var origin = viewport.Position;
         _selling = selling;
         _confirmLeave = false;
         Speak(selling ? BlackFlowSpireMerchantDialogueGroup.SaleMode : BlackFlowSpireMerchantDialogueGroup.Browse);
         BindCurrentGoods();
-        _view.GetNode<ScrollContainer>("Canvas/GoodsViewport").ScrollVertical = 0;
+        viewport.ScrollVertical = 0;
         Refresh();
+        var clip = BlackFlowSpirePresentationClip.Load("shop", "shop_switch");
+        var buyX = clip.Sample("part_slide", "m_AnchoredPosition.x", clip.Length);
+        var sellX = clip.Sample("part_slide", "m_AnchoredPosition.x", 0);
+        viewport.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled;
+        viewport.FocusBehaviorRecursive = FocusBehaviorRecursiveEnum.Disabled;
+        _switchPlayback = clip.Play(this, time =>
+        {
+            var slide = clip.Sample("part_slide", "m_AnchoredPosition.x", time);
+            viewport.Position = origin + new Vector2(slide - (selling ? sellX : buyX), 0);
+            outgoing.Position = origin + new Vector2(slide - (selling ? buyX : sellX), 0);
+            viewport.Modulate = new(1, 1, 1, clip.Sample(selling ? "part_slide/group_recycle" : "part_slide/group_buy", "m_Alpha", time));
+            outgoing.Modulate = new(1, 1, 1, 1 - viewport.Modulate.A);
+        }, reverse: selling);
+        _switchPlayback.Finished += () =>
+        {
+            outgoing.QueueFree();
+            viewport.Position = origin;
+            viewport.Modulate = Colors.White;
+            viewport.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Inherited;
+            viewport.FocusBehaviorRecursive = FocusBehaviorRecursiveEnum.Inherited;
+            _switchPlayback = null;
+            ActiveScreenContext.Instance.Update();
+        };
         ActiveScreenContext.Instance.Update();
     }
 

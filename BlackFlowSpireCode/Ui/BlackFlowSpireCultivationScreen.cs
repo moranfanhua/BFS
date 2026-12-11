@@ -1,3 +1,4 @@
+using BlackFlowSpire.Audio;
 using BlackFlowSpire.Map.Presentation;
 using BlackFlowSpire.Integration;
 using BlackFlowSpire.Persistence;
@@ -24,7 +25,6 @@ internal partial class BlackFlowSpireCultivationScreen(RunState state, Action cl
     private bool _closing;
     private bool _notified;
     private ulong _started;
-    private AudioStreamPlayer? _sound;
     public NetScreenType ScreenType => NetScreenType.CardSelection;
     public bool UseSharedBackstop => false;
     public Control? DefaultFocusedControl => _view == null ? null : _stage switch
@@ -91,11 +91,7 @@ internal partial class BlackFlowSpireCultivationScreen(RunState state, Action cl
             _view.GetNode<Control>("Canvas/Playback/Growth").Call("sample", 0.0);
             _view.GetNode<Control>("Canvas/Playback/Growth").Call("start_particles");
             _started = Time.GetTicksMsec();
-            _sound = new AudioStreamPlayer { Stream = ResourceLoader.Load<AudioStream>("res://BlackFlowSpire/Audio/cultivation.wav") };
-            var settings = SaveManager.Instance.SettingsSave;
-            _sound.VolumeLinear = settings.VolumeMaster * settings.VolumeSfx;
-            AddChild(_sound);
-            _sound.Play();
+            BlackFlowSpireUiSound.Play(this, "cultivation");
         }
         catch (Exception error)
         {
@@ -126,8 +122,32 @@ internal partial class BlackFlowSpireCultivationScreen(RunState state, Action cl
         _view.GetNode<Control>("Canvas/Playback/Growth").Call("sample", GrowthSeconds);
         _view.GetNode<Control>("Canvas/Playback/Growth").Call("stop_particles");
         BindHarvest();
-        _view.Call("show_results");
+        PlayHarvest();
         ActiveScreenContext.Instance.Update();
+    }
+
+    private void PlayHarvest()
+    {
+        _view.Call("show_results");
+        var playback = _view.GetNode<Control>("Canvas/Playback");
+        var growth = playback.GetNode<Control>("Growth");
+        var results = playback.GetNode<Control>("Results");
+        var scroll = results.GetNode<ScrollContainer>("Scroll");
+        var confirm = results.GetNode<Control>("Confirm/Icon");
+        var origin = scroll.Position;
+        var clip = BlackFlowSpirePresentationClip.Load("shop", "plant_tree_result");
+        growth.Show();
+        results.Modulate = new(1, 1, 1, 0);
+        var fade = CreateTween().SetIgnoreTimeScale().SetParallel();
+        fade.TweenProperty(growth, "modulate:a", 0f, 0.1);
+        fade.TweenProperty(results, "modulate:a", 1f, 0.1);
+        fade.Chain().TweenCallback(Callable.From(growth.Hide));
+        clip.Play(this, time =>
+        {
+            scroll.Modulate = new(1, 1, 1, clip.Sample("scroll_view", "m_Alpha", time));
+            scroll.Position = origin - new Vector2(0, clip.Sample("scroll_view", "m_AnchoredPosition.y", time));
+            confirm.Scale = Vector2.One * clip.Sample("btn_confirm/Image", "m_ScaleCurves", time);
+        }, ignoreTimeScale: true);
     }
 
     private void BindHarvest()

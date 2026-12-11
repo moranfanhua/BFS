@@ -29,7 +29,7 @@ internal static class BlackFlowSpireMapAssets
 
     public static Texture2D Ui(string name) => Texture("res://images/atlases/ui_atlas.sprites/" + name + ".tres");
 
-    public static int RegionNumber(int actIndex) => BlackFlowSpireFloorPlan.Get(actIndex).SourceActIndex + 1;
+    public static int RegionNumber(int actIndex) => actIndex + 1;
 
     public static Texture2D Background(int actIndex) => Texture(
         $"res://BlackFlowSpire/Images/Map/Backgrounds/rogue_6_map_{RegionNumber(actIndex)}.png");

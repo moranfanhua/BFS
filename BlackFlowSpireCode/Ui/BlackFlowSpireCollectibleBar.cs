@@ -27,11 +27,15 @@ internal sealed class BlackFlowSpireCollectibleBar
     private readonly MarginContainer _margins;
     private readonly GridContainer _grid;
     private readonly Button _cardTemplate;
+    private readonly Control _entry;
     private readonly Action<BlackFlowSpireCollectible> _inspect;
     private readonly HashSet<string> _ownedIds = new(StringComparer.Ordinal);
+    private readonly Queue<BlackFlowSpireCollectible> _acquired = new();
     private BlackFlowSpireCollectible[] _items = [];
     private bool _cardsDirty = true;
     private bool _short;
+    private bool _inventoryInitialized;
+    private bool _showingAcquired;
     private float _progress;
     private Tween? _transition;
 
@@ -41,7 +45,7 @@ internal sealed class BlackFlowSpireCollectibleBar
     {
         _view = view;
         _inspect = inspect;
-        var entry = view.GetNode<Control>("Canvas/Collectibles");
+        var entry = _entry = view.GetNode<Control>("Canvas/Collectibles");
         _toggle = entry.GetNode<Button>("Toggle");
         _previews = entry.GetNode<Button>("Previews");
         _icons = _previews.GetNode<HBoxContainer>("Icons");
@@ -63,7 +67,11 @@ internal sealed class BlackFlowSpireCollectibleBar
 
     public void Refresh(IReadOnlySet<string> ownedIds)
     {
+        var initial = !_inventoryInitialized;
+        _inventoryInitialized = true;
         if (_ownedIds.SetEquals(ownedIds)) return;
+        var opening = _ownedIds.Count == 0;
+        var newItems = ownedIds.Except(_ownedIds).ToHashSet();
         _ownedIds.Clear();
         _ownedIds.UnionWith(ownedIds);
         _items = BlackFlowSpireCollectibleCatalog.All.Where(item => _ownedIds.Contains(item.Id)).ToArray();
@@ -83,10 +91,92 @@ internal sealed class BlackFlowSpireCollectibleBar
             icon.CustomMinimumSize = size;
             _icons.AddChild(icon);
             icon.AddChild(BlackFlowSpireMapAssets.Image(BlackFlowSpireMapAssets.Texture(item.IconPath), size));
+            if (!initial && newItems.Contains(item.Id))
+            {
+                var highlight = BlackFlowSpireMapAssets.Image(slot, size);
+                highlight.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
+                icon.AddChild(highlight);
+                var pulse = BlackFlowSpirePresentationClip.Load("relic", "relic_object_new_relic");
+                pulse.Play(icon, time =>
+                {
+                    highlight.Position = new(0, 23 - pulse.Sample("image_icon_shadow_yellow", "m_AnchoredPosition.y", time));
+                    highlight.Modulate = new(1, 0.85f, 0.27f, pulse.Sample("image_icon_shadow_yellow", "m_Color.a", time));
+                }).Finished += highlight.QueueFree;
+            }
         }
         _previews.Visible = hasItems;
+        if (opening && hasItems)
+        {
+            var clip = BlackFlowSpirePresentationClip.Load("relic", "relic_object_show");
+            var origin = _entry.Position;
+            clip.Play(_entry, time =>
+            {
+                _entry.Position = origin - new Vector2(0, clip.Sample("pnl_content", "m_AnchoredPosition.y", time));
+                _entry.Modulate = new(1, 1, 1, clip.Sample("pnl_content", "m_Alpha", time));
+            });
+        }
+        if (!initial)
+        {
+            foreach (var item in _items.Where(item => newItems.Contains(item.Id))) _acquired.Enqueue(item);
+            if (!_showingAcquired) ShowAcquired();
+        }
         if (!hasItems) Close();
         RefreshText();
+    }
+
+    private void ShowAcquired(bool next = false)
+    {
+        if (!_acquired.TryDequeue(out var item))
+        {
+            _showingAcquired = false;
+            return;
+        }
+        _showingAcquired = true;
+        var notice = new Panel
+        {
+            Size = new(365, 100), Position = new(22, -126),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            MouseBehaviorRecursive = Control.MouseBehaviorRecursiveEnum.Disabled
+        };
+        _entry.AddChild(notice);
+        var style = new StyleBoxFlat { BgColor = new Color("192329f2") };
+        style.SetCornerRadiusAll(10);
+        notice.AddThemeStyleboxOverride("panel", style);
+        var icon = BlackFlowSpireMapAssets.Image(BlackFlowSpireMapAssets.Texture(item.IconPath), new Vector2(70, 70));
+        icon.Position = new(12, 15);
+        notice.AddChild(icon);
+        var title = new Label { Text = item.Title, Position = new(96, 12), Size = new(256, 32),
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+        title.AddThemeFontOverride("font", BlackFlowSpireFonts.Title);
+        title.AddThemeFontSizeOverride("font_size", 22);
+        notice.AddChild(title);
+        var description = new RichTextLabel { Text = item.Description, Position = new(96, 44), Size = new(256, 47),
+            ScrollActive = false };
+        description.AddThemeFontOverride("normal_font", BlackFlowSpireFonts.Body);
+        notice.AddChild(description);
+        var origin = notice.Position;
+        var clip = BlackFlowSpirePresentationClip.Load("relic", next ? "popup_gain_relic_next" : "popup_gain_relic");
+        const string content = "panel_content/group_content";
+        clip.Play(notice, time =>
+        {
+            notice.Position = origin + new Vector2(0, 20 - clip.Sample(content, "m_AnchoredPosition.y", time));
+            notice.Modulate = new(1, 1, 1, clip.Sample(content, "m_Alpha", time));
+        }).Finished += () =>
+        {
+            if (next)
+            {
+                var hold = notice.CreateTween();
+                hold.TweenInterval(2.6 - clip.Length);
+                hold.TweenCallback(Callable.From(Finish));
+            }
+            else Finish();
+        };
+
+        void Finish()
+        {
+            notice.QueueFree();
+            ShowAcquired(next: true);
+        }
     }
 
     public void RefreshText()
