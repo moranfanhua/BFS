@@ -1,0 +1,431 @@
+{
+  "name": "rl06_zone_cursor_highlight",
+  "sample_rate": 60.0,
+  "legacy": true,
+  "compressed": false,
+  "wrap_mode": 0,
+  "first_key_time": 0.0,
+  "last_key_time": 1.0,
+  "track_count": 9,
+  "key_count": 24,
+  "tracks": [
+    {
+      "kind": "m_ScaleCurves",
+      "path": "panel_cursor/group_highlight/polar_light",
+      "attribute": "m_ScaleCurves",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": {
+            "x": 0.6380141973495483,
+            "y": 0.6380141973495483,
+            "z": 0.6380141973495483
+          },
+          "inSlope": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "outSlope": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "weightedMode": 0,
+          "inWeight": {
+            "x": 0.3333333432674408,
+            "y": 0.3333333432674408,
+            "z": 0.3333333432674408
+          },
+          "outWeight": {
+            "x": 0.3333333432674408,
+            "y": 0.3333333432674408,
+            "z": 0.3333333432674408
+          }
+        },
+        {
+          "time": 0.4166666567325592,
+          "value": {
+            "x": 0.8813856840133667,
+            "y": 0.8813856840133667,
+            "z": 0.8813856840133667
+          },
+          "inSlope": {
+            "x": 0.7797888517379761,
+            "y": 0.7797888517379761,
+            "z": 0.7797888517379761
+          },
+          "outSlope": {
+            "x": 0.7797888517379761,
+            "y": 0.7797888517379761,
+            "z": 0.7797888517379761
+          },
+          "weightedMode": 0,
+          "inWeight": {
+            "x": 0.3333333432674408,
+            "y": 0.3333333432674408,
+            "z": 0.3333333432674408
+          },
+          "outWeight": {
+            "x": 0.3333333432674408,
+            "y": 0.3333333432674408,
+            "z": 0.3333333432674408
+          }
+        },
+        {
+          "time": 0.8333333134651184,
+          "value": {
+            "x": 1.2878382205963135,
+            "y": 1.2878382205963135,
+            "z": 1.2878382205963135
+          },
+          "inSlope": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "outSlope": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "weightedMode": 0,
+          "inWeight": {
+            "x": 0.3333333432674408,
+            "y": 0.3333333432674408,
+            "z": 0.3333333432674408
+          },
+          "outWeight": {
+            "x": 0.3333333432674408,
+            "y": 0.3333333432674408,
+            "z": 0.3333333432674408
+          }
+        }
+      ],
+      "pre_infinity": 2,
+      "post_infinity": 2
+    },
+    {
+      "kind": "m_ScaleCurves",
+      "path": "panel_cursor/group_highlight/polar_wave",
+      "attribute": "m_ScaleCurves",
+      "keys": [
+        {
+          "time": 0.01666666753590107,
+          "value": {
+            "x": 0.8221031427383423,
+            "y": 0.8221031427383423,
+            "z": 0.8221031427383423
+          },
+          "inSlope": {
+            "x": 2.048513889312744,
+            "y": 2.048513889312744,
+            "z": 2.048513889312744
+          },
+          "outSlope": {
+            "x": 2.048513889312744,
+            "y": 2.048513889312744,
+            "z": 2.048513889312744
+          },
+          "weightedMode": 0,
+          "inWeight": {
+            "x": 0.3333333432674408,
+            "y": 0.3333333432674408,
+            "z": 0.3333333432674408
+          },
+          "outWeight": {
+            "x": 0.3333333432674408,
+            "y": 0.3333333432674408,
+            "z": 0.3333333432674408
+          }
+        },
+        {
+          "time": 0.4000000059604645,
+          "value": {
+            "x": 1.6073668003082275,
+            "y": 1.6073668003082275,
+            "z": 1.6073668003082275
+          },
+          "inSlope": {
+            "x": 1.1982825994491577,
+            "y": 1.1982825994491577,
+            "z": 1.1982825994491577
+          },
+          "outSlope": {
+            "x": 1.1982825994491577,
+            "y": 1.1982825994491577,
+            "z": 1.1982825994491577
+          },
+          "weightedMode": 0,
+          "inWeight": {
+            "x": 0.3333333432674408,
+            "y": 0.3333333432674408,
+            "z": 0.3333333432674408
+          },
+          "outWeight": {
+            "x": 0.3333333432674408,
+            "y": 0.3333333432674408,
+            "z": 0.3333333432674408
+          }
+        },
+        {
+          "time": 1.0,
+          "value": {
+            "x": 2.0004143714904785,
+            "y": 2.0004143714904785,
+            "z": 2.0004143714904785
+          },
+          "inSlope": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "outSlope": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "weightedMode": 0,
+          "inWeight": {
+            "x": 0.3333333432674408,
+            "y": 0.3333333432674408,
+            "z": 0.3333333432674408
+          },
+          "outWeight": {
+            "x": 0.3333333432674408,
+            "y": 0.3333333432674408,
+            "z": 0.3333333432674408
+          }
+        }
+      ],
+      "pre_infinity": 2,
+      "post_infinity": 2
+    },
+    {
+      "kind": "m_FloatCurves",
+      "path": "panel_cursor/group_highlight/polar_light",
+      "attribute": "m_Color.r",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.0,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.0,
+          "outWeight": 0.0
+        }
+      ],
+      "pre_infinity": 2,
+      "post_infinity": 2
+    },
+    {
+      "kind": "m_FloatCurves",
+      "path": "panel_cursor/group_highlight/polar_light",
+      "attribute": "m_Color.g",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.644263505935669,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        },
+        {
+          "time": 0.1666666716337204,
+          "value": 0.5242635011672974,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        },
+        {
+          "time": 0.9166666865348816,
+          "value": 0.6928025484085083,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        }
+      ],
+      "pre_infinity": 2,
+      "post_infinity": 2
+    },
+    {
+      "kind": "m_FloatCurves",
+      "path": "panel_cursor/group_highlight/polar_light",
+      "attribute": "m_Color.b",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.5529999732971191,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        },
+        {
+          "time": 0.8333333134651184,
+          "value": 0.7799999713897705,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        }
+      ],
+      "pre_infinity": 2,
+      "post_infinity": 2
+    },
+    {
+      "kind": "m_FloatCurves",
+      "path": "panel_cursor/group_highlight/polar_light",
+      "attribute": "m_Color.a",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.0,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        },
+        {
+          "time": 0.3333333432674408,
+          "value": 1.0,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        },
+        {
+          "time": 0.8333333134651184,
+          "value": 0.0,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        }
+      ],
+      "pre_infinity": 2,
+      "post_infinity": 2
+    },
+    {
+      "kind": "m_FloatCurves",
+      "path": "panel_cursor/group_highlight/polar_wave",
+      "attribute": "m_Color.a",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        },
+        {
+          "time": 0.1666666716337204,
+          "value": 1.0,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        },
+        {
+          "time": 0.5833333134651184,
+          "value": 1.0,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        },
+        {
+          "time": 1.0,
+          "value": 0.0,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        }
+      ],
+      "pre_infinity": 2,
+      "post_infinity": 2
+    },
+    {
+      "kind": "m_FloatCurves",
+      "path": "panel_cursor/group_highlight/polar_wave",
+      "attribute": "m_Color.g",
+      "keys": [
+        {
+          "time": 0.1666666716337204,
+          "value": 0.460999995470047,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        },
+        {
+          "time": 0.75,
+          "value": 0.6949999928474426,
+          "inSlope": 0.0,
+          "outSlope": 0.0,
+          "weightedMode": 0,
+          "inWeight": 0.3333333432674408,
+          "outWeight": 0.3333333432674408
+        }
+      ],
+      "pre_infinity": 2,
+      "post_infinity": 2
+    },
+    {
+      "kind": "m_FloatCurves",
+      "path": "panel_cursor/group_highlight",
+      "attribute": "m_IsActive",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "inSlope": "Infinity",
+          "outSlope": "Infinity",
+          "weightedMode": 0,
+          "inWeight": 0.0,
+          "outWeight": 0.0
+        },
+        {
+          "time": 0.01666666753590107,
+          "value": 1.0,
+          "inSlope": "Infinity",
+          "outSlope": "Infinity",
+          "weightedMode": 0,
+          "inWeight": 0.0,
+          "outWeight": 0.0
+        },
+        {
+          "time": 1.0,
+          "value": 0.0,
+          "inSlope": "Infinity",
+          "outSlope": "Infinity",
+          "weightedMode": 0,
+          "inWeight": 0.0,
+          "outWeight": 0.0
+        }
+      ],
+      "pre_infinity": 2,
+      "post_infinity": 2
+    }
+  ],
+  "events": []
+}

@@ -1,0 +1,248 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Font" path="res://BlackFlowSpire/Fonts/Body.tres" id="bf_font_Body"]
+[ext_resource type="Font" path="res://BlackFlowSpire/Fonts/Title.tres" id="bf_font_Title"]
+[ext_resource type="Script" path="res://BlackFlowSpire/Scripts/Map/BlackFlowSpireNodeTopiaOverlay.gd" id="script"]
+[ext_resource type="PackedScene" path="res://BlackFlowSpire/Scenes/Map/BlackFlowSpireTopiaIconItem.tscn" id="icon_item"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/bg_scrap_detail.png" id="detail_bg"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/bg_weather_lv.png" id="lv_bg"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/img_across_line.png" id="across_line"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/weather_window_bad_hint_icon.png" id="eye_hint_icon"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/icon_scrap_detail_split.png" id="split_line"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/bg_scrap_name.png" id="eye_name_bg"]
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+[node name="BlackFlowSpireNodeTopiaOverlay" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="DetailBackdrop" type="Button" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_styles/normal = SubResource("empty")
+theme_override_styles/hover = SubResource("empty")
+theme_override_styles/pressed = SubResource("empty")
+theme_override_styles/focus = SubResource("empty")
+flat = true
+
+[node name="PanelWeather" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -421.5
+offset_top = -264.9
+offset_right = -203.5
+offset_bottom = -50.9
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="WeatherIconItem" parent="PanelWeather" instance=ExtResource("icon_item")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -40.0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="Hotspot" type="Button" parent="PanelWeather"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -58.6
+offset_top = -49.5
+offset_right = 61.5
+offset_bottom = 54.2
+theme_override_styles/normal = SubResource("empty")
+theme_override_styles/hover = SubResource("empty")
+theme_override_styles/pressed = SubResource("empty")
+theme_override_styles/focus = SubResource("empty")
+flat = true
+
+[node name="PanelDetailWeather" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -480.8
+offset_top = -468.0
+offset_right = -33.3
+offset_bottom = -213.6
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 0
+
+[node name="Bg" type="NinePatchRect" parent="PanelDetailWeather"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -24.4
+offset_top = -25.2
+offset_right = 24.4
+offset_bottom = 25.2
+mouse_filter = 2
+texture = ExtResource("detail_bg")
+patch_margin_left = 36
+patch_margin_top = 36
+patch_margin_right = 36
+patch_margin_bottom = 36
+
+[node name="Margin" type="MarginContainer" parent="PanelDetailWeather"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 15
+
+[node name="VBox" type="VBoxContainer" parent="PanelDetailWeather/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="TitleRow" type="HBoxContainer" parent="PanelDetailWeather/Margin/VBox"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="PanelDetailWeather/Margin/VBox/TitleRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("bf_font_Title")
+theme_override_font_sizes/font_size = 19
+vertical_alignment = 1
+
+[node name="LevelBadge" type="Control" parent="PanelDetailWeather/Margin/VBox/TitleRow"]
+custom_minimum_size = Vector2(56, 28)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="LevelBg" type="TextureRect" parent="PanelDetailWeather/Margin/VBox/TitleRow/LevelBadge"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -26.0
+offset_top = -15.0
+offset_right = 26.0
+offset_bottom = 15.0
+mouse_filter = 2
+texture = ExtResource("lv_bg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LevelLabel" type="Label" parent="PanelDetailWeather/Margin/VBox/TitleRow/LevelBadge"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("bf_font_Title")
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DivLine" type="TextureRect" parent="PanelDetailWeather/Margin/VBox"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+texture = ExtResource("across_line")
+expand_mode = 1
+
+[node name="TagLabel" type="Label" parent="PanelDetailWeather/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.67, 0.67, 0.67, 0.4)
+theme_override_fonts/font = ExtResource("bf_font_Body")
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 3
+
+[node name="EffectLabel" type="RichTextLabel" parent="PanelDetailWeather/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/default_color = Color(0.67, 0.67, 0.67, 1)
+theme_override_fonts/normal_font = ExtResource("bf_font_Body")
+theme_override_font_sizes/normal_font_size = 17
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="RemoveHint" type="Label" parent="PanelDetailWeather/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.67, 0.67, 0.67, 0.4)
+theme_override_fonts/font = ExtResource("bf_font_Body")
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 3
+
+[node name="EyeBox" type="HBoxContainer" parent="PanelDetailWeather/Margin/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="EyeIcon" type="TextureRect" parent="PanelDetailWeather/Margin/VBox/EyeBox"]
+custom_minimum_size = Vector2(110, 91.5)
+layout_mode = 2
+texture = ExtResource("eye_hint_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="VertLine" type="TextureRect" parent="PanelDetailWeather/Margin/VBox/EyeBox"]
+custom_minimum_size = Vector2(2, 62)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("split_line")
+expand_mode = 1
+
+[node name="TextCol" type="VBoxContainer" parent="PanelDetailWeather/Margin/VBox/EyeBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 6
+
+[node name="NameBar" type="TextureRect" parent="PanelDetailWeather/Margin/VBox/EyeBox/TextCol"]
+custom_minimum_size = Vector2(251, 21)
+layout_mode = 2
+texture = ExtResource("eye_name_bg")
+expand_mode = 1
+
+[node name="EyeName" type="Label" parent="PanelDetailWeather/Margin/VBox/EyeBox/TextCol/NameBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("bf_font_Title")
+theme_override_font_sizes/font_size = 18
+vertical_alignment = 1
+
+[node name="EyeHint" type="Label" parent="PanelDetailWeather/Margin/VBox/EyeBox/TextCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.67, 0.67, 0.67, 0.55)
+theme_override_fonts/font = ExtResource("bf_font_Body")
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3

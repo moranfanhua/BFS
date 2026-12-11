@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" Version="3.2.2" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../BlackFlowSpireCode/Abstract/**/*.cs"
+             Exclude="../BlackFlowSpireCode/Abstract/BlackFlowSpireConsoleCmd.cs"
+             Link="Abstract/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../BlackFlowSpireCode/Collectibles/**/*.cs" Link="Collectibles/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../BlackFlowSpireCode/Incidents/**/*.cs" Link="Incidents/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../BlackFlowSpireCode/Map/**/*.cs" Link="Map/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../BlackFlowSpireCode/Parts/**/*.cs" Link="Parts/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../BlackFlowSpireCode/Stages/**/*.cs" Link="Stages/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../BlackFlowSpireCode/Topia/**/*.cs" Link="Topia/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../BlackFlowSpire/Data/collectibles.json" LogicalName="BlackFlowSpire.Data.collectibles.json" />
+    <EmbeddedResource Include="../BlackFlowSpire/localization/eng/*.json" LogicalName="BlackFlowSpire.Localization.%(Filename).eng.json" />
+    <EmbeddedResource Include="../BlackFlowSpire/localization/zhs/*.json" LogicalName="BlackFlowSpire.Localization.%(Filename).zhs.json" />
+  </ItemGroup>
+</Project>

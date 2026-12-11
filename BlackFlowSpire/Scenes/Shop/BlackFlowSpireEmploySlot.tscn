@@ -1,0 +1,189 @@
+[gd_scene format=3]
+
+[ext_resource type="Font" path="res://BlackFlowSpire/Fonts/Body.tres" id="body"]
+
+[ext_resource type="FontFile" path="res://BlackFlowSpire/Fonts/SourceHanSansCN-Bold.otf" id="bold"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Shop/Employ/bkg_card.png" id="bkg_card"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Shop/Employ/mask_select.png" id="mask_select"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Shop/Employ/mask_cant_afford.png" id="mask_cant_afford"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Shop/Employ/btn_detail.png" id="btn_detail"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Shop/currency-icon.png" id="gold"]
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.8, 0.87, 0.81, 0.42)
+draw_center = false
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.63, 0.89, 0.80, 1)
+draw_center = false
+
+[sub_resource type="Theme" id="theme"]
+default_font = ExtResource("body")
+default_font_size = 18
+Button/styles/normal = SubResource("empty")
+Button/styles/pressed = SubResource("hover")
+Button/styles/hover = SubResource("hover")
+Button/styles/disabled = SubResource("empty")
+Button/styles/focus = SubResource("focus")
+
+[node name="Offer" type="Button"]
+custom_minimum_size = Vector2(360, 135)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme = SubResource("theme")
+
+[node name="Backing" type="ColorRect" parent="."]
+show_behind_parent = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+anchors_preset = 15
+color = Color(0.14, 0.16, 0.16, 0.88)
+
+[node name="TopAccent" type="ColorRect" parent="."]
+anchor_left = 0.45
+anchor_right = 1.0
+offset_top = 0.0
+offset_bottom = 3.0
+mouse_filter = 2
+color = Color(0.74, 0.78, 0.68, 0.44)
+
+[node name="CardBacking" type="TextureRect" parent="."]
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 108.0
+offset_bottom = 110.0
+mouse_filter = 2
+texture = ExtResource("bkg_card")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Selection" type="TextureRect" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+texture = ExtResource("mask_select")
+expand_mode = 1
+stretch_mode = 0
+anchors_preset = 15
+self_modulate = Color(1, 1, 1, 0.72)
+
+[node name="CantAfford" type="TextureRect" parent="."]
+visible = false
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -178.0
+offset_top = -71.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+texture = ExtResource("mask_cant_afford")
+expand_mode = 1
+stretch_mode = 0
+self_modulate = Color(1, 1, 1, 0.52)
+
+[node name="Preview" type="Control" parent="."]
+offset_left = 56.0
+offset_top = 57.0
+offset_right = 56.0
+offset_bottom = 57.0
+mouse_filter = 2
+mouse_behavior_recursive = 1
+focus_behavior_recursive = 1
+
+[node name="Title" type="Label" parent="."]
+anchor_right = 1.0
+offset_left = 116.0
+offset_top = 15.0
+offset_right = -45.0
+offset_bottom = 68.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.97, 0.92, 1)
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_fonts/font = ExtResource("bold")
+text_overrun_behavior = 3
+max_lines_visible = 2
+
+[node name="Price" type="HBoxContainer" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -132.0
+offset_top = 69.0
+offset_right = -14.0
+offset_bottom = 104.0
+alignment = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Gold" type="TextureRect" parent="Price"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("gold")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Amount" type="Label" parent="Price"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.98, 0.96, 1)
+theme_override_font_sizes/font_size = 26
+vertical_alignment = 1
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Status" type="Label" parent="."]
+offset_left = 116.0
+offset_top = 70.0
+offset_right = 244.0
+offset_bottom = 104.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.89, 0.92)
+theme_override_font_sizes/font_size = 15
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Detail" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -38.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 38.0
+mouse_default_cursor_shape = 2
+
+[node name="Icon" type="TextureRect" parent="Detail"]
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 28.0
+offset_bottom = 28.0
+mouse_filter = 2
+texture = ExtResource("btn_detail")
+expand_mode = 1
+stretch_mode = 5

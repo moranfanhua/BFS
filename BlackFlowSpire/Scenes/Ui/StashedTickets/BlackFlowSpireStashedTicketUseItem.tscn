@@ -1,0 +1,77 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use_item-img_bkg.png" id="res_1"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use_item-img_mask_select.png" id="res_2"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/BattleSettlement/draft.png" id="res_3"]
+
+[ext_resource type="Font" path="res://BlackFlowSpire/Fonts/Body.tres" id="res_4"]
+
+[node name="BlackFlowSpireStashedTicketUseItem" type="Button"]
+offset_right = 445
+offset_bottom = 160
+mouse_filter = 0
+flat = true
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = -20.000
+offset_top = -20.000
+offset_right = 465.000
+offset_bottom = 191.000
+mouse_filter = 2
+texture = ExtResource("res_1")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Outline" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = -37.500
+offset_top = -20.000
+offset_right = 482.500
+offset_bottom = 180.000
+mouse_filter = 2
+texture = ExtResource("res_2")
+expand_mode = 1
+stretch_mode = 0
+visible = false
+
+[node name="Icon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 6.000
+offset_top = 17.500
+offset_right = 123.000
+offset_bottom = 134.500
+mouse_filter = 2
+texture = ExtResource("res_3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 138.000
+offset_top = 17.500
+offset_right = 420.000
+offset_bottom = 50.500
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_4")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Description" type="Label" parent="."]
+layout_mode = 0
+offset_left = 136.000
+offset_top = 54.000
+offset_right = 434.000
+offset_bottom = 136.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_4")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 0
+vertical_alignment = 0
+autowrap_mode = 3

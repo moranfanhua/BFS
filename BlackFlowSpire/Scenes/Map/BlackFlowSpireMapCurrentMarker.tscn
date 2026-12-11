@@ -1,0 +1,303 @@
+[gd_scene load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://BlackFlowSpire/Scripts/Map/BlackFlowSpireMapCurrentMarker.gd" id="script"]
+[ext_resource type="Shader" path="res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_cursor_body.gdshader" id="body_shader"]
+[ext_resource type="Shader" path="res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_cursor_polar.gdshader" id="polar_shader"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/cursor_body_lava.png" id="body_lava"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/cursor_body_mask.png" id="body_mask"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/cursor_anchor.png" id="cursor_anchor"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/head.png" id="head"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/cursor_body_soft_shadow.png" id="cursor_body_soft_shadow"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/heart_star.png" id="heart_star"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/spark_solid.png" id="spark_solid"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/spark_inlight.png" id="spark_inlight"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/swile.png" id="swile"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/cursor_tip.png" id="cursor_tip"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/cursor_water_bubble.png" id="cursor_water_bubble"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/img_uifx_common_flow_02.png" id="flow_02"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/img_uifx_common_flow_03.png" id="flow_03"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/img_ui_fx_flow_soft_01.png" id="flow_soft_01"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/uifx_wind_01.png" id="wind_01"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Markers/img_uifx_basicmask_09.png" id="basicmask_09"]
+
+[sub_resource type="ShaderMaterial" id="body"]
+shader = ExtResource("body_shader")
+shader_parameter/lava_texture = ExtResource("body_lava")
+shader_parameter/body_mask = ExtResource("body_mask")
+
+[sub_resource type="ShaderMaterial" id="polar_light_mat"]
+shader = ExtResource("polar_shader")
+shader_parameter/base_texture = ExtResource("flow_02")
+shader_parameter/distortion_texture = ExtResource("flow_soft_01")
+shader_parameter/dissolve_one_texture = ExtResource("flow_02")
+shader_parameter/dissolve_two_texture = ExtResource("basicmask_09")
+shader_parameter/base_st = Vector4(1, 1, 0, 0)
+shader_parameter/distortion_st = Vector4(2, 1, 0, 0)
+shader_parameter/dissolve_one_st = Vector4(1, 0.5, 0, 0)
+shader_parameter/dissolve_two_st = Vector4(1, 0.79, 0, 0.13)
+shader_parameter/base_speed = Vector2(0.37, -0.6)
+shader_parameter/distortion_speed = Vector2(0, 0)
+shader_parameter/distortion_strength = Vector2(0.12, 0.22)
+shader_parameter/dissolve_one_speed = Vector2(0.12, -0.2)
+shader_parameter/dissolve_two_speed = Vector2(0, 0)
+shader_parameter/dissolve_one_smoothness = 0.673
+shader_parameter/dissolve_two_smoothness = 0.615
+shader_parameter/tint = Color(1, 0.96, 0.92, 0.95)
+shader_parameter/intensity = 1.35
+
+[sub_resource type="ShaderMaterial" id="polar_wave_mat"]
+shader = ExtResource("polar_shader")
+shader_parameter/base_texture = ExtResource("wind_01")
+shader_parameter/distortion_texture = ExtResource("flow_02")
+shader_parameter/dissolve_one_texture = ExtResource("flow_03")
+shader_parameter/dissolve_two_texture = ExtResource("basicmask_09")
+shader_parameter/base_st = Vector4(4, 1, 0, 0)
+shader_parameter/distortion_st = Vector4(2, 1, 0, 0)
+shader_parameter/dissolve_one_st = Vector4(1, 1, 0, 0)
+shader_parameter/dissolve_two_st = Vector4(1, 1.25, 0, -0.27)
+shader_parameter/base_speed = Vector2(0.55, 0.51)
+shader_parameter/distortion_speed = Vector2(0.03, 0.21)
+shader_parameter/distortion_strength = Vector2(0.13, 0.22)
+shader_parameter/dissolve_one_speed = Vector2(0.16, -0.08)
+shader_parameter/dissolve_two_speed = Vector2(0, 0)
+shader_parameter/dissolve_one_smoothness = 0.7
+shader_parameter/dissolve_two_smoothness = 0.81
+shader_parameter/tint = Color(1, 0.95, 0.9, 0.9)
+shader_parameter/intensity = 1.35
+
+[sub_resource type="Gradient" id="bubble_alpha_solid"]
+offsets = PackedFloat32Array(0, 0.2, 0.75, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.85, 1, 1, 1, 0)
+
+[sub_resource type="Gradient" id="bubble_alpha_blur"]
+offsets = PackedFloat32Array(0, 0.2, 0.75, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.509804, 1, 1, 1, 0.4, 1, 1, 1, 0)
+
+[node name="CurrentPositionMarker" type="Control"]
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="Artwork" type="Node2D" parent="."]
+scale = Vector2(0.8,0.8)
+
+[node name="panel_cursor" type="Node2D" parent="Artwork"]
+position = Vector2(-6.399998664855957,-0.0)
+scale = Vector2(0.7499999403953552,0.7499999403953552)
+
+[node name="anchor" type="TextureRect" parent="Artwork/panel_cursor"]
+offset_left = -80.0
+offset_top = -84.0
+offset_right = 96.0
+offset_bottom = 92.0
+pivot_offset = Vector2(88.0,88.0)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("cursor_anchor")
+self_modulate = Color(1.0,1.0,1.0,1.0)
+
+[node name="person_ctrl" type="Node2D" parent="Artwork/panel_cursor"]
+position = Vector2(-50.0,-7.880000114440918)
+scale = Vector2(1.0,1.0)
+
+[node name="head_solid" type="TextureRect" parent="Artwork/panel_cursor/person_ctrl"]
+offset_left = -10.029991149902344
+offset_top = -53.349998474121094
+offset_right = 13.430007934570312
+offset_bottom = -29.889999389648438
+pivot_offset = Vector2(11.729999542236328,11.729999542236328)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("head")
+self_modulate = Color(1.0,1.0,1.0,1.0)
+
+[node name="group_body" type="Node2D" parent="Artwork/panel_cursor/person_ctrl"]
+position = Vector2(2.500011444091797,11.931300163269043)
+scale = Vector2(1.0,1.0)
+
+[node name="body_soft_shadow" type="TextureRect" parent="Artwork/panel_cursor/person_ctrl/group_body"]
+offset_left = -39.5984992980957
+offset_top = -60.131300926208496
+offset_right = 39.5984992980957
+offset_bottom = 60.12870121002197
+pivot_offset = Vector2(39.5984992980957,60.130001068115234)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("cursor_body_soft_shadow")
+self_modulate = Color(1.0,1.0,1.0,1.0)
+
+[node name="body_drop" type="ColorRect" parent="Artwork/panel_cursor/person_ctrl/group_body"]
+offset_left = -58.685001373291016
+offset_top = -70.4013032913208
+offset_right = 58.685001373291016
+offset_bottom = 77.05870342254639
+pivot_offset = Vector2(58.685001373291016,73.7300033569336)
+mouse_filter = 2
+material = SubResource("body")
+metadata/dark_body = true
+
+[node name="body" type="ColorRect" parent="Artwork/panel_cursor/person_ctrl/group_body"]
+offset_left = -58.685001373291016
+offset_top = -73.18130350112915
+offset_right = 58.685001373291016
+offset_bottom = 74.27870321273804
+pivot_offset = Vector2(58.685001373291016,73.7300033569336)
+mouse_filter = 2
+material = SubResource("body")
+metadata/dark_body = false
+
+[node name="heart" type="TextureRect" parent="Artwork/panel_cursor/person_ctrl/group_body"]
+offset_left = -32.17500066757202
+offset_top = -59.150001525878906
+offset_right = 26.975000858306885
+offset_bottom = 0.0
+pivot_offset = Vector2(29.575000762939453,29.575000762939453)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("heart_star")
+self_modulate = Color(1.0,1.0,1.0,1.0)
+
+[node name="spark_01" type="TextureRect" parent="Artwork/panel_cursor/person_ctrl"]
+offset_left = 21.42499542236328
+offset_top = 6.604999542236328
+offset_right = 38.17499542236328
+offset_bottom = 23.354999542236328
+pivot_offset = Vector2(8.375,8.375)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("spark_solid")
+self_modulate = Color(0.960784375667572,0.29411765933036804,0.6549019813537598,1.0)
+
+[node name="spark_inlight" type="TextureRect" parent="Artwork/panel_cursor/person_ctrl/spark_01"]
+offset_left = -8.770000457763672
+offset_top = -8.770000457763672
+offset_right = 8.770000457763672
+offset_bottom = 8.770000457763672
+pivot_offset = Vector2(8.770000457763672,8.770000457763672)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("spark_inlight")
+self_modulate = Color(0.46666669845581055,0.8627451658248901,0.1764705926179886,1.0)
+
+[node name="spark_02" type="TextureRect" parent="Artwork/panel_cursor/person_ctrl"]
+offset_left = -44.97499084472656
+offset_top = -41.19499969482422
+offset_right = -28.224990844726562
+offset_bottom = -24.44499969482422
+pivot_offset = Vector2(8.375,8.375)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("spark_solid")
+self_modulate = Color(0.9372549653053284,0.7058823704719543,0.1411764770746231,1.0)
+
+[node name="spark_inlight" type="TextureRect" parent="Artwork/panel_cursor/person_ctrl/spark_02"]
+offset_left = -8.770000457763672
+offset_top = -8.770000457763672
+offset_right = 8.770000457763672
+offset_bottom = 8.770000457763672
+pivot_offset = Vector2(8.770000457763672,8.770000457763672)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("spark_inlight")
+self_modulate = Color(0.5137255191802979,0.8431373238563538,0.16862745583057404,1.0)
+
+[node name="swile" type="TextureRect" parent="Artwork/panel_cursor/person_ctrl"]
+offset_left = -23.009999752044678
+offset_top = -41.08500003814697
+offset_right = -9.78999948501587
+offset_bottom = -24.554999351501465
+pivot_offset = Vector2(6.610000133514404,8.265000343322754)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("swile")
+self_modulate = Color(1.0,1.0,1.0,1.0)
+
+[node name="tip_ctrl" type="Node2D" parent="Artwork/panel_cursor"]
+position = Vector2(8.0,-75.62999725341797)
+scale = Vector2(1.0,1.0)
+
+[node name="you_are_here" type="TextureRect" parent="Artwork/panel_cursor/tip_ctrl"]
+offset_left = -33.09999990463257
+offset_top = -16.0
+offset_right = 38.90000009536743
+offset_bottom = 16.0
+pivot_offset = Vector2(36.0,16.0)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("cursor_tip")
+self_modulate = Color(1.0,1.0,1.0,1.0)
+
+[node name="group_highlight" type="Node2D" parent="Artwork/panel_cursor"]
+visible = false
+
+[node name="polar_light" type="ColorRect" parent="Artwork/panel_cursor/group_highlight"]
+offset_left = -66.41
+offset_top = -78.2
+offset_right = 89.99
+offset_bottom = 78.2
+pivot_offset = Vector2(78.2, 78.2)
+mouse_filter = 2
+self_modulate = Color(1, 0.546, 0.617, 1)
+material = SubResource("polar_light_mat")
+
+[node name="polar_wave" type="ColorRect" parent="Artwork/panel_cursor/group_highlight"]
+offset_left = -73.395
+offset_top = -85.185
+offset_right = 96.975
+offset_bottom = 85.185
+pivot_offset = Vector2(85.185, 85.185)
+mouse_filter = 2
+self_modulate = Color(1, 0.546, 0.617, 1)
+material = SubResource("polar_wave_mat")
+
+[node name="ui_fx_show" type="Node2D" parent="Artwork/panel_cursor"]
+position = Vector2(-50, 0)
+
+[node name="bubbles_solid" type="CPUParticles2D" parent="Artwork/panel_cursor/ui_fx_show"]
+position = Vector2(0, -64)
+emitting = false
+amount = 25
+one_shot = true
+explosiveness = 0.85
+lifetime = 1.2
+lifetime_randomness = 0.55
+texture = ExtResource("cursor_water_bubble")
+emission_shape = 1
+emission_sphere_radius = 18.0
+direction = Vector2(0, -1)
+spread = 42.0
+gravity = Vector2(0, -35)
+initial_velocity_min = 16.0
+initial_velocity_max = 52.0
+scale_amount_min = 0.14
+scale_amount_max = 0.28
+color_ramp = SubResource("bubble_alpha_solid")
+
+[node name="bubbles_blur" type="CPUParticles2D" parent="Artwork/panel_cursor/ui_fx_show"]
+position = Vector2(0, -52.4)
+emitting = false
+amount = 20
+one_shot = true
+explosiveness = 0.85
+lifetime = 1.25
+lifetime_randomness = 0.55
+texture = ExtResource("cursor_water_bubble")
+emission_shape = 1
+emission_sphere_radius = 22.0
+direction = Vector2(0, -1)
+spread = 48.0
+gravity = Vector2(0, -28)
+initial_velocity_min = 12.0
+initial_velocity_max = 44.0
+scale_amount_min = 0.22
+scale_amount_max = 0.4
+color_ramp = SubResource("bubble_alpha_blur")

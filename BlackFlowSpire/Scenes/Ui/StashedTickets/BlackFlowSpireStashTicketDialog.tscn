@@ -1,0 +1,522 @@
+[gd_scene load_steps=26 format=3]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-bg_back_matte.png" id="res_1"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-bg_back_left.png" id="res_2"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-bg_back_right.png" id="res_3"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-tex_bg.png" id="res_4"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-man_back.png" id="res_5"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-man_4.png" id="res_6"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-man_3.png" id="res_7"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-man_2.png" id="res_8"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-man_1.png" id="res_9"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-man_6.png" id="res_10"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-man_5.png" id="res_11"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-top_tree_glow.png" id="res_12"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-top_tree_normal.png" id="res_13"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-deco2.png" id="res_14"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-deco_title.png" id="res_15"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-matte_content.png" id="res_16"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-deco1.png" id="res_17"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-bird_1.png" id="res_18"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-bird_2.png" id="res_19"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-bird_3.png" id="res_20"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-bird_4.png" id="res_21"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/BattleSettlement/draft.png" id="res_22"]
+
+[ext_resource type="Font" path="res://BlackFlowSpire/Fonts/Body.tres" id="res_23"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-btn_cancel.png" id="res_24"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/dialog-btn_certain.png" id="res_25"]
+
+[node name="BlackFlowSpireStashTicketDialog" type="Control"]
+offset_right = 1280
+offset_bottom = 720
+mouse_filter = 2
+
+[node name="Scrim" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 0.000
+offset_top = 0.000
+offset_right = 1280.000
+offset_bottom = 720.000
+mouse_filter = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Backdrop" type="Button" parent="."]
+layout_mode = 0
+offset_left = 0.000
+offset_top = 0.000
+offset_right = 1280.000
+offset_bottom = 720.000
+mouse_filter = 0
+flat = true
+focus_mode = 0
+
+[node name="LeftMatte" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 131.000
+offset_top = 103.000
+offset_right = 629.000
+offset_bottom = 601.000
+mouse_filter = 2
+texture = ExtResource("res_1")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="LeftAccent" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 306.200
+offset_top = 272.200
+offset_right = 378.200
+offset_bottom = 359.200
+mouse_filter = 2
+texture = ExtResource("res_2")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="RightMatte" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 714.000
+offset_top = 103.000
+offset_right = 1212.000
+offset_bottom = 601.000
+mouse_filter = 2
+texture = ExtResource("res_1")
+expand_mode = 1
+stretch_mode = 0
+flip_h = true
+
+[node name="RightAccent" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 910.700
+offset_top = 255.500
+offset_right = 1040.700
+offset_bottom = 464.500
+mouse_filter = 2
+texture = ExtResource("res_3")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="CenterGrain" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 490.000
+offset_top = 210.000
+offset_right = 790.000
+offset_bottom = 510.000
+mouse_filter = 2
+texture = ExtResource("res_4")
+expand_mode = 1
+stretch_mode = 0
+self_modulate = Color(1, 1, 1, 0.46)
+
+[node name="FigureBackdrop1" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 828.900
+offset_top = 328.000
+offset_right = 1042.900
+offset_bottom = 522.000
+mouse_filter = 2
+texture = ExtResource("res_5")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Figure1" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 825.300
+offset_top = 328.900
+offset_right = 1022.300
+offset_bottom = 505.900
+mouse_filter = 2
+texture = ExtResource("res_6")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="FigureBackdrop2" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 233.100
+offset_top = 330.600
+offset_right = 447.100
+offset_bottom = 524.600
+mouse_filter = 2
+texture = ExtResource("res_5")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Figure2" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 240.500
+offset_top = 327.500
+offset_right = 415.500
+offset_bottom = 512.500
+mouse_filter = 2
+texture = ExtResource("res_7")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="FigureBackdrop3" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 176.200
+offset_top = 163.900
+offset_right = 390.200
+offset_bottom = 357.900
+mouse_filter = 2
+texture = ExtResource("res_5")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Figure3" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 192.600
+offset_top = 162.800
+offset_right = 349.600
+offset_bottom = 343.800
+mouse_filter = 2
+texture = ExtResource("res_8")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Figure4" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 328.500
+offset_top = 71.900
+offset_right = 519.500
+offset_bottom = 198.900
+mouse_filter = 2
+texture = ExtResource("res_9")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Figure5" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 755.700
+offset_top = 70.800
+offset_right = 922.700
+offset_bottom = 202.800
+mouse_filter = 2
+texture = ExtResource("res_10")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="FigureBackdrop6" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 894.000
+offset_top = 163.900
+offset_right = 1108.000
+offset_bottom = 357.900
+mouse_filter = 2
+texture = ExtResource("res_5")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Figure6" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 912.400
+offset_top = 161.300
+offset_right = 1065.400
+offset_bottom = 345.300
+mouse_filter = 2
+texture = ExtResource("res_11")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="TreeGlow" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 541.500
+offset_top = 61.700
+offset_right = 738.500
+offset_bottom = 203.700
+mouse_filter = 2
+texture = ExtResource("res_12")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Tree" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 557.260
+offset_top = 42.920
+offset_right = 707.260
+offset_bottom = 171.920
+mouse_filter = 2
+texture = ExtResource("res_13")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Strip" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 534.700
+offset_top = 124.400
+offset_right = 741.700
+offset_bottom = 166.400
+mouse_filter = 2
+texture = ExtResource("res_14")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="TitleLeft" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 474.470
+offset_top = 141.600
+offset_right = 566.470
+offset_bottom = 222.600
+mouse_filter = 2
+texture = ExtResource("res_15")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="TitleRight" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 714.530
+offset_top = 141.600
+offset_right = 806.530
+offset_bottom = 222.600
+mouse_filter = 2
+texture = ExtResource("res_15")
+expand_mode = 1
+stretch_mode = 0
+flip_h = true
+
+[node name="TicketBackdrop" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 346.000
+offset_top = 241.000
+offset_right = 934.000
+offset_bottom = 428.000
+mouse_filter = 2
+texture = ExtResource("res_16")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="GoldDecoration" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 797.000
+offset_top = 296.000
+offset_right = 845.000
+offset_bottom = 306.000
+mouse_filter = 2
+texture = ExtResource("res_17")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Bird1" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 487.400
+offset_top = 54.300
+offset_right = 595.400
+offset_bottom = 157.300
+mouse_filter = 2
+texture = ExtResource("res_18")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Bird2" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 549.470
+offset_top = 64.500
+offset_right = 647.470
+offset_bottom = 160.500
+mouse_filter = 2
+texture = ExtResource("res_19")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Bird3" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 633.170
+offset_top = 45.760
+offset_right = 728.170
+offset_bottom = 136.760
+mouse_filter = 2
+texture = ExtResource("res_20")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Bird4" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 694.270
+offset_top = 71.020
+offset_right = 795.270
+offset_bottom = 164.020
+mouse_filter = 2
+texture = ExtResource("res_21")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="TicketIcon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 407.000
+offset_top = 258.000
+offset_right = 587.000
+offset_bottom = 438.000
+mouse_filter = 2
+texture = ExtResource("res_22")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 540.000
+offset_top = 166.675
+offset_right = 742.000
+offset_bottom = 201.125
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_23")
+theme_override_colors/font_color = Color(0.847, 0.847, 0.847, 1)
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Tip" type="Label" parent="."]
+layout_mode = 0
+offset_left = 460.000
+offset_top = 208.000
+offset_right = 820.000
+offset_bottom = 242.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_23")
+theme_override_colors/font_color = Color(0.847, 0.847, 0.847, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="TicketTitle" type="Label" parent="."]
+layout_mode = 0
+offset_left = 585.000
+offset_top = 282.475
+offset_right = 845.000
+offset_bottom = 316.925
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_23")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Line" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 587.000
+offset_top = 322.000
+offset_right = 837.000
+offset_bottom = 324.000
+mouse_filter = 2
+color = Color(1, 1, 1, 0.27)
+
+[node name="TicketDescription" type="Label" parent="."]
+layout_mode = 0
+offset_left = 585.000
+offset_top = 338.270
+offset_right = 845.000
+offset_bottom = 451.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_23")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 0
+vertical_alignment = 0
+autowrap_mode = 3
+
+[node name="Count" type="Label" parent="."]
+layout_mode = 0
+offset_left = 650.000
+offset_top = 455.000
+offset_right = 880.000
+offset_bottom = 489.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_23")
+theme_override_colors/font_color = Color(0.847, 0.847, 0.847, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Cancel" type="Button" parent="."]
+layout_mode = 0
+offset_left = 388.200
+offset_top = 486.500
+offset_right = 608.200
+offset_bottom = 581.500
+mouse_filter = 0
+flat = true
+
+[node name="Art" type="TextureRect" parent="Cancel"]
+layout_mode = 0
+offset_left = 0.000
+offset_top = 0.000
+offset_right = 220.000
+offset_bottom = 95.000
+mouse_filter = 2
+texture = ExtResource("res_24")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Text" type="Label" parent="Cancel"]
+layout_mode = 0
+offset_left = 35.000
+offset_top = 26.000
+offset_right = 190.000
+offset_bottom = 60.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_23")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 23
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Confirm" type="Button" parent="."]
+layout_mode = 0
+offset_left = 643.000
+offset_top = 491.500
+offset_right = 895.000
+offset_bottom = 576.500
+mouse_filter = 0
+flat = true
+
+[node name="Art" type="TextureRect" parent="Confirm"]
+layout_mode = 0
+offset_left = 0.000
+offset_top = 15.000
+offset_right = 252.000
+offset_bottom = 100.000
+mouse_filter = 2
+texture = ExtResource("res_25")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Text" type="Label" parent="Confirm"]
+layout_mode = 0
+offset_left = 97.000
+offset_top = 29.000
+offset_right = 227.000
+offset_bottom = 63.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_23")
+theme_override_colors/font_color = Color(0.24, 0.24, 0.24, 1)
+theme_override_font_sizes/font_size = 23
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
