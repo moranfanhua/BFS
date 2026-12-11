@@ -1,0 +1,75 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/inventory_item-bkg_kit_icon.png" id="res_1"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/BattleSettlement/draft.png" id="res_2"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/inventory_item-bkg_kit_title.png" id="res_3"]
+
+[ext_resource type="Font" path="res://BlackFlowSpire/Fonts/Body.tres" id="res_4"]
+
+[node name="BlackFlowSpireStashedTicketInventoryItem" type="Control"]
+offset_right = 575
+offset_bottom = 94
+mouse_filter = 2
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 12.000
+offset_top = 14.000
+offset_right = 83.000
+offset_bottom = 79.000
+mouse_filter = 2
+texture = ExtResource("res_1")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Icon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 2.000
+offset_top = 2.000
+offset_right = 92.000
+offset_bottom = 92.000
+mouse_filter = 2
+texture = ExtResource("res_2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleBackground" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 99.000
+offset_top = 7.000
+offset_right = 553.000
+offset_bottom = 35.000
+mouse_filter = 2
+texture = ExtResource("res_3")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 111.000
+offset_top = 6.000
+offset_right = 541.000
+offset_bottom = 34.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_4")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 19
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Description" type="Label" parent="."]
+layout_mode = 0
+offset_left = 111.000
+offset_top = 41.000
+offset_right = 551.000
+offset_bottom = 88.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_4")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 0
+vertical_alignment = 0
+autowrap_mode = 3

@@ -1,0 +1,8 @@
+{79212180-06ec-4ac8-a930-21256ccc2958} event:/BlackFlowSpire/battle_one
+{dbf5f64d-64ca-46dc-a9f8-d3c16501b66f} event:/BlackFlowSpire/battle_two
+{0d8dfe18-6322-40e9-b616-607fa40258ea} event:/BlackFlowSpire/boss
+{9a99c6b0-ef63-4708-833a-5250291c8258} event:/BlackFlowSpire/map_high
+{034c4ca0-bb82-4708-bb7d-37e195cc45be} event:/BlackFlowSpire/map_low
+{78bfce47-ef42-4240-afcd-497745907e72} event:/BlackFlowSpire/map_secret
+{006417d0-2fce-4278-b6d9-04cdfb5ced93} event:/BlackFlowSpire/special_trader
+{6ee827c3-e80c-4ecb-af69-429ea5043b08} event:/BlackFlowSpire/trader

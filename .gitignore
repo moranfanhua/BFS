@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+artifacts/
+.vs/
+.godot/
+tools/
+/docs/*
+dll/
+dllsrc/
+*.md
+!/README.md
+!/AGENTS.md
+!/docs/ASSETS.md
+!/docs/PROTOCOLS.md
+*.ps1

@@ -1,0 +1,391 @@
+[gd_scene load_steps=24 format=3]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-bg.png" id="res_1"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-img_deco_tree_2.png" id="res_2"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-img_deco_tree_1.png" id="res_3"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-deco4.png" id="res_4"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-deco7.png" id="res_5"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-img_deco_center_2.png" id="res_6"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-img_deco_center_1.png" id="res_7"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-img_deco_man.png" id="res_8"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-deco5.png" id="res_9"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-deco6.png" id="res_10"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-deco1.png" id="res_11"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-img_deco_leaf_1.png" id="res_12"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-img_deco_leaf_2.png" id="res_13"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-img_deco_leaf_3.png" id="res_14"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-img_deco_leaf_4.png" id="res_15"]
+
+[ext_resource type="Font" path="res://BlackFlowSpire/Fonts/Body.tres" id="res_16"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-icon_no_ticket.png" id="res_17"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-bkg_no_ticket.png" id="res_18"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-img_confirm_btn.png" id="res_19"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-imt_confirm_btn_unavail.png" id="res_20"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-bkg_leave_btn.png" id="res_21"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-bkg_leave_confirm_btn.png" id="res_22"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/use-icon_leave_btn.png" id="res_23"]
+
+[node name="BlackFlowSpireStashedTicketUse" type="Control"]
+offset_right = 1280
+offset_bottom = 720
+mouse_filter = 2
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = -139.500
+offset_top = -120.000
+offset_right = 1419.500
+offset_bottom = 840.000
+mouse_filter = 2
+texture = ExtResource("res_1")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration1" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 11.810
+offset_top = 87.400
+offset_right = 334.810
+offset_bottom = 499.400
+mouse_filter = 2
+texture = ExtResource("res_2")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration2" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 119.110
+offset_top = 307.010
+offset_right = 249.110
+offset_bottom = 609.010
+mouse_filter = 2
+texture = ExtResource("res_3")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration3" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 88.110
+offset_top = 231.370
+offset_right = 173.110
+offset_bottom = 260.370
+mouse_filter = 2
+texture = ExtResource("res_4")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration4" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 180.400
+offset_top = 225.890
+offset_right = 261.400
+offset_bottom = 265.890
+mouse_filter = 2
+texture = ExtResource("res_5")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration5" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 98.410
+offset_top = 112.270
+offset_right = 255.410
+offset_bottom = 319.270
+mouse_filter = 2
+texture = ExtResource("res_6")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration6" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 146.710
+offset_top = 206.350
+offset_right = 199.710
+offset_bottom = 279.350
+mouse_filter = 2
+texture = ExtResource("res_7")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration7" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 45.910
+offset_top = 156.260
+offset_right = 307.910
+offset_bottom = 311.260
+mouse_filter = 2
+texture = ExtResource("res_8")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration8" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 234.110
+offset_top = 102.310
+offset_right = 324.110
+offset_bottom = 238.310
+mouse_filter = 2
+texture = ExtResource("res_9")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration9" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 19.510
+offset_top = 236.670
+offset_right = 131.510
+offset_bottom = 369.670
+mouse_filter = 2
+texture = ExtResource("res_10")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration10" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 144.910
+offset_top = 260.170
+offset_right = 208.910
+offset_bottom = 296.170
+mouse_filter = 2
+texture = ExtResource("res_11")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration11" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = -5.894
+offset_top = 436.700
+offset_right = 165.106
+offset_bottom = 522.700
+mouse_filter = 2
+texture = ExtResource("res_12")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration12" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 197.806
+offset_top = 440.400
+offset_right = 336.806
+offset_bottom = 545.400
+mouse_filter = 2
+texture = ExtResource("res_13")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration13" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = -41.794
+offset_top = 475.860
+offset_right = 234.206
+offset_bottom = 660.860
+mouse_filter = 2
+texture = ExtResource("res_14")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Decoration14" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 170.706
+offset_top = 492.010
+offset_right = 390.706
+offset_bottom = 624.010
+mouse_filter = 2
+texture = ExtResource("res_15")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 52.000
+offset_top = 414.000
+offset_right = 343.000
+offset_bottom = 449.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_16")
+theme_override_colors/font_color = Color(0.824, 1, 0.969, 1)
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Description" type="Label" parent="."]
+layout_mode = 0
+offset_left = 52.000
+offset_top = 469.000
+offset_right = 346.000
+offset_bottom = 618.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_16")
+theme_override_colors/font_color = Color(0.14, 0.14, 0.14, 0.9)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 0
+vertical_alignment = 0
+autowrap_mode = 3
+
+[node name="Tickets" type="Control" parent="."]
+layout_mode = 0
+offset_left = 344.200
+offset_top = 108.525
+offset_right = 1264.200
+offset_bottom = 660.195
+mouse_filter = 2
+
+[node name="EmptyIcon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 717.710
+offset_top = 210.260
+offset_right = 878.710
+offset_bottom = 375.260
+mouse_filter = 2
+texture = ExtResource("res_17")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="EmptyBackground" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 658.000
+offset_top = 379.000
+offset_right = 952.000
+offset_bottom = 419.000
+mouse_filter = 2
+texture = ExtResource("res_18")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="EmptyText" type="Label" parent="."]
+layout_mode = 0
+offset_left = 658.000
+offset_top = 379.000
+offset_right = 952.000
+offset_bottom = 419.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_16")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Confirm" type="Button" parent="."]
+layout_mode = 0
+offset_left = 768.900
+offset_top = 533.400
+offset_right = 1095.900
+offset_bottom = 636.400
+mouse_filter = 0
+flat = true
+
+[node name="Available" type="TextureRect" parent="Confirm"]
+layout_mode = 0
+offset_left = 0.000
+offset_top = 0.000
+offset_right = 327.000
+offset_bottom = 103.000
+mouse_filter = 2
+texture = ExtResource("res_19")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Unavailable" type="TextureRect" parent="Confirm"]
+layout_mode = 0
+offset_left = 0.000
+offset_top = 3.000
+offset_right = 327.000
+offset_bottom = 100.000
+mouse_filter = 2
+texture = ExtResource("res_20")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Text" type="Label" parent="Confirm"]
+layout_mode = 0
+offset_left = 80.000
+offset_top = 26.000
+offset_right = 276.000
+offset_bottom = 74.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_16")
+theme_override_colors/font_color = Color(0.353, 0.353, 0.353, 1)
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Leave" type="Button" parent="."]
+layout_mode = 0
+offset_left = 1086.970
+offset_top = 541.880
+offset_right = 1280.300
+offset_bottom = 626.880
+mouse_filter = 0
+flat = true
+
+[node name="Normal" type="TextureRect" parent="Leave"]
+layout_mode = 0
+offset_left = 8.000
+offset_top = 8.000
+offset_right = 200.000
+offset_bottom = 98.000
+mouse_filter = 2
+texture = ExtResource("res_21")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Confirmation" type="TextureRect" parent="Leave"]
+layout_mode = 0
+offset_left = 8.000
+offset_top = 8.000
+offset_right = 200.000
+offset_bottom = 98.000
+mouse_filter = 2
+texture = ExtResource("res_22")
+expand_mode = 1
+stretch_mode = 0
+visible = false
+
+[node name="Icon" type="TextureRect" parent="Leave"]
+layout_mode = 0
+offset_left = 24.000
+offset_top = 18.000
+offset_right = 73.000
+offset_bottom = 67.000
+mouse_filter = 2
+texture = ExtResource("res_23")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Text" type="Label" parent="Leave"]
+layout_mode = 0
+offset_left = 74.000
+offset_top = 28.000
+offset_right = 184.000
+offset_bottom = 58.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_16")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3

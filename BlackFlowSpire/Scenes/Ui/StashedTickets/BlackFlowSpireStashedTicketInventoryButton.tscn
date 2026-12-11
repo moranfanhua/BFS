@@ -1,0 +1,62 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/menu-bg_kit.png" id="res_1"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/menu-img_kit_line.png" id="res_2"]
+
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Ui/StashedTickets/menu-icon_kit_small.png" id="res_3"]
+
+[ext_resource type="Font" path="res://BlackFlowSpire/Fonts/Body.tres" id="res_4"]
+
+[node name="BlackFlowSpireStashedTicketInventoryButton" type="Button"]
+offset_right = 83
+offset_bottom = 66
+mouse_filter = 0
+flat = true
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 0.000
+offset_top = 0.000
+offset_right = 83.000
+offset_bottom = 66.000
+mouse_filter = 2
+texture = ExtResource("res_1")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Line" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 80.000
+offset_top = 13.000
+offset_right = 83.000
+offset_bottom = 53.000
+mouse_filter = 2
+texture = ExtResource("res_2")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Icon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 22.000
+offset_top = 10.000
+offset_right = 62.000
+offset_bottom = 61.000
+mouse_filter = 2
+texture = ExtResource("res_3")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Count" type="Label" parent="."]
+layout_mode = 0
+offset_left = 12.000
+offset_top = 6.000
+offset_right = 72.000
+offset_bottom = 63.000
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("res_4")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3

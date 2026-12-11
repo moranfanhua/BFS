@@ -1,0 +1,109 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://BlackFlowSpire/Scripts/Map/BlackFlowSpireTopiaEye.gd" id="script"]
+[ext_resource type="Shader" path="res://BlackFlowSpire/Shaders/Map/BlackFlowSpire_topia_flow.gdshader" id="flow_shader"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Ui/weather_eye_main.png" id="eye_main"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Fx/weather_eye_dissolve_mask.png" id="eye_mask"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Fx/img_uifx_common_flow_01.png" id="flow_01"]
+[ext_resource type="Texture2D" path="res://BlackFlowSpire/Images/Map/Topia/Fx/img_uifx_common_flow_03.png" id="flow_03"]
+
+[sub_resource type="ShaderMaterial" id="eye_black_mat"]
+shader = ExtResource("flow_shader")
+shader_parameter/flow_texture = ExtResource("flow_01")
+shader_parameter/dissolve_mask = ExtResource("eye_mask")
+shader_parameter/flow_speed = Vector2(0.05, 0.03)
+shader_parameter/disturb_strength = 0.025
+shader_parameter/dissolve_amount = 0.1
+shader_parameter/dissolve_softness = 0.458
+shader_parameter/edge_boost = 0.0
+shader_parameter/intensity = 1.0
+shader_parameter/alpha_boost = 1.6
+
+[sub_resource type="ShaderMaterial" id="eye_red_mat"]
+shader = ExtResource("flow_shader")
+shader_parameter/flow_texture = ExtResource("flow_03")
+shader_parameter/dissolve_mask = ExtResource("eye_mask")
+shader_parameter/flow_speed = Vector2(0.1, -0.06)
+shader_parameter/disturb_strength = 0.03
+shader_parameter/dissolve_amount = 0.12
+shader_parameter/dissolve_softness = 0.229
+shader_parameter/edge_boost = 0.2
+shader_parameter/intensity = 1.5
+shader_parameter/alpha_boost = 1.5
+
+[sub_resource type="ShaderMaterial" id="eye_main_mat"]
+shader = ExtResource("flow_shader")
+shader_parameter/flow_texture = ExtResource("flow_01")
+shader_parameter/dissolve_mask = ExtResource("eye_mask")
+shader_parameter/flow_speed = Vector2(0.05, 0.03)
+shader_parameter/disturb_strength = 0.022
+shader_parameter/dissolve_amount = 0.06
+shader_parameter/dissolve_softness = 0.256
+shader_parameter/edge_boost = 0.15
+shader_parameter/intensity = 2.4
+shader_parameter/alpha_boost = 2.1
+
+[node name="BlackFlowSpireTopiaEye" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = -25.0
+offset_top = -25.0
+offset_right = 25.0
+offset_bottom = 25.0
+pivot_offset = Vector2(25, 25)
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="MainBlack" type="TextureRect" parent="."]
+material = SubResource("eye_black_mat")
+modulate = Color(0, 0, 0, 0.9)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -104.0
+offset_top = -90.0
+offset_right = 92.0
+offset_bottom = 96.0
+mouse_filter = 2
+texture = ExtResource("eye_main")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MainRed" type="TextureRect" parent="."]
+material = SubResource("eye_red_mat")
+modulate = Color(0.604, 0.066, 0.066, 0.55)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -102.0
+offset_top = -88.0
+offset_right = 90.0
+offset_bottom = 94.0
+mouse_filter = 2
+texture = ExtResource("eye_main")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Main" type="TextureRect" parent="."]
+material = SubResource("eye_main_mat")
+modulate = Color(1, 1, 1, 1)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -102.0
+offset_top = -88.0
+offset_right = 90.0
+offset_bottom = 94.0
+mouse_filter = 2
+texture = ExtResource("eye_main")
+expand_mode = 1
+stretch_mode = 5
