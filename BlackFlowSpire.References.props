@@ -4,7 +4,12 @@
     <RitsuLibReferenceTarget Condition="'$(RitsuLibReferenceTarget)' == ''">0.114.0</RitsuLibReferenceTarget>
   </PropertyGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(BlackFlowSpireUseNuGetReferences)' == 'true'">
+    <PackageReference Include="lamali.StS2.RefLib" Version="[$(RitsuLibReferenceTarget)]" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="STS2.RitsuLib" Version="[0.6.16]" IncludeAssets="compile" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(BlackFlowSpireUseNuGetReferences)' != 'true'">
     <Reference Include="sts2" HintPath="$(BlackFlowSpireDependencyRoot)sts2.dll" Private="False" />
     <!-- Godot.NET.Sdk supplies the pinned 4.5.1 API; offline native tests use the game's local DLL. -->
     <Reference Include="GodotSharp" HintPath="$(BlackFlowSpireDependencyRoot)GodotSharp.dll" Private="False" Condition="'$(UsingGodotNETSdk)' != 'true'" />
@@ -12,11 +17,13 @@
   </ItemGroup>
 
   <!-- The package root DLL is a loader. Import the five public module references. -->
-  <Import Project="$(BlackFlowSpireDependencyRoot)STS2-RitsuLib/RitsuLib.References.props" />
+  <Import Project="$(BlackFlowSpireDependencyRoot)STS2-RitsuLib/RitsuLib.References.props"
+          Condition="'$(BlackFlowSpireUseNuGetReferences)' != 'true'" />
 
   <Target Name="ValidateBlackFlowSpireDependencyReferences"
           BeforeTargets="ResolveAssemblyReferences"
-          DependsOnTargets="ValidateRitsuLibDirectoryReferences">
+          DependsOnTargets="ValidateRitsuLibDirectoryReferences"
+          Condition="'$(BlackFlowSpireUseNuGetReferences)' != 'true'">
     <ItemGroup>
       <BlackFlowSpireRequiredNativeReference Include="$(BlackFlowSpireDependencyRoot)sts2.dll;$(BlackFlowSpireDependencyRoot)GodotSharp.dll;$(BlackFlowSpireDependencyRoot)0Harmony.dll" />
     </ItemGroup>

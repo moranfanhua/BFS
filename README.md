@@ -4,7 +4,7 @@
 
 ## 安装与游玩
 
-> 本项目尚处于早期开发阶段，GitHub Releases 暂未提供预构建包；现阶段请先按下方「构建」步骤本地产出 `artifacts/mods/BlackFlowSpire/`，或使用维护者分发的构建包。
+> 本项目尚处于早期开发阶段。可从 [GitHub Releases](https://github.com/moranfanhua/BFS/releases) 下载已发布的安装包，或按下方「构建」步骤本地产出 `artifacts/mods/BlackFlowSpire/`。
 >
 > **版本要求**：`mod_manifest.json` 声明的最低游戏版本与默认编译目标均为《杀戮尖塔 2》`0.114.0`（实际已验证游戏版本：`0.114.0`）。
 
@@ -22,6 +22,13 @@
 4. 再用 Godot 4.5.1 .NET 打开 `project.godot`，选择 `BlackFlowSpire PCK` 预设，使用「导出 PCK/ZIP」将 `BlackFlowSpire.pck` 导出到 `artifacts/mods/BlackFlowSpire/`。
 
 包含开发脚本和工具的本地工作区也可运行 `.\build.ps1 -GodotPath <Godot 控制台程序路径>` 自动构建、检查和打包。
+
+## CI 构建与发布
+
+CI 从公开 NuGet 还原 `lamali.StS2.RefLib` 里的 `sts2`、`0Harmony` 和 `GodotSharp` 编译引用，以及 `STS2.RitsuLib` 编译依赖。版本固定在 [`BlackFlowSpire.References.props`](BlackFlowSpire.References.props)。本地可设置 `$env:BlackFlowSpireUseNuGetReferences = 'true'` 后运行同一条 `dotnet build` 命令。
+
+1. 推送 `main` 后，GitHub 托管 runner 会安装 .NET 9 SDK 和 Godot 4.5.1 .NET 并打包。安装包可在 Actions 的 `BlackFlowSpire-package` 中下载。
+2. 发布时，给包含工作流的发布提交打上与 `mod_manifest.json` 一致的 `v<版本号>` 标签并推送，例如 `v0.7.13`。构建成功后，GitHub Release 会附上 `BlackFlowSpire-0.7.13.zip`。
 
 ## 协作开发
 

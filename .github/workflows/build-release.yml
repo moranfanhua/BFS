@@ -1,0 +1,113 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      BlackFlowSpireUseNuGetReferences: 'true'
+      MSBUILDDISABLENODEREUSE: '1'
+      UseSharedCompilation: 'false'
+    outputs:
+      archive: ${{ steps.package.outputs.archive }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate release tag
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $manifest = Get-Content mod_manifest.json -Raw | ConvertFrom-Json
+          if ($env:GITHUB_REF_NAME -cne "v$($manifest.version)") {
+            throw "The release tag must match mod_manifest.json: v$($manifest.version)."
+          }
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet9
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Install Godot 4.5.1 .NET
+        shell: pwsh
+        run: |
+          $godotName = 'Godot_v4.5.1-stable_mono_win64'
+          $godotDirectory = Join-Path $env:RUNNER_TEMP 'godot'
+          $godotArchive = Join-Path $env:RUNNER_TEMP "$godotName.zip"
+          $godotUrl = "https://github.com/godotengine/godot-builds/releases/download/4.5.1-stable/$godotName.zip"
+          Invoke-WebRequest -Uri $godotUrl -OutFile $godotArchive -MaximumRetryCount 2 -RetryIntervalSec 3
+          if ((Get-FileHash -LiteralPath $godotArchive -Algorithm SHA256).Hash -ne '8ce2346c05c8a9674ab267b4a0a7e2764a6e47da730713aa932c2a6db774a239') {
+            throw 'Godot archive SHA-256 mismatch.'
+          }
+          Expand-Archive -LiteralPath $godotArchive -DestinationPath $godotDirectory
+          $godotPath = Join-Path $godotDirectory "$godotName/${godotName}_console.exe"
+          "GODOT4=$godotPath" >> $env:GITHUB_ENV
+
+      - name: Compile and export
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path artifacts -Force | Out-Null
+          New-Item -ItemType File -Path artifacts/.gdignore | Out-Null
+          dotnet build BlackFlowSpire.csproj -c ExportRelease -r win-x64
+          if ($LASTEXITCODE -ne 0) { throw 'C# build failed.' }
+
+          & $env:GODOT4 --headless --path . --export-pack 'BlackFlowSpire PCK' artifacts/mods/BlackFlowSpire/BlackFlowSpire.pck --log-file artifacts/godot-export.log | Out-Host
+          if ($LASTEXITCODE -ne 0 -or (Select-String -Path artifacts/godot-export.log -Pattern 'ERROR:|Unhandled exception' -Quiet)) {
+            throw 'Godot export failed.'
+          }
+
+      - name: Validate and package the mod
+        id: package
+        shell: pwsh
+        run: |
+          $modDirectory = 'artifacts/mods/BlackFlowSpire'
+          $manifest = Get-Content "$modDirectory/mod_manifest.json" -Raw | ConvertFrom-Json
+          $assembly = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path "$modDirectory/BlackFlowSpire.dll").Path)
+          if ($assembly.Name -cne $manifest.id -or $assembly.Version.ToString(3) -cne $manifest.version) {
+            throw 'The staged assembly does not match the mod manifest.'
+          }
+          $pck = Get-Item -LiteralPath "$modDirectory/BlackFlowSpire.pck"
+          if ($pck.Length -eq 0) { throw 'Godot produced an empty resource pack.' }
+
+          Copy-Item -LiteralPath README.md -Destination $modDirectory
+          $archive = "BlackFlowSpire-$($manifest.version).zip"
+          Compress-Archive -LiteralPath $modDirectory -DestinationPath "artifacts/$archive"
+          "archive=$archive" >> $env:GITHUB_OUTPUT
+
+      - name: Upload installable ZIP
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BlackFlowSpire-package
+          path: artifacts/${{ steps.package.outputs.archive }}
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: BlackFlowSpire-package
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ needs.build.outputs.archive }}
+        run: gh release create "$GITHUB_REF_NAME" "$ARCHIVE" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
